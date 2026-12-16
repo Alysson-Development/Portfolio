@@ -1,0 +1,269 @@
+@using Microsoft.JSInterop
+@using Microsoft.AspNetCore.Components.Web
+@using Portfolio.Services
+@implements IAsyncDisposable
+@inject IJSRuntime JavaScript
+
+<dialog @ref="dialog"
+        class="experience-dialog"
+        aria-modal="true"
+        aria-labelledby="experience-dialog-title"
+        aria-describedby="@(!string.IsNullOrWhiteSpace(Experience?.Summary) ? "experience-dialog-summary" : null)"
+        @onclick="RequestClose"
+        @onkeydown="HandleKeyDown"
+        @onclose="HandleDialogClosed">
+    @if (Experience is { } experience)
+    {
+        var imageUrl = PublicProjectUrls.NormalizeResourceUrl(experience.ImageUrl);
+        var images = experience.Images.ToList();
+        if (images.Count == 0 && imageUrl is not null)
+            images.Add(new PublicExperienceMedia(imageUrl, null, 0));
+        var activeImageIndex = images.Count == 0
+            ? 0
+            : Math.Clamp(_activeImageIndex, 0, images.Count - 1);
+        var activeImage = images.Count == 0 ? null : images[activeImageIndex];
+        var postUrl = PublicProjectUrls.NormalizeExternalHttpUrl(experience.PostUrl);
+        var period = Labels.FormatPeriod(experience);
+        var relatedProjects = experience.RelatedProjects
+            .Where(project => PublicProjectRoutes.IsValidSlug(project.Slug))
+            .ToList();
+
+        <div class="experience-dialog-content" @onclick:stopPropagation="true">
+            <header class="experience-dialog-header">
+                <div class="experience-dialog-heading">
+                    @if (!string.IsNullOrWhiteSpace(experience.CategoryName))
+                    {
+                        <p class="experience-dialog-category">@experience.CategoryName</p>
+                    }
+                    <h2 id="experience-dialog-title" class="public-heading">@experience.Position</h2>
+                    @if (!string.IsNullOrWhiteSpace(experience.Company))
+                    {
+                        <p class="experience-dialog-company">@experience.Company</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(period))
+                    {
+                        <p class="experience-dialog-period" aria-label="@($"{Labels.Period}: {period}")">
+                            @period
+                        </p>
+                    }
+                </div>
+
+                <button class="experience-dialog-close"
+                        type="button"
+                        aria-label="@Labels.Close"
+                        autofocus
+                        @onclick="RequestClose">×</button>
+            </header>
+
+            @if (activeImage is { } image)
+            {
+                <section class="experience-dialog-gallery" aria-label="@Labels.Gallery">
+                    <div class="experience-dialog-gallery-stage">
+                        <img @key="image.Source"
+                             class="experience-dialog-image"
+                             src="@image.Source"
+                             alt="@(image.Caption ?? string.Empty)"
+                             data-portfolio-image="true" />
+                        @if (images.Count > 1)
+                        {
+                            <button class="experience-dialog-gallery-button is-previous"
+                                    type="button"
+                                    aria-label="@Labels.PreviousImage"
+                                    @onclick="() => MoveImage(-1, images.Count)">
+                                <span aria-hidden="true">←</span>
+                            </button>
+                            <button class="experience-dialog-gallery-button is-next"
+                                    type="button"
+                                    aria-label="@Labels.NextImage"
+                                    @onclick="() => MoveImage(1, images.Count)">
+                                <span aria-hidden="true">→</span>
+                            </button>
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(image.Caption))
+                    {
+                        <p class="experience-dialog-gallery-caption">@image.Caption</p>
+                    }
+                    @if (images.Count > 1)
+                    {
+                        <p class="experience-dialog-gallery-count" aria-live="polite">
+                            @(activeImageIndex + 1) @Labels.Of @images.Count
+                        </p>
+                    }
+                </section>
+            }
+
+            @if (postUrl is not null)
+            {
+                <a class="experience-dialog-post"
+                   href="@postUrl"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    @Labels.ViewPublication
+                </a>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(experience.Summary)
+                || experience.ContentBlocks.Count > 0
+                || !string.IsNullOrWhiteSpace(experience.Details))
+            {
+                <section class="experience-dialog-details" aria-labelledby="experience-dialog-details-title">
+                    <h3 id="experience-dialog-details-title" class="public-heading">@Labels.Details</h3>
+
+                    @if (!string.IsNullOrWhiteSpace(experience.Summary))
+                    {
+                        <p id="experience-dialog-summary" class="experience-dialog-summary">
+                            @experience.Summary
+                        </p>
+                    }
+
+                    @if (experience.ContentBlocks.Count > 0)
+                    {
+                        <div class="experience-dialog-blocks">
+                            @foreach (var block in experience.ContentBlocks.OrderBy(block => block.DisplayOrder))
+                            {
+                                <article>
+                                    @if (!string.IsNullOrWhiteSpace(block.Title))
+                                    {
+                                        <h4 class="public-heading">@block.Title</h4>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(block.Content))
+                                    {
+                                        <p>@block.Content</p>
+                                    }
+                                </article>
+                            }
+                        </div>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(experience.Details))
+                    {
+                        <p class="experience-dialog-summary">@experience.Details</p>
+                    }
+                </section>
+            }
+
+            @if (relatedProjects.Count > 0)
+            {
+                <section class="experience-dialog-projects" aria-labelledby="experience-related-projects-title">
+                    <h3 id="experience-related-projects-title" class="public-heading">@Labels.RelatedProjects</h3>
+                    <ul>
+                        @foreach (var project in relatedProjects)
+                        {
+                            var projectUrl = PublicProjectRoutes.DetailsUrl(project.Slug, LanguageCode);
+                            if (projectUrl is not null)
+                            {
+                                <li @key="project.Id">
+                                    <a href="@projectUrl">
+                                        @if (PublicProjectUrls.NormalizeResourceUrl(project.CoverUrl) is { } coverUrl)
+                                        {
+                                            <img class="experience-dialog-project-thumbnail"
+                                                 src="@coverUrl"
+                                                 alt=""
+                                                 loading="lazy"
+                                                 data-portfolio-image="true" />
+                                        }
+                                        else
+                                        {
+                                            <span class="experience-dialog-project-thumbnail portfolio-image-placeholder" aria-hidden="true"></span>
+                                        }
+                                        <span class="experience-dialog-project-content">
+                                            <strong>@project.Name</strong>
+                                            @if (!string.IsNullOrWhiteSpace(project.CategoryName))
+                                            {
+                                                <small>@project.CategoryName</small>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(project.Summary))
+                                            {
+                                                <small>@project.Summary</small>
+                                            }
+                                        </span>
+                                        <span class="experience-dialog-project-link">@Labels.ViewProjectDetails</span>
+                                    </a>
+                                </li>
+                            }
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+    }
+</dialog>
+
+@code {
+    [Parameter] public PublicExperienceView? Experience { get; set; }
+    [Parameter] public string? LanguageCode { get; set; }
+    [Parameter] public ExperienceSectionLabels Labels { get; set; } = ExperienceSectionLabels.ForLanguage(null);
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private ElementReference dialog;
+    private IJSObjectReference? dialogModule;
+    private bool isOpen;
+    private int _activeImageIndex;
+    private int _activeExperienceId;
+
+    protected override void OnParametersSet()
+    {
+        var experienceId = Experience?.Id ?? 0;
+        if (experienceId != _activeExperienceId)
+        {
+            _activeExperienceId = experienceId;
+            _activeImageIndex = 0;
+        }
+    }
+
+    private void MoveImage(int offset, int imageCount)
+    {
+        if (imageCount < 2)
+            return;
+
+        _activeImageIndex = (_activeImageIndex + offset + imageCount) % imageCount;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            dialogModule = await JavaScript.InvokeAsync<IJSObjectReference>("import", "./js/technologyDialog.js");
+
+        if (dialogModule is null)
+            return;
+
+        if (Experience is not null && !isOpen)
+        {
+            await dialogModule.InvokeVoidAsync("showModal", dialog);
+            isOpen = true;
+        }
+        else if (Experience is null && isOpen)
+        {
+            await dialogModule.InvokeVoidAsync("close", dialog);
+            isOpen = false;
+        }
+    }
+
+    private Task RequestClose() => OnClose.InvokeAsync();
+
+    private Task HandleKeyDown(KeyboardEventArgs arguments)
+        => string.Equals(arguments.Key, "Escape", StringComparison.Ordinal)
+            ? RequestClose()
+            : Task.CompletedTask;
+
+    private async Task HandleDialogClosed()
+    {
+        isOpen = false;
+        if (Experience is not null)
+            await OnClose.InvokeAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (dialogModule is not null)
+        {
+            try
+            {
+                await dialogModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+}

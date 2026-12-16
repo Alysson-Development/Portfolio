@@ -1,0 +1,67 @@
+@namespace Portfolio.Components.Admin
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+
+<div class="admin-font-uploader">
+    <AdminFileUpload Kind="Font" Accept=".woff2,font/woff2,application/font-woff2" Label="Selecionar WOFF2" Value="FontUrl" ValueChanged="ChangeUrl" AssetId="AssetId" AssetIdChanged="AssetIdChanged" />
+    <div class="font-preview">
+        <p @ref="previewElement">Prévia da tipografia — AaBb 012345</p>
+        <button class="secondary-button" type="button" disabled="@string.IsNullOrWhiteSpace(FontUrl)" @onclick="PreviewFont">Visualizar fonte enviada</button>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(error))
+    {
+        <span class="upload-error" role="alert">@error</span>
+    }
+    <p>WOFF2 é o formato prioritário. A substituição remove o arquivo anterior somente depois de salvar a nova referência.</p>
+</div>
+
+@code {
+    [Parameter] public string? FontUrl { get; set; }
+    [Parameter] public EventCallback<string?> FontUrlChanged { get; set; }
+    [Parameter] public int? AssetId { get; set; }
+    [Parameter] public EventCallback<int?> AssetIdChanged { get; set; }
+    [Parameter] public string FontFamily { get; set; } = "PortfolioPreview";
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private ILogger<AdminFontUploader> Logger { get; set; } = default!;
+
+    private ElementReference previewElement;
+    private IJSObjectReference? module;
+    private string? error;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/admin/adminUpload.js");
+    }
+
+    private Task ChangeUrl(string? value) => FontUrlChanged.InvokeAsync(value);
+
+    private async Task PreviewFont()
+    {
+        error = null;
+        try
+        {
+            var currentModule = module ?? throw new InvalidOperationException("O módulo de prévia ainda está carregando.");
+            await currentModule.InvokeVoidAsync("previewFont", FontUrl, FontFamily, previewElement);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to preview uploaded WOFF2 font.");
+            error = "Não foi possível carregar a prévia desta fonte WOFF2.";
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is null)
+            return;
+        try
+        {
+            await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

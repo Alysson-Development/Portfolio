@@ -1,0 +1,193 @@
+@namespace Portfolio.Components.Admin
+@using Portfolio.Models
+
+<section class="admin-panel admin-category-manager">
+    <div class="panel-heading">
+        <div>
+            <h2>@Title</h2>
+            <p>Cadastre e traduza as categorias sem valores fixos no código.</p>
+        </div>
+        <button type="button" class="secondary-button" @onclick="NewCategory">Adicionar categoria</button>
+    </div>
+    @if (Categories.Count == 0)
+    {
+        <div class="empty-state"><span>◇</span><h3>Nenhuma categoria cadastrada</h3><p>Adicione uma categoria para organizar o conteúdo.</p></div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="admin-table">
+                <thead><tr><th>Categoria</th>@if (RequiresSlug) { <th>Slug</th> }<th>Ordem</th><th>Status</th><th class="actions-column">Ações</th></tr></thead>
+                <tbody>
+                    @foreach (var category in Categories.OrderBy(x => x.DisplayOrder).ThenBy(x => x.Id))
+                    {
+                        <tr>
+                            <td><strong>@NameFor(category)</strong></td>
+                            @if (RequiresSlug) { <td><code>@category.Slug</code></td> }
+                            <td>@category.DisplayOrder</td>
+                            <td><span class="status-pill">@(category.IsActive ? "Ativa" : "Inativa")</span></td>
+                            <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => Edit(category)">Editar</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(category)">Excluir</button></div></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<AdminModal @bind-IsOpen="editing" Title="@(draft.Id == 0 ? "Nova categoria" : "Editar categoria")">
+    <ChildContent>
+        @if (!string.IsNullOrWhiteSpace(errorMessage)) { <AdminAlert Message="@errorMessage" Kind="error" /> }
+        <EditForm Model="draft" FormName="admin-category-form" OnValidSubmit="Save">
+            <div class="form-grid">
+                @if (RequiresSlug)
+                {
+                    <div class="field"><label>Slug <span>*</span></label><InputText @bind-Value="draft.Slug" placeholder="exemplo-de-categoria" maxlength="160" /></div>
+                }
+                else
+                {
+                    <div class="field"><label>Ícone</label><InputText @bind-Value="draft.Icon" maxlength="200" /></div>
+                }
+                <div class="field"><label>Ordem</label><InputNumber @bind-Value="draft.DisplayOrder" min="0" /></div>
+                <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="draft.IsActive" /> Categoria ativa</label></div>
+                <div class="field field-wide"><AdminTranslatedField Label="Nome" Languages="Languages" @bind-Values="draft.Names" DefaultLanguageId="SelectedLanguageId" SiteDefaultLanguageId="SiteDefaultLanguageId" MaxLength="200" /></div>
+                <div class="field field-wide"><AdminTranslatedField Label="Descrição" Languages="Languages" @bind-Values="draft.Descriptions" DefaultLanguageId="SelectedLanguageId" SiteDefaultLanguageId="SiteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="2000" /></div>
+            </div>
+        </EditForm>
+    </ChildContent>
+    <Footer>
+        <button type="button" class="secondary-button" @onclick="CancelEdit">Cancelar</button>
+        <button type="button" class="admin-primary-button" disabled="@saving" @onclick="Save">@(saving ? "Salvando…" : "Salvar categoria")</button>
+    </Footer>
+</AdminModal>
+
+<AdminConfirmDialog IsOpen="confirmDelete" IsOpenChanged="SetConfirmDelete" Title="Excluir categoria" Message="A categoria só poderá ser excluída se não estiver associada a conteúdo." ConfirmLabel="Excluir" OnConfirm="Delete" />
+
+@code {
+    [Parameter] public string Title { get; set; } = "Categorias";
+    [Parameter, EditorRequired] public IReadOnlyList<AdminCategoryModel> Categories { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<SiteLanguage> Languages { get; set; } = [];
+    [Parameter] public int? SelectedLanguageId { get; set; }
+    [Parameter] public int? SiteDefaultLanguageId { get; set; }
+    [Parameter] public bool RequiresSlug { get; set; }
+    [Parameter] public EventCallback<AdminCategoryModel> OnSave { get; set; }
+    [Parameter] public EventCallback<int> OnDelete { get; set; }
+
+    private bool editing;
+    private bool saving;
+    private bool confirmDelete;
+    private AdminCategoryModel draft = new();
+    private AdminCategoryModel? deleteTarget;
+    private string errorMessage = "";
+
+    private void NewCategory()
+    {
+        draft = new AdminCategoryModel
+        {
+            DisplayOrder = Categories.Count == 0 ? 0 : Categories.Max(x => x.DisplayOrder) + 1,
+            Names = Languages.ToDictionary(x => x.Id, _ => (string?)null),
+            Descriptions = Languages.ToDictionary(x => x.Id, _ => (string?)null)
+        };
+        errorMessage = "";
+        editing = true;
+    }
+
+    private void Edit(AdminCategoryModel category)
+    {
+        draft = new AdminCategoryModel
+        {
+            Id = category.Id,
+            Slug = category.Slug,
+            Icon = category.Icon,
+            DisplayOrder = category.DisplayOrder,
+            IsActive = category.IsActive,
+            Names = new Dictionary<int, string?>(category.Names),
+            Descriptions = new Dictionary<int, string?>(category.Descriptions)
+        };
+        errorMessage = "";
+        editing = true;
+    }
+
+    private async Task Save()
+    {
+        if ((SiteDefaultLanguageId ?? SelectedLanguageId) is not int languageId
+            || !draft.Names.TryGetValue(languageId, out var name)
+            || string.IsNullOrWhiteSpace(name))
+        {
+            errorMessage = "Informe o nome no idioma padrão.";
+            return;
+        }
+        if (RequiresSlug && string.IsNullOrWhiteSpace(draft.Slug))
+        {
+            errorMessage = "Informe o slug da categoria.";
+            return;
+        }
+
+        saving = true;
+        errorMessage = "";
+        try
+        {
+            await OnSave.InvokeAsync(draft);
+            editing = false;
+        }
+        catch (InvalidOperationException ex)
+        {
+            errorMessage = ex.Message;
+        }
+        catch
+        {
+            errorMessage = "Não foi possível salvar a categoria. Tente novamente.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void AskDelete(AdminCategoryModel category)
+    {
+        deleteTarget = category;
+        confirmDelete = true;
+    }
+
+    private async Task Delete()
+    {
+        if (deleteTarget is null) return;
+        try
+        {
+            await OnDelete.InvokeAsync(deleteTarget.Id);
+            deleteTarget = null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            errorMessage = ex.Message;
+            editing = true;
+        }
+        catch
+        {
+            errorMessage = "Não foi possível excluir a categoria. Tente novamente.";
+            editing = true;
+        }
+    }
+
+    private Task SetConfirmDelete(bool value)
+    {
+        confirmDelete = value;
+        return Task.CompletedTask;
+    }
+
+    private void CancelEdit()
+    {
+        editing = false;
+        errorMessage = "";
+    }
+
+    private string NameFor(AdminCategoryModel category)
+    {
+        if (SelectedLanguageId is int selected && category.Names.TryGetValue(selected, out var selectedName) && !string.IsNullOrWhiteSpace(selectedName))
+            return selectedName;
+        if (SiteDefaultLanguageId is int fallback && category.Names.TryGetValue(fallback, out var fallbackName) && !string.IsNullOrWhiteSpace(fallbackName))
+            return fallbackName;
+        return category.Names.Values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? "(sem nome)";
+    }
+}

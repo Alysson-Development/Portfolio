@@ -1,0 +1,4 @@
+@namespace Portfolio.Components.Admin
+@typeparam TItem
+<div class="table-scroll"><table class="admin-table"><thead>@Header</thead><tbody>@if (Items.Any()) { @foreach (var item in Items) { @Row(item) } } else { <tr><td colspan="@ColumnCount"><div class="admin-table-empty">@EmptyMessage</div></td></tr> }</tbody></table></div>
+@code { [Parameter, EditorRequired] public IReadOnlyList<TItem> Items { get; set; } = []; [Parameter, EditorRequired] public RenderFragment Header { get; set; } = default!; [Parameter, EditorRequired] public RenderFragment<TItem> Row { get; set; } = default!; [Parameter] public int ColumnCount { get; set; } = 1; [Parameter] public string EmptyMessage { get; set; } = "Nenhum registro encontrado."; }

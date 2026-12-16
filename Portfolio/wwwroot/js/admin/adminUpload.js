@@ -10,42 +10,33 @@ export function preview(input) {
         : "";
 }
 
-export async function uploadInput(input, kind) {
+export async function uploadAssetInput(input, kind) {
     const file = input.files?.[0];
+    if (!file) throw new Error("Selecione um arquivo primeiro.");
+    const data = new FormData(); data.append("file", file);
+    const response = await fetch(`/admin/assets/upload/${encodeURIComponent(kind)}`, { method: "POST", body: data });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(payload?.detail ?? "Falha ao enviar ativo.");
+    return payload;
+}
 
-    if (!file) {
-        throw new Error("Selecione um arquivo primeiro.");
+export async function previewFont(url, family, element) {
+    if (!/^https:\/\//i.test(url ?? "") || !/^[a-zA-Z0-9 _-]{1,80}$/.test(family ?? "")) {
+        throw new Error("Fonte ou família inválida.");
     }
 
-    const data = new FormData();
-    data.append("file", file);
+    const font = new FontFace(family, `url(${JSON.stringify(url)})`);
+    await font.load();
+    document.fonts.add(font);
+    element.style.fontFamily = `"${family}"`;
+}
 
-    const response = await fetch(
-        `/admin/upload/${encodeURIComponent(kind)}`,
-        {
-            method: "POST",
-            body: data
-        }
-    );
-
-    const text = await response.text();
-
-    let payload;
-
-    try {
-        payload = JSON.parse(text);
-    } catch {
-        payload = text;
+export function refreshThemeStylesheet() {
+    const link = [...document.querySelectorAll('link[rel="stylesheet"]')]
+        .find(item => new URL(item.href).pathname === "/theme.css");
+    if (link) {
+        const url = new URL(link.href);
+        url.searchParams.set("v", Date.now().toString());
+        link.href = url.toString();
     }
-
-    if (!response.ok) {
-        throw new Error(
-            payload?.detail ??
-            (typeof payload === "string"
-                ? payload
-                : "Falha ao enviar arquivo.")
-        );
-    }
-
-    return payload.url;
 }

@@ -1,0 +1,22 @@
+.portfolio-image-placeholder {
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--color-image-placeholder);
+}
+
+.portfolio-image-placeholder::after {
+    content: "";
+    width: 1.5rem;
+    height: 1.1rem;
+    border: 1px solid var(--color-image-placeholder-mark);
+    border-radius: 0.15rem;
+    background:
+        linear-gradient(140deg, transparent 46%, var(--color-image-placeholder-mark) 47% 51%, transparent 52%);
+    opacity: 0.65;
+}
+
+.portfolio-image-load-failed {
+    background: var(--color-image-placeholder);
+}

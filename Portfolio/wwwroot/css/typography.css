@@ -13,6 +13,15 @@ h6 {
     font-weight: 700;
 }
 
+.public-heading {
+    font-family: var(--font-family-heading, inherit);
+    font-weight: 400;
+}
+
+.public-heading[tabindex="-1"]:focus {
+    outline: none;
+}
+
 .text-muted {
     color: var(--color-text-muted);
 }

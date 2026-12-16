@@ -1,0 +1,77 @@
+@namespace Portfolio.Components.Admin
+@using Portfolio.Models
+
+<div class="admin-translated-field">
+    <label class="admin-translated-field-label" for="@fieldId">@Label</label>
+    <AdminTranslationTabs
+        Languages="Languages"
+        SelectedLanguageId="selectedLanguageId"
+        SelectedLanguageIdChanged="SelectLanguage"
+        StateResolver="GetTranslationState" />
+    @if (Multiline)
+    {
+        <InputTextArea id="@fieldId" class="translated-input" @bind-Value="CurrentValue" rows="@Rows" maxlength="@MaxLength" />
+    }
+    else
+    {
+        <InputText id="@fieldId" class="translated-input" @bind-Value="CurrentValue" maxlength="@MaxLength" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<SiteLanguage> Languages { get; set; } = [];
+    [Parameter] public Dictionary<int, string?> Values { get; set; } = [];
+    [Parameter] public EventCallback<Dictionary<int, string?>> ValuesChanged { get; set; }
+    [Parameter] public int? DefaultLanguageId { get; set; }
+    [Parameter] public int? SiteDefaultLanguageId { get; set; }
+    [Parameter] public bool Multiline { get; set; }
+    [Parameter] public int Rows { get; set; } = 4;
+    [Parameter] public int MaxLength { get; set; } = 2000;
+
+    private readonly string fieldId = $"translated-{Guid.NewGuid():N}";
+    private int? selectedLanguageId;
+    private int? lastDefaultLanguageId;
+
+    private string? CurrentValue
+    {
+        get => selectedLanguageId is int id && Values.TryGetValue(id, out var value) ? value : "";
+        set
+        {
+            if (selectedLanguageId is not int id)
+                return;
+            Values[id] = value;
+            _ = ValuesChanged.InvokeAsync(Values);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (lastDefaultLanguageId != DefaultLanguageId)
+        {
+            selectedLanguageId = DefaultLanguageId;
+            lastDefaultLanguageId = DefaultLanguageId;
+        }
+
+        if (selectedLanguageId is int selected && Languages.All(x => x.Id != selected))
+            selectedLanguageId = Languages.FirstOrDefault()?.Id;
+    }
+
+    private Task SelectLanguage(int id)
+    {
+        selectedLanguageId = id;
+        return Task.CompletedTask;
+    }
+
+    private AdminTranslationTabs.TranslationState GetTranslationState(SiteLanguage language)
+    {
+        if (Values.TryGetValue(language.Id, out var value) && !string.IsNullOrWhiteSpace(value))
+            return AdminTranslationTabs.TranslationState.Complete;
+        if (language.Id != SiteDefaultLanguageId
+            && SiteDefaultLanguageId is int defaultId
+            && Values.TryGetValue(defaultId, out var defaultValue)
+            && !string.IsNullOrWhiteSpace(defaultValue))
+            return AdminTranslationTabs.TranslationState.Pending;
+        return AdminTranslationTabs.TranslationState.Empty;
+    }
+}

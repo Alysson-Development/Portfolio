@@ -5,28 +5,28 @@
         @if (!string.IsNullOrWhiteSpace(Value))
         {
             <div class="file-upload-icon" aria-hidden="true">
-                PDF
+                @FileTypeLabel
             </div>
 
             <div class="file-upload-info">
-                <strong>Currículo publicado</strong>
+                <strong>@CurrentFileLabel</strong>
 
                 <a href="@Value"
                    target="_blank"
                    rel="noopener noreferrer">
-                    Abrir currículo
+                    @LinkLabel
                 </a>
             </div>
         }
         else
         {
             <div class="file-upload-icon empty" aria-hidden="true">
-                PDF
+                @FileTypeLabel
             </div>
 
             <div class="file-upload-info">
-                <strong>Nenhum currículo publicado</strong>
-                <span>Selecione um arquivo PDF abaixo.</span>
+                <strong>@EmptyFileLabel</strong>
+                <span>@EmptyFileDescription</span>
             </div>
         }
     </div>
@@ -42,7 +42,7 @@
         </label>
 
         <span class="upload-filename">
-            @_selectedName ?? "PDF · até 10 MB"
+            @_selectedName ?? DefaultFileHint
         </span>
 
         @if (_selected)
@@ -52,7 +52,7 @@
                 class="upload-submit"
                 disabled="@_busy"
                 @onclick="Upload">
-                @(_busy ? "Enviando…" : "Enviar currículo")
+                @(_busy ? "Enviando…" : UploadButtonLabel)
             </button>
         }
 
@@ -71,6 +71,8 @@
 
     [Parameter]
     public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public int? AssetId { get; set; }
+    [Parameter] public EventCallback<int?> AssetIdChanged { get; set; }
 
     [Parameter]
     public string Kind { get; set; } = "cv";
@@ -142,10 +144,9 @@
                 ?? throw new InvalidOperationException(
                     "O módulo de upload ainda está carregando.");
 
-            var url = await module.InvokeAsync<string>(
-                "uploadInput",
-                fileInput,
-                Kind);
+            var result = await module.InvokeAsync<AssetUploadResult>("uploadAssetInput", fileInput, Kind);
+            var url = result.Url;
+            await AssetIdChanged.InvokeAsync(result.Id);
 
             await ValueChanged.InvokeAsync(url);
 
@@ -159,9 +160,9 @@
                 "Failed to upload Admin file ({FileKind})",
                 Kind);
 
-            _error =
-                "Não foi possível enviar o currículo. " +
-                "Confira se o arquivo é um PDF de até 10 MB.";
+            _error = Kind.Equals("Font", StringComparison.OrdinalIgnoreCase)
+                ? "Não foi possível enviar a fonte. Confira se é um arquivo WOFF2 de até 5 MB."
+                : "Não foi possível enviar o arquivo. Confira o formato e o tamanho permitidos.";
         }
         finally
         {
@@ -174,4 +175,14 @@
 
     [Inject]
     private ILogger<AdminFileUpload> Logger { get; set; } = default!;
+
+    private bool IsFont => Kind.Equals("Font", StringComparison.OrdinalIgnoreCase);
+    private string FileTypeLabel => IsFont ? "WOFF2" : "PDF";
+    private string CurrentFileLabel => IsFont ? "Fonte publicada" : "Arquivo publicado";
+    private string EmptyFileLabel => IsFont ? "Nenhuma fonte publicada" : "Nenhum arquivo publicado";
+    private string EmptyFileDescription => IsFont ? "Selecione uma fonte WOFF2." : "Selecione um arquivo PDF.";
+    private string UploadButtonLabel => IsFont ? "Enviar fonte" : Kind.Equals("Document", StringComparison.OrdinalIgnoreCase) ? "Enviar arquivo" : "Enviar currículo";
+    private string LinkLabel => IsFont ? "Abrir fonte" : "Abrir arquivo";
+    private string DefaultFileHint => IsFont ? "WOFF2 · até 5 MB" : "PDF · até 10 MB";
+    private sealed class AssetUploadResult { public int Id { get; set; } public string Url { get; set; } = ""; }
 }

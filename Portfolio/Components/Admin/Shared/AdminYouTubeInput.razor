@@ -1,0 +1,19 @@
+@namespace Portfolio.Components.Admin
+
+<div class="admin-youtube-input">
+    <input type="url" value="@Value" @oninput="Update" placeholder="https://www.youtube.com/watch?v=…" aria-label="URL do vídeo no YouTube" />
+    <small class="@(IsValid ? "is-valid" : "is-invalid")">@(IsValid ? "URL do YouTube válida" : "Informe uma URL HTTPS válida do YouTube")</small>
+</div>
+
+@code {
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    public bool IsValid => Portfolio.Services.ExternalMediaValidator.TryNormalizeYouTubeUrl(Value, out _);
+
+    private Task Update(ChangeEventArgs args)
+    {
+        Value = args.Value?.ToString();
+        return ValueChanged.InvokeAsync(Value);
+    }
+}

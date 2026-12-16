@@ -1,68 +1,62 @@
 @using Portfolio.Models
+@using Portfolio.Services
 
 <article class="project-card">
-
-    @if (!string.IsNullOrWhiteSpace(Project.Url))
+    @if (!string.IsNullOrWhiteSpace(Project.Image))
     {
-        <a
-            class="project-card-image-link"
-            href="@Project.Url"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Abrir projeto @Project.Title"
-            title="@Project.Title">
-
-                <div class="project-card-image" title="@Project.Title">
-                <img src="@Project.Image" alt="@Project.Title" />
-            </div>
-
-        </a>
+        <div class="project-card-image">
+            <img src="@Project.Image" alt="" loading="lazy" data-portfolio-image="true" />
+        </div>
     }
     else
     {
-            <div class="project-card-image" title="@Project.Title">
-                <img src="@Project.Image" alt="@Project.Title" />
-        </div>
+        <div class="project-card-image project-card-image-placeholder portfolio-image-placeholder" aria-hidden="true"></div>
     }
 
     <div class="project-card-content">
+        <h3 class="project-card-title public-heading">@Project.Title</h3>
 
-        <h3 class="project-card-title">
-            @Project.Title
-        </h3>
-
-        @if (!string.IsNullOrWhiteSpace(Project.Organization))
+        @if (!string.IsNullOrWhiteSpace(Project.Description))
         {
-            <p class="project-card-organization">
-                @Project.Organization
-            </p>
+            <p class="project-card-description">@Project.Description</p>
         }
 
-        <p class="project-card-description">
-            @Project.Description
-        </p>
+        <div class="project-card-actions">
+            @if (SafeDetailsUrl is { } detailsUrl)
+            {
+                <a class="project-card-action project-card-action-primary" href="@detailsUrl">
+                    @DetailsLabel
+                </a>
+            }
 
-        @if (Project.ProjectTechnologies.Count > 0)
-        {
-            <div class="project-card-technologies">
-
-                    @foreach (var relation in Project.ProjectTechnologies)
-                    {
-                        <span class="project-card-technology" title="@relation.Technology.Name" aria-label="@relation.Technology.Name">
-                            <img src="@relation.Technology.Icon" alt="@relation.Technology.Name" />
-                        </span>
-                }
-
-            </div>
-        }
-
+            @if (SafeRepositoryUrl is { } repositoryUrl)
+            {
+                <a class="project-card-action project-card-action-secondary"
+                   href="@repositoryUrl"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    @RepositoryLabel
+                </a>
+            }
+        </div>
     </div>
-
 </article>
 
 @code {
+    [Parameter, EditorRequired] public Project Project { get; set; } = default!;
+    [Parameter] public string? DetailsUrl { get; set; }
+    [Parameter, EditorRequired] public string DetailsLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string RepositoryLabel { get; set; } = "";
 
-    [Parameter, EditorRequired]
-    public Project Project { get; set; } = default!;
+    private string? SafeDetailsUrl
+        => !string.IsNullOrWhiteSpace(DetailsUrl)
+            && DetailsUrl.StartsWith("/", StringComparison.Ordinal)
+            && !DetailsUrl.StartsWith("//", StringComparison.Ordinal)
+            && !DetailsUrl.Contains('\\')
+            && !DetailsUrl.Any(char.IsControl)
+                ? DetailsUrl
+                : null;
 
+    private string? SafeRepositoryUrl
+        => PublicProjectUrls.NormalizeExternalHttpUrl(Project.RepositoryUrl);
 }

@@ -1,105 +1,58 @@
-@using Portfolio.Models
+@using Portfolio.Services
 
-<article class="experience-timeline-item @(IsRight ? "is-right" : "is-left")">
+<article class="experience-card">
+    @{
+        var imageUrl = PublicProjectUrls.NormalizeResourceUrl(Experience.ImageUrl);
+        var period = Labels.FormatPeriod(Experience);
+    }
 
-    <div class="experience-timeline-point" aria-hidden="true"></div>
+    @if (imageUrl is not null)
+    {
+        <img class="experience-card-image" src="@imageUrl" alt="" loading="lazy" data-portfolio-image="true" />
+    }
+    else
+    {
+        <div class="experience-card-image portfolio-image-placeholder" aria-hidden="true"></div>
+    }
 
-    <div class="experience-timeline-content">
+    <div class="experience-card-content">
+        @if (!string.IsNullOrWhiteSpace(Experience.CategoryName))
+        {
+            <span class="experience-card-category">@Experience.CategoryName</span>
+        }
 
-        <div class="experience-timeline-date">
-
-            <span class="experience-date">
-                @ExperienceDuration.FormatRange(Experience.StartDate, Experience.EndDate, Experience.IsCurrent)
-            </span>
-
-            @if (!string.IsNullOrWhiteSpace(Experience.Duration))
-            {
-                <span class="experience-duration">
-                    @Experience.Duration
-                </span>
-            }
-
-        </div>
-
-        <div class="experience-card">
-
-            <h3 class="experience-card-company">
-                @Experience.Company
-            </h3>
-
-            <p class="experience-card-position">
-                @Experience.Position
+        @if (!string.IsNullOrWhiteSpace(period))
+        {
+            <p class="experience-card-period" aria-label="@($"{Labels.Period}: {period}")">
+                @period
             </p>
+        }
 
-            @if (Experience.WorkExperienceTechnologies.Count > 0)
-            {
-                <div class="experience-card-technologies">
+        <h3 class="experience-card-title public-heading">@Experience.Position</h3>
 
-                    @foreach (var relation in Experience.WorkExperienceTechnologies)
-                    {
-                        <span class="experience-card-technology" title="@relation.Technology.Name" aria-label="@relation.Technology.Name">
-                            <img src="@relation.Technology.Icon" alt="@relation.Technology.Name" />
-                        </span>
-                    }
+        @if (!string.IsNullOrWhiteSpace(Experience.Company))
+        {
+            <p class="experience-card-company">@Experience.Company</p>
+        }
 
-                </div>
-            }
+        @if (!string.IsNullOrWhiteSpace(Experience.Summary))
+        {
+            <p class="experience-card-summary">@Experience.Summary</p>
+        }
 
-            <button
-                class="experience-card-toggle"
+        <button class="experience-card-details"
                 type="button"
-                @onclick="ToggleDetails"
-                aria-expanded="@IsExpanded">
-
-                <span>
-                    @(IsExpanded ? "Ocultar detalhes" : "Mostrar detalhes")
-                </span>
-
-                <span
-                    class="experience-card-arrow @(IsExpanded ? "is-expanded" : "")"
-                    aria-hidden="true">
-                    ↓
-                </span>
-
-            </button>
-
-            <div class="experience-card-details @(IsExpanded ? "is-expanded" : "")">
-
-                @if (!string.IsNullOrWhiteSpace(Experience.Summary))
-                {
-                    <p>
-                        @Experience.Summary
-                    </p>
-                }
-
-                @if (!string.IsNullOrWhiteSpace(Experience.Details))
-                {
-                    <p>
-                        @Experience.Details
-                    </p>
-                }
-
-            </div>
-
-        </div>
-
+                aria-haspopup="dialog"
+                aria-label="@($"{Labels.ViewDetails}: {Experience.Position}")"
+                @onclick="() => OnDetails.InvokeAsync(Experience)">
+            <span>@Labels.ViewDetails</span>
+            <span aria-hidden="true">→</span>
+        </button>
     </div>
-
 </article>
 
 @code {
-
-    [Parameter, EditorRequired]
-    public WorkExperience Experience { get; set; } = default!;
-
-    [Parameter]
-    public bool IsRight { get; set; }
-
-    private bool IsExpanded { get; set; }
-
-    private void ToggleDetails()
-    {
-        IsExpanded = !IsExpanded;
-    }
-
+    [Parameter, EditorRequired] public PublicExperienceView Experience { get; set; } = default!;
+    [Parameter, EditorRequired] public ExperienceSectionLabels Labels { get; set; } = default!;
+    [Parameter] public EventCallback<PublicExperienceView> OnDetails { get; set; }
 }

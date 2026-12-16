@@ -1,57 +1,136 @@
-﻿<header class="portfolio-navbar">
+@using Microsoft.AspNetCore.WebUtilities
+@using Microsoft.JSInterop
+@inject IPublicPortfolioDataService Content
+@inject IPersistenceAvailability Persistence
+@inject NavigationManager Navigation
+@inject IJSRuntime JavaScript
+@implements IAsyncDisposable
 
-    <a
-        class="navbar-brand"
-        href="#inicio"
-        aria-label="Ir para o início">
-
-        <img
-            src="/images/Logo.png"
-            alt="Alysson Serafim Brito"/>
-
+<header class="portfolio-navbar @NavbarStateClass portfolio-navbar--hero">
+    <a class="navbar-brand" href="@HomeHref" aria-label="@HomeLinkLabel">
+        @if (logoUrl is not null)
+        {
+            <img src="@logoUrl" alt="" data-portfolio-image="true" />
+        }
+        else
+        {
+            <span class="navbar-brand-placeholder portfolio-image-placeholder" aria-hidden="true"></span>
+        }
     </a>
 
-    <nav
-        class="navbar-navigation"
-        aria-label="Navegação principal">
+    @if (links.Count > 0)
+    {
+        <nav class="navbar-navigation" aria-label="@NavigationLabel">
+            @foreach (var link in links)
+            {
+                <a href="@PublicNavigationRoutes.WithLanguage(link.Route, NavigationLanguageCode)">@link.Label</a>
+            }
+        </nav>
+    }
 
-        <a href="#inicio">
-            Início
-        </a>
-        
-        <a href="#projetos">
-            Projetos
-        </a>
-
-        <a href="#experiencia">
-            Experiência
-        </a>
-
-        <a href="#educacao">
-            Educação
-        </a>
-
-        <a href="#tecnologias">
-            Tecnologias
-        </a>
-
-        <a href="#sobre">
-            Sobre
-        </a>
-
-        <a href="#contato">
-            Contato
-        </a>
-
-    </nav>
-
-    <button
-        class="navbar-language"
-        type="button"
-        aria-label="Idioma atual">
-
-        PT
-
-    </button>
-
+    @if (languages.Count > 0 && selectedLanguage is not null)
+    {
+        <select class="navbar-language"
+                aria-label="@($"{LanguageSelectorLabel}: {selectedLanguage.NativeName}")"
+                title="@selectedLanguage.NativeName"
+                value="@selectedLanguage.Code"
+                @onchange="ChangeLanguage">
+            @foreach (var language in languages)
+            {
+                <option value="@language.Code">@language.Code.ToUpperInvariant()</option>
+            }
+        </select>
+    }
 </header>
+
+@code {
+    private static readonly string HeroRoute =
+        SiteSectionCatalog.Sections.Single(section => section.Key == "hero").Route;
+    private List<SiteLanguage> languages = [];
+    private IReadOnlyList<PublicNavigationItem> links = [];
+    private SiteLanguage? selectedLanguage;
+    private string? logoUrl;
+    private IJSObjectReference? navigationModule;
+    private string? appliedLanguageCode;
+    private bool hasPersistence;
+    private bool preserveLanguageInUrls;
+    private bool IsPortuguese
+        => selectedLanguage?.Code.StartsWith("pt", StringComparison.OrdinalIgnoreCase) == true;
+    private string HomeLinkLabel => IsPortuguese ? "Ir para a página inicial" : "Go to the homepage";
+    private string NavigationLabel => IsPortuguese ? "Navegação principal" : "Primary navigation";
+    private string LanguageSelectorLabel => IsPortuguese ? "Idioma do site" : "Site language";
+    private string HomeHref
+        => PublicNavigationRoutes.WithLanguage(HeroRoute, NavigationLanguageCode);
+    private string? NavigationLanguageCode
+        => preserveLanguageInUrls ? selectedLanguage?.Code : null;
+    private string NavbarStateClass => Persistence.IsAvailable || Persistence.IsDemoMode
+        ? string.Empty
+        : "portfolio-navbar-limited";
+
+    protected override async Task OnInitializedAsync()
+    {
+        hasPersistence = Persistence.IsAvailable;
+        if (!hasPersistence && !Persistence.IsDemoMode)
+            return;
+
+        languages = (await Content.GetSiteLanguagesAsync())
+            .Where(x => x.IsEnabled)
+            .OrderBy(x => x.DisplayOrder)
+            .ThenBy(x => x.Name)
+            .ToList();
+
+        var defaultLanguage = languages.FirstOrDefault(x => x.IsDefault) ?? languages.FirstOrDefault();
+        var requestedCode = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query)
+            .TryGetValue("lang", out var value)
+                ? value.ToString()
+                : null;
+        selectedLanguage = languages.FirstOrDefault(x =>
+            string.Equals(x.Code, requestedCode, StringComparison.OrdinalIgnoreCase))
+            ?? defaultLanguage;
+        preserveLanguageInUrls = selectedLanguage is not null
+            && string.Equals(selectedLanguage.Code, requestedCode, StringComparison.OrdinalIgnoreCase);
+
+        var hero = await Content.GetPublicHeroContentAsync(selectedLanguage?.Id, defaultLanguage?.Id);
+        logoUrl = PublicProjectUrls.NormalizeResourceUrl(hero?.LogoUrl);
+        links = (await Content.GetPublicNavigationAsync(selectedLanguage?.Id, defaultLanguage?.Id))
+            .Where(link => !string.Equals(link.Route, HeroRoute, StringComparison.Ordinal))
+            .ToList();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            navigationModule = await JavaScript.InvokeAsync<IJSObjectReference>("import", "/js/publicNavigation.js");
+
+        if (navigationModule is not null
+            && selectedLanguage is not null
+            && !string.Equals(appliedLanguageCode, selectedLanguage.Code, StringComparison.Ordinal))
+        {
+            await navigationModule.InvokeVoidAsync("setDocumentLanguage", selectedLanguage.Code);
+            appliedLanguageCode = selectedLanguage.Code;
+        }
+    }
+
+    private void ChangeLanguage(ChangeEventArgs args)
+    {
+        var code = args.Value?.ToString();
+        if (code is null || !languages.Any(x => string.Equals(x.Code, code, StringComparison.Ordinal)))
+            return;
+
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("lang", code), forceLoad: true);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (navigationModule is null)
+            return;
+
+        try
+        {
+            await navigationModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

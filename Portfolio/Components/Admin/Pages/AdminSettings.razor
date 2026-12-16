@@ -1,163 +1,122 @@
 @namespace Portfolio.Components.Admin
 @page "/admin/settings"
 @layout AdminLayout
-@using Portfolio.Components.Admin.FormModels
-@using Portfolio.Services
+@using System.ComponentModel.DataAnnotations
+@implements IAsyncDisposable
 
-@inject IPortfolioContentService Content
+@inject IGeneralAdminService Admin
+@inject ISiteLanguageService SiteLanguages
+@inject AdminEditingLanguageState EditingLanguage
+@inject IAssetService AssetManager
 @inject ILogger<AdminSettings> Logger
 
-<AdminPageHeader
-    Title="Configurações"
-    Description="Atualize as informações principais e os links de contato do seu portfólio." />
+<AdminPageHeader Title="Configurações gerais" Description="Edite os dados principais do site, as traduções, os arquivos e as informações de SEO." />
 
 @if (!string.IsNullOrWhiteSpace(message))
 {
-    <AdminAlert
-        Message="@message"
-        Kind="@messageKind"
-        OnDismiss="DismissMessage" />
+    <AdminAlert Message="@message" Kind="@messageKind" OnDismiss="DismissMessage" />
 }
 
-<section class="admin-panel editor-panel settings-panel">
-
-    <div class="panel-heading">
-        <div>
-            <h2>Informações do site</h2>
-            <p>Esses dados são usados no Hero e na seção de contato.</p>
-        </div>
-    </div>
-
-    @if (loading)
-    {
-        <div class="loading-state">
-            Carregando configurações…
-        </div>
-    }
-    else
-    {
-        <EditForm
-            Model="form"
-            FormName="settings-form"
-            OnValidSubmit="Save">
-
-            <DataAnnotationsValidator />
-
-            <ValidationSummary class="validation-summary" />
-
-            <div class="form-grid">
-
-                <div class="field">
-                    <label>
-                        Nome <span>*</span>
-                    </label>
-
-                    <InputText @bind-Value="form.Name" />
-
-                    <ValidationMessage
-                        For="@(() => form.Name)" />
-                </div>
-
-                <div class="field">
-                    <label>
-                        Título profissional <span>*</span>
-                    </label>
-
-                    <InputText
-                        @bind-Value="form.ProfessionalTitle" />
-
-                    <ValidationMessage
-                        For="@(() => form.ProfessionalTitle)" />
-                </div>
-
-                <div class="field">
-                    <label>
-                        E-mail <span>*</span>
-                    </label>
-
-                    <InputText
-                        type="email"
-                        @bind-Value="form.Email" />
-
-                    <ValidationMessage
-                        For="@(() => form.Email)" />
-                </div>
-
-                <div class="field">
-                    <label>GitHub</label>
-
-                    <InputText
-                        @bind-Value="form.GithubUrl"
-                        placeholder="https://github.com/" />
-                </div>
-
-                <div class="field">
-                    <label>LinkedIn</label>
-
-                    <InputText
-                        @bind-Value="form.LinkedInUrl"
-                        placeholder="https://linkedin.com/in/" />
-                </div>
-
-                <div class="field field-wide">
-                    <label>Currículo</label>
-
-                    <AdminFileUpload
-                        Kind="cv"
-                        Accept=".pdf"
-                        Label="Selecionar PDF"
-                        @bind-Value="form.CvUrl" />
-                </div>
-
-                <div class="field field-wide">
-                    <label>Imagem de perfil</label>
-
-                    <AdminImageUpload
-                        Kind="profile"
-                        @bind-Value="form.ProfileImage" />
-                </div>
-
-            </div>
-
-            <div class="form-actions">
-                <button
-                    class="admin-primary-button"
-                    type="submit">
-                    Salvar configurações
-                </button>
-            </div>
-
-        </EditForm>
-    }
-
-</section>
-
-@code
+@if (loading)
 {
-    private SettingsForm form = new();
+    <section class="admin-panel"><div class="loading-state">Carregando configurações…</div></section>
+}
+else if (languages.Count == 0)
+{
+    <section class="admin-panel"><div class="empty-state"><span>文</span><h2>Cadastre o idioma do site</h2><p>As configurações traduzíveis precisam de pelo menos um idioma e de um idioma padrão.</p><a class="secondary-button" href="/admin/site-languages">Gerenciar idiomas do site</a></div></section>
+}
+else
+{
+    <EditForm Model="form" FormName="general-settings-form" OnValidSubmit="Save">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="validation-summary" />
+        <section class="admin-panel editor-panel settings-panel">
+            <div class="panel-heading"><div><h2>Informações principais</h2><p>Os campos textuais abaixo possuem tradução independente por idioma.</p></div></div>
+            <div class="settings-form-content">
+                <div class="field">
+                    <AdminTranslatedField Label="Nome do portfólio" Languages="languages" @bind-Values="draft.SiteName" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="160" />
+                </div>
+                <div class="field">
+                    <AdminTranslatedField Label="Nome de exibição" Languages="languages" @bind-Values="draft.DisplayName" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="160" />
+                </div>
+                <div class="field">
+                    <AdminTranslatedField Label="Cargo ou descrição profissional" Languages="languages" @bind-Values="draft.ProfessionalTitle" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="240" />
+                </div>
+                <div class="field">
+                    <AdminTranslatedField Label="Texto principal do Hero" Languages="languages" @bind-Values="draft.HeroTitle" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="240" />
+                </div>
+                <div class="field field-wide">
+                    <AdminTranslatedField Label="Descrição curta do Hero" Languages="languages" @bind-Values="draft.HeroDescription" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="4" MaxLength="2000" />
+                </div>
+                <div class="field">
+                    <label for="settings-email">E-mail principal <span>*</span></label>
+                    <InputText id="settings-email" type="email" @bind-Value="form.Email" maxlength="254" />
+                    <ValidationMessage For="@(() => form.Email)" />
+                </div>
+                <div class="field">
+                    <AdminTranslatedField Label="Título de SEO" Languages="languages" @bind-Values="draft.SeoTitle" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="240" />
+                </div>
+                <div class="field field-wide">
+                    <AdminTranslatedField Label="Descrição de SEO" Languages="languages" @bind-Values="draft.SeoDescription" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="1000" />
+                </div>
+            </div>
+        </section>
 
-    private SiteSettings? target;
+        <section class="admin-panel editor-panel settings-panel">
+            <div class="panel-heading"><div><h2>Arquivos do site</h2><p>Uploads são validados no servidor e ficam vinculados ao registro após salvar.</p></div></div>
+            <div class="settings-form-content">
+                <div class="field field-wide">
+                    <label>Logo</label>
+                    <AdminImageUpload Kind="profile" Value="@form.LogoUrl" ValueChanged="LogoUrlChanged" AssetId="form.LogoAssetId" AssetIdChanged="LogoAssetChanged" />
+                </div>
+                <div class="field field-wide">
+                    <label>Foto de perfil</label>
+                    <AdminImageUpload Kind="profile" Value="@form.ProfileImageUrl" ValueChanged="ProfileImageUrlChanged" AssetId="form.ProfileImageAssetId" AssetIdChanged="ProfileImageAssetChanged" />
+                </div>
+                <div class="field field-wide">
+                    <label>Currículo em PDF</label>
+                    <AdminFileUpload Kind="Document" Accept=".pdf,application/pdf" Label="Selecionar PDF" Value="@form.ResumeUrl" ValueChanged="ResumeUrlChanged" AssetId="form.ResumeAssetId" AssetIdChanged="ResumeAssetChanged" />
+                </div>
+            </div>
+        </section>
 
+        <div class="form-actions settings-save-actions">
+            <button class="admin-primary-button" type="submit" disabled="@saving">@(saving ? "Salvando…" : "Salvar configurações")</button>
+        </div>
+    </EditForm>
+}
+
+@code {
+    private readonly HashSet<int> pendingAssets = [];
+    private readonly HashSet<int> persistedAssets = [];
+    private readonly SettingsForm form = new();
+    private readonly SettingsTranslations draft = new();
+    private IReadOnlyList<SiteLanguage> languages = [];
+    private int? globalLanguageId;
+    private int? siteDefaultLanguageId;
     private bool loading = true;
-
+    private bool saving;
     private string message = "";
     private string messageKind = "success";
 
     protected override async Task OnInitializedAsync()
     {
+        EditingLanguage.Changed += OnEditingLanguageChanged;
         try
         {
-            await Reload();
+            languages = await SiteLanguages.GetAllAsync();
+            siteDefaultLanguageId = languages.SingleOrDefault(x => x.IsDefault)?.Id;
+            globalLanguageId = EditingLanguage.SiteLanguageId
+                ?? siteDefaultLanguageId
+                ?? languages.FirstOrDefault()?.Id;
+            if (EditingLanguage.SiteLanguageId != globalLanguageId)
+                EditingLanguage.Set(globalLanguageId);
+            await LoadAsync();
         }
         catch (Exception ex)
         {
-            Logger.LogError(
-                ex,
-                "Failed to load Admin site settings");
-
-            SetMessage(
-                "Não foi possível carregar as configurações. Tente novamente.",
-                "error");
+            Logger.LogError(ex, "Failed to load general settings.");
+            SetMessage("Não foi possível carregar as configurações. Verifique a conexão com o banco e tente novamente.", "error");
         }
         finally
         {
@@ -165,72 +124,179 @@
         }
     }
 
-    private async Task Reload()
+    private async Task LoadAsync()
     {
-        target = await Content.GetSettingsAsync();
-
-        if (target is null)
+        if (languages.Count == 0)
             return;
 
-        form = new SettingsForm
+        var fallbackLanguageId = siteDefaultLanguageId ?? languages[0].Id;
+        var baseSettings = await Admin.GetSettingsAsync(fallbackLanguageId);
+        var translations = await Admin.GetSettingsTranslationsAsync();
+        var translationByLanguage = translations.ToDictionary(x => x.SiteLanguageId);
+
+        form.Id = baseSettings.Id;
+        form.Email = baseSettings.Email;
+        form.LogoAssetId = baseSettings.LogoAssetId;
+        form.ProfileImageAssetId = baseSettings.ProfileImageAssetId;
+        form.ResumeAssetId = baseSettings.ResumeAssetId;
+        form.LogoUrl = baseSettings.LogoUrl;
+        form.ProfileImageUrl = baseSettings.ProfileImageUrl;
+        form.ResumeUrl = baseSettings.ResumeUrl;
+
+        persistedAssets.Clear();
+        foreach (var id in new[] { form.LogoAssetId, form.ProfileImageAssetId, form.ResumeAssetId })
         {
-            Id = target.Id,
-            Name = target.Name,
-            ProfessionalTitle = target.ProfessionalTitle,
-            Email = target.Email,
-            GithubUrl = target.GithubUrl,
-            LinkedInUrl = target.LinkedInUrl,
-            CvUrl = target.CvUrl,
-            ProfileImage = target.ProfileImage
-        };
+            if (id is int value)
+                persistedAssets.Add(value);
+        }
+
+        draft.SiteName = [];
+        draft.DisplayName = [];
+        draft.ProfessionalTitle = [];
+        draft.HeroTitle = [];
+        draft.HeroDescription = [];
+        draft.SeoTitle = [];
+        draft.SeoDescription = [];
+
+        foreach (var language in languages)
+        {
+            translationByLanguage.TryGetValue(language.Id, out var translation);
+            draft.SiteName[language.Id] = translation?.SiteName ?? "";
+            draft.DisplayName[language.Id] = translation?.DisplayName;
+            draft.ProfessionalTitle[language.Id] = translation?.ProfessionalTitle;
+            draft.HeroTitle[language.Id] = translation?.HeroTitle;
+            draft.HeroDescription[language.Id] = translation?.HeroDescription;
+            draft.SeoTitle[language.Id] = translation?.SeoTitle;
+            draft.SeoDescription[language.Id] = translation?.SeoDescription;
+        }
     }
 
     private async Task Save()
     {
+        saving = true;
+        ClearMessage();
         try
         {
-            var value = new SiteSettings
+            var values = new Dictionary<int, GeneralSettingsEdit>();
+            foreach (var language in languages)
+            {
+                values[language.Id] = new GeneralSettingsEdit
+                {
+                    SiteName = ValueFor(draft.SiteName, language.Id),
+                    DisplayName = ValueFor(draft.DisplayName, language.Id),
+                    ProfessionalTitle = ValueFor(draft.ProfessionalTitle, language.Id),
+                    HeroTitle = ValueFor(draft.HeroTitle, language.Id),
+                    HeroDescription = ValueFor(draft.HeroDescription, language.Id),
+                    SeoTitle = ValueFor(draft.SeoTitle, language.Id),
+                    SeoDescription = ValueFor(draft.SeoDescription, language.Id)
+                };
+            }
+
+            var input = new GeneralSettingsEdit
             {
                 Id = form.Id,
-                Name = form.Name.Trim(),
-                ProfessionalTitle = form.ProfessionalTitle.Trim(),
-                Email = form.Email.Trim(),
-                GithubUrl = form.GithubUrl.Trim(),
-                LinkedInUrl = form.LinkedInUrl.Trim(),
-                CvUrl = form.CvUrl.Trim(),
-                ProfileImage = form.ProfileImage
+                Email = form.Email,
+                LogoAssetId = form.LogoAssetId,
+                ProfileImageAssetId = form.ProfileImageAssetId,
+                ResumeAssetId = form.ResumeAssetId,
+                LogoUrl = form.LogoUrl,
+                ProfileImageUrl = form.ProfileImageUrl,
+                ResumeUrl = form.ResumeUrl
             };
-
-            await Content.SaveSettingsAsync(value);
-
-            await Reload();
-
-            SetMessage(
-                "Configurações salvas com sucesso.");
+            await Admin.SaveSettingsTranslationsAsync(input, values);
+            pendingAssets.Clear();
+            await LoadAsync();
+            SetMessage("Configurações salvas com sucesso.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            SetMessage(ex.Message, "error");
         }
         catch (Exception ex)
         {
-            Logger.LogError(
-                ex,
-                "Failed to save Admin site settings");
-
-            SetMessage(
-                "Não foi possível salvar as configurações. Tente novamente.",
-                "error");
+            Logger.LogError(ex, "Failed to save general settings.");
+            SetMessage("Não foi possível salvar as configurações. Os dados e arquivos enviados foram mantidos para uma nova tentativa.", "error");
+        }
+        finally
+        {
+            saving = false;
         }
     }
 
-    private void SetMessage(
-        string text,
-        string kind = "success")
+    private void OnEditingLanguageChanged()
     {
-        message = text;
-        messageKind = kind;
+        globalLanguageId = EditingLanguage.SiteLanguageId;
+        _ = InvokeAsync(StateHasChanged);
     }
 
-    private Task DismissMessage()
+    private Task LogoUrlChanged(string? value) { form.LogoUrl = value; return Task.CompletedTask; }
+    private Task ProfileImageUrlChanged(string? value) { form.ProfileImageUrl = value; return Task.CompletedTask; }
+    private Task ResumeUrlChanged(string? value) { form.ResumeUrl = value; return Task.CompletedTask; }
+
+    private Task LogoAssetChanged(int? value) => UpdateAssetAsync(form.LogoAssetId, value, id => form.LogoAssetId = id);
+    private Task ProfileImageAssetChanged(int? value) => UpdateAssetAsync(form.ProfileImageAssetId, value, id => form.ProfileImageAssetId = id);
+    private Task ResumeAssetChanged(int? value) => UpdateAssetAsync(form.ResumeAssetId, value, id => form.ResumeAssetId = id);
+
+    private async Task UpdateAssetAsync(int? previous, int? current, Action<int?> assign)
     {
-        message = "";
-        return Task.CompletedTask;
+        assign(current);
+        if (current is int id && !persistedAssets.Contains(id))
+            pendingAssets.Add(id);
+        if (previous is int oldId && pendingAssets.Remove(oldId))
+            await DeleteUncommittedAssetAsync(oldId);
+    }
+
+    private async Task DeleteUncommittedAssetAsync(int assetId)
+    {
+        try
+        {
+            var result = await AssetManager.RequestDeletionAsync(assetId);
+            if (result.RetryScheduled)
+                Logger.LogWarning("Temporary uploaded asset {AssetId} will be retried for deletion.", assetId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to remove uncommitted uploaded asset {AssetId}.", assetId);
+        }
+    }
+
+    private static string ValueFor(IReadOnlyDictionary<int, string?> values, int languageId)
+        => values.TryGetValue(languageId, out var value) ? value?.Trim() ?? "" : "";
+
+    private void SetMessage(string text, string kind = "success") { message = text; messageKind = kind; }
+    private void ClearMessage() { message = ""; messageKind = "success"; }
+    private Task DismissMessage() { message = ""; return Task.CompletedTask; }
+
+    public async ValueTask DisposeAsync()
+    {
+        EditingLanguage.Changed -= OnEditingLanguageChanged;
+        foreach (var assetId in pendingAssets.ToArray())
+            await DeleteUncommittedAssetAsync(assetId);
+        pendingAssets.Clear();
+    }
+
+    private sealed class SettingsForm
+    {
+        public int Id { get; set; }
+        [Required(ErrorMessage = "Informe um e-mail.")]
+        [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]
+        public string Email { get; set; } = "";
+        public int? LogoAssetId { get; set; }
+        public int? ProfileImageAssetId { get; set; }
+        public int? ResumeAssetId { get; set; }
+        public string? LogoUrl { get; set; }
+        public string? ProfileImageUrl { get; set; }
+        public string? ResumeUrl { get; set; }
+    }
+
+    private sealed class SettingsTranslations
+    {
+        public Dictionary<int, string?> SiteName { get; set; } = [];
+        public Dictionary<int, string?> DisplayName { get; set; } = [];
+        public Dictionary<int, string?> ProfessionalTitle { get; set; } = [];
+        public Dictionary<int, string?> HeroTitle { get; set; } = [];
+        public Dictionary<int, string?> HeroDescription { get; set; } = [];
+        public Dictionary<int, string?> SeoTitle { get; set; } = [];
+        public Dictionary<int, string?> SeoDescription { get; set; } = [];
     }
 }

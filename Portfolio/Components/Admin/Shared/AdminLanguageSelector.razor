@@ -1,0 +1,77 @@
+@namespace Portfolio.Components.Admin
+@using Portfolio.Models
+@inject ISiteLanguageService SiteLanguages
+@inject AdminEditingLanguageState EditingLanguage
+@inject ILogger<AdminLanguageSelector> Logger
+@implements IDisposable
+
+<label class="admin-language-selector">
+    <span>Idioma de edição</span>
+    <select value="@selectedId" @onchange="SelectLanguage" disabled="@loading">
+        @if (loading) { <option>Carregando…</option> }
+        else if (!languages.Any()) { <option>Idioma padrão</option> }
+        else { @foreach (var language in languages) { <option value="@language.Id">@language.NativeName (@language.Code)</option> } }
+    </select>
+</label>
+
+@code {
+    private IReadOnlyList<SiteLanguage> languages = [];
+    private int? selectedId;
+    private bool loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        EditingLanguage.Changed += OnLanguageChanged;
+        EditingLanguage.LanguagesChanged += OnLanguagesChanged;
+        try
+        {
+            languages = await SiteLanguages.GetAllAsync();
+            selectedId = EditingLanguage.SiteLanguageId
+                ?? languages.FirstOrDefault(x => x.IsDefault)?.Id
+                ?? languages.FirstOrDefault()?.Id;
+            EditingLanguage.Set(selectedId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Site-language data is unavailable; keeping the legacy admin usable until the migration is applied.");
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void SelectLanguage(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var id))
+            EditingLanguage.Set(id);
+    }
+
+    private void OnLanguageChanged()
+    {
+        selectedId = EditingLanguage.SiteLanguageId;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnLanguagesChanged() => _ = InvokeAsync(async () =>
+    {
+        try
+        {
+            languages = await SiteLanguages.GetAllAsync();
+            selectedId = EditingLanguage.SiteLanguageId
+                ?? languages.FirstOrDefault(x => x.IsDefault)?.Id
+                ?? languages.FirstOrDefault()?.Id;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to refresh the admin site-language selector.");
+        }
+    });
+
+    public void Dispose()
+    {
+        EditingLanguage.Changed -= OnLanguageChanged;
+        EditingLanguage.LanguagesChanged -= OnLanguagesChanged;
+    }
+}

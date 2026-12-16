@@ -1,4 +1,5 @@
 .projects-section {
+    --section-padding-block-start: clamp(1.25rem, 3vh, 2rem);
     display: flex;
     align-items: flex-start;
     min-height: 100svh;
@@ -6,85 +7,59 @@
 
 .projects-container {
     width: 100%;
-
+    min-width: 0;
     display: flex;
     flex-direction: column;
-
-    gap: clamp(
-            2rem,
-            5vh,
-            3rem
-    );
+    gap: clamp(1.25rem, 2.6vh, 2rem);
 }
 
-/* =========================================================
-   HEADER
-========================================================= */
-
 .projects-header {
-    width: min(
-            100%,
-            55rem
-    );
+    width: min(100%, 55rem);
 }
 
 .projects-title {
-    font-size:
-            clamp(
-                    2.5rem,
-                    4vw,
-                    4rem
-            );
-
+    color: var(--color-text);
+    font-family: var(--font-family-heading);
+    font-size: clamp(2.5rem, 4vw, 4rem);
     line-height: 1;
-    font-weight: 700;
 }
 
 .projects-description {
     margin-top: 0.75rem;
-
     color: var(--color-text-muted);
-
-    font-size:
-            clamp(
-                    0.85rem,
-                    1vw,
-                    1rem
-            );
-
+    font-size: clamp(0.95rem, 1vw, 1.1rem);
     line-height: 1.5;
 }
 
-/* =========================================================
-   CAROUSEL
-========================================================= */
+.projects-navigation:focus-visible,
+.projects-track:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+}
 
 .projects-carousel {
     position: relative;
-
-    width: 100%;
+    width: min(100%, 94rem);
     min-width: 0;
+    margin-inline: auto;
 }
 
 .projects-track {
+    --project-card-width: clamp(18rem, 26.8vw, 32.2rem);
     display: flex;
     flex-wrap: nowrap;
-
-    gap: 2rem;
-
+    align-items: stretch;
+    gap: clamp(1rem, 1.25vw, 1.5rem);
     width: 100%;
     max-width: 100%;
-
+    min-width: 0;
     overflow-x: auto;
     overflow-y: hidden;
-
-    padding-bottom: 1rem;
-
+    padding: 2rem max(0px, calc((100% - var(--project-card-width)) / 2)) 2rem;
     scroll-behavior: smooth;
     scroll-snap-type: x mandatory;
-
+    scroll-padding-inline: max(0px, calc((100% - var(--project-card-width)) / 2));
     overscroll-behavior-x: contain;
-
     scrollbar-width: none;
 }
 
@@ -92,129 +67,136 @@
     display: none;
 }
 
-/* =========================================================
-   NAVIGATION
-========================================================= */
-
 .projects-navigation {
     position: absolute;
-    z-index: 10;
-
+    z-index: 2;
     top: 50%;
-
+    display: grid;
     width: 3rem;
     height: 3rem;
-
-    transform: translateY(-50%);
-
-    display: grid;
     place-items: center;
-
-    border: 2px solid var(--color-primary-light);
+    transform: translateY(-50%);
+    border: 1px solid var(--border-strong);
     border-radius: 50%;
-
     background: var(--surface-overlay);
-
-    color: var(--color-primary-light);
-
+    color: var(--color-text);
     cursor: pointer;
-
-    font-size: 1rem;
-
+    font-size: 1.5rem;
+    line-height: 1;
     backdrop-filter: blur(8px);
-
     opacity: 0;
     visibility: hidden;
-
     pointer-events: none;
-
     transition:
-            opacity var(--transition-normal),
-            visibility var(--transition-normal),
-            background var(--transition-normal),
-            color var(--transition-normal),
-            transform var(--transition-normal);
+        opacity var(--transition-normal),
+        visibility var(--transition-normal),
+        background var(--transition-normal),
+        transform var(--transition-fast);
 }
 
 .projects-navigation.is-visible {
     opacity: 1;
     visibility: visible;
-
     pointer-events: auto;
 }
 
-.projects-navigation:hover {
+.projects-navigation:hover:not(:disabled) {
     background: var(--color-primary-light);
+}
 
-    color: var(--color-text);
+.projects-navigation:disabled {
+    cursor: default;
 }
 
 .projects-previous {
-    left: 1rem;
+    left: 0.75rem;
 }
 
 .projects-next {
-    right: 1rem;
+    right: 0.75rem;
 }
-
-/* =========================================================
-   PROGRESS
-========================================================= */
 
 .projects-progress {
     position: relative;
-
     width: 100%;
-    height: 3px;
-
-    margin-top: 0.75rem;
-
-    background: rgba(255, 255, 255, 0.08);
-
+    height: 4px;
+    margin-top: 0.15rem;
     overflow: hidden;
+    background: var(--border-default);
 }
 
 .projects-progress span {
     position: absolute;
-
     top: 0;
     left: 0;
-
     display: block;
-
     height: 100%;
-
-    background: var(--color-primary-light);
-
+    background: var(--color-accent);
     transition:
-            width 150ms ease,
-            transform 150ms ease;
+        width 150ms ease,
+        transform 150ms ease;
 }
 
-/* =========================================================
-   RESPONSIVE
-========================================================= */
+.projects-empty-state {
+    padding: clamp(1.5rem, 4vw, 3rem);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
+    text-align: center;
+}
 
-@media (max-width: 768px) {
-
-    .projects-container {
-        gap: 2rem;
+@media (max-width: 900px) {
+    .projects-track {
+        --project-card-width: clamp(18rem, 38vw, 26rem);
     }
 
-    .projects-track {
-        gap: 1rem;
+    .projects-section {
+        min-height: auto;
+    }
+
+    .projects-carousel {
+        max-width: 100%;
+    }
+
+    .projects-filters {
+        font-size: 0.95rem;
     }
 
     .projects-navigation {
-        width: 2.5rem;
-        height: 2.5rem;
+        width: 2.4rem;
+        height: 2.4rem;
     }
 
     .projects-previous {
-        left: 0.5rem;
+        left: 0.25rem;
     }
 
     .projects-next {
-        right: 0.5rem;
+        right: 0.25rem;
+    }
+}
+
+@media (max-width: 540px) {
+    .projects-track {
+        --project-card-width: min(82vw, 24rem);
+        gap: 1rem;
+        padding-block: 1.5rem;
+    }
+
+    .projects-navigation {
+        width: 2.2rem;
+        height: 2.2rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .projects-track {
+        scroll-behavior: auto;
+    }
+
+    .projects-navigation,
+    .projects-progress span {
+        transition: none;
     }
 }

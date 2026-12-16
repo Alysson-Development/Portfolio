@@ -1,38 +1,24 @@
 @using Portfolio.Models
+@using Portfolio.Services
 
-@if (!string.IsNullOrWhiteSpace(Technology.Url))
-{
-    <a
+<button type="button"
         class="technology-item"
-        href="@Technology.Url"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="@Technology.Name"
-        title="@Technology.Name">
-
-        <img
-            src="@Technology.Icon"
-            alt="@Technology.Name" />
-
-    </a>
-}
-else
-{
-    <div
-        class="technology-item"
-        title="@Technology.Name"
-        aria-label="@Technology.Name">
-
-        <img
-            src="@Technology.Icon"
-            alt="@Technology.Name" />
-
-    </div>
-}
+        aria-haspopup="dialog"
+        aria-label="@($"{Labels.OpenDetails} {Technology.Name}")"
+        @onclick="OnSelect">
+    @if (!string.IsNullOrWhiteSpace(Technology.Icon))
+    {
+        <img src="@Technology.Icon" alt="" loading="lazy" data-portfolio-image="true" />
+    }
+    else
+    {
+        <span class="technology-item-fallback portfolio-image-placeholder" aria-hidden="true"></span>
+    }
+    <span class="technology-item-name">@Technology.Name</span>
+</button>
 
 @code {
-
-    [Parameter, EditorRequired]
-    public Technology Technology { get; set; } = default!;
-
+    [Parameter, EditorRequired] public Technology Technology { get; set; } = default!;
+    [Parameter, EditorRequired] public TechnologySectionLabels Labels { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback OnSelect { get; set; }
 }

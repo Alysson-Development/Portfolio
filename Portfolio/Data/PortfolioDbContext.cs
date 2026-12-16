@@ -5,105 +5,43 @@ namespace Portfolio.Data;
 
 public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : DbContext(options)
 {
-    public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
-    public DbSet<About> About => Set<About>();
-    public DbSet<Language> Languages => Set<Language>();
-    public DbSet<Project> Projects => Set<Project>();
-    public DbSet<ProjectTechnology> ProjectTechnologies => Set<ProjectTechnology>();
-    public DbSet<WorkExperience> WorkExperiences => Set<WorkExperience>();
-    public DbSet<WorkExperienceTechnology> WorkExperienceTechnologies => Set<WorkExperienceTechnology>();
-    public DbSet<EducationItem> EducationItems => Set<EducationItem>();
-    public DbSet<Technology> Technologies => Set<Technology>();
+    // Legacy tables remain mapped to preserve schema and protect references from stored content.
+    public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>(); public DbSet<About> About => Set<About>(); public DbSet<Language> Languages => Set<Language>(); public DbSet<Project> Projects => Set<Project>(); public DbSet<ProjectTechnology> ProjectTechnologies => Set<ProjectTechnology>(); public DbSet<WorkExperience> WorkExperiences => Set<WorkExperience>(); public DbSet<WorkExperienceTechnology> WorkExperienceTechnologies => Set<WorkExperienceTechnology>(); public DbSet<EducationItem> EducationItems => Set<EducationItem>(); public DbSet<Technology> Technologies => Set<Technology>();
+    public DbSet<Asset> Assets => Set<Asset>(); public DbSet<SiteLanguage> SiteLanguages => Set<SiteLanguage>(); public DbSet<SiteSettingsTranslation> SiteSettingsTranslations => Set<SiteSettingsTranslation>(); public DbSet<SiteSection> SiteSections => Set<SiteSection>(); public DbSet<SiteSectionTranslation> SiteSectionTranslations => Set<SiteSectionTranslation>(); public DbSet<ThemeSettings> ThemeSettings => Set<ThemeSettings>(); public DbSet<FontSettings> FontSettings => Set<FontSettings>(); public DbSet<TechnologyArea> TechnologyAreas => Set<TechnologyArea>(); public DbSet<TechnologyAreaTranslation> TechnologyAreaTranslations => Set<TechnologyAreaTranslation>(); public DbSet<TechnologyTranslation> TechnologyTranslations => Set<TechnologyTranslation>(); public DbSet<ProjectCategory> ProjectCategories => Set<ProjectCategory>(); public DbSet<ProjectCategoryTranslation> ProjectCategoryTranslations => Set<ProjectCategoryTranslation>(); public DbSet<ProjectTranslation> ProjectTranslations => Set<ProjectTranslation>(); public DbSet<ProjectContentBlock> ProjectContentBlocks => Set<ProjectContentBlock>(); public DbSet<ProjectContentBlockTranslation> ProjectContentBlockTranslations => Set<ProjectContentBlockTranslation>(); public DbSet<ProjectMedia> ProjectMedia => Set<ProjectMedia>(); public DbSet<ExperienceCategory> ExperienceCategories => Set<ExperienceCategory>(); public DbSet<ExperienceCategoryTranslation> ExperienceCategoryTranslations => Set<ExperienceCategoryTranslation>(); public DbSet<Experience> Experiences => Set<Experience>(); public DbSet<ExperienceTranslation> ExperienceTranslations => Set<ExperienceTranslation>(); public DbSet<ExperienceContentBlock> ExperienceContentBlocks => Set<ExperienceContentBlock>(); public DbSet<ExperienceContentBlockTranslation> ExperienceContentBlockTranslations => Set<ExperienceContentBlockTranslation>(); public DbSet<ExperienceMedia> ExperienceMedia => Set<ExperienceMedia>(); public DbSet<ExperienceProject> ExperienceProjects => Set<ExperienceProject>(); public DbSet<AboutSettings> AboutSettings => Set<AboutSettings>(); public DbSet<AboutContentBlock> AboutContentBlocks => Set<AboutContentBlock>(); public DbSet<AboutContentBlockTranslation> AboutContentBlockTranslations => Set<AboutContentBlockTranslation>(); public DbSet<SoftSkill> SoftSkills => Set<SoftSkill>(); public DbSet<SoftSkillTranslation> SoftSkillTranslations => Set<SoftSkillTranslation>(); public DbSet<LanguageTranslation> LanguageTranslations => Set<LanguageTranslation>(); public DbSet<ContactLink> ContactLinks => Set<ContactLink>(); public DbSet<ContactLinkTranslation> ContactLinkTranslations => Set<ContactLinkTranslation>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
-        b.Entity<Project>().HasMany(x => x.ProjectTechnologies).WithOne(x => x.Project).HasForeignKey(x => x.ProjectId)
-            .OnDelete(DeleteBehavior.Cascade);
-        b.Entity<WorkExperience>().HasMany(x => x.WorkExperienceTechnologies).WithOne(x => x.WorkExperience)
-            .HasForeignKey(x => x.WorkExperienceId).OnDelete(DeleteBehavior.Cascade);
-        b.Entity<ProjectTechnology>().HasOne(x => x.Technology).WithMany(x => x.ProjectTechnologies)
-            .HasForeignKey(x => x.TechnologyId).OnDelete(DeleteBehavior.Cascade);
-        b.Entity<WorkExperienceTechnology>().HasOne(x => x.Technology).WithMany(x => x.WorkExperienceTechnologies)
-            .HasForeignKey(x => x.TechnologyId).OnDelete(DeleteBehavior.Cascade);
-        b.Entity<ProjectTechnology>().HasIndex(x => new { x.ProjectId, x.TechnologyId }).IsUnique();
-        b.Entity<WorkExperienceTechnology>().HasIndex(x => new { x.WorkExperienceId, x.TechnologyId }).IsUnique();
-        b.Entity<WorkExperience>().ToTable(t => t.HasCheckConstraint(
-            "CK_WorkExperiences_CurrentHasNoEndDate", "\"IsCurrent\" = FALSE OR \"EndDate\" IS NULL"));
-        b.Entity<Language>().ToTable(t => t.HasCheckConstraint(
-            "CK_Languages_Proficiency_Range", "\"Proficiency\" >= 0 AND \"Proficiency\" <= 100"));
-        b.Entity<Technology>().HasData(
-            new Technology
-                { Id = 1, Name = "Figma", Icon = "/images/technologies/figma.png", Category = "Design", Order = 0 },
-            new Technology
-                { Id = 2, Name = "Canva", Icon = "/images/technologies/canva.png", Category = "Design", Order = 1 },
-            new Technology
-            {
-                Id = 3, Name = "Adobe Photoshop", Icon = "/images/technologies/photoshop.png", Category = "Design",
-                Order = 2
-            },
-            new Technology
-            {
-                Id = 4, Name = "Adobe Illustrator", Icon = "/images/technologies/illustrator.png", Category = "Design",
-                Order = 3
-            },
-            new Technology
-                { Id = 5, Name = "Adobe XD", Icon = "/images/technologies/xd.png", Category = "Design", Order = 4 },
-            new Technology
-            {
-                Id = 6, Name = "C#", Icon = "/images/technologies/csharp.png", Category = "Backend e Banco de Dados",
-                Order = 5
-            },
-            new Technology
-            {
-                Id = 7, Name = ".NET", Icon = "/images/technologies/dotnet.png", Category = "Backend e Banco de Dados",
-                Order = 6
-            },
-            new Technology
-            {
-                Id = 8, Name = "SQL", Icon = "/images/technologies/sql.png", Category = "Backend e Banco de Dados",
-                Order = 7
-            },
-            new Technology
-                { Id = 9, Name = "HTML", Icon = "/images/technologies/html.png", Category = "Front-End", Order = 8 },
-            new Technology
-                { Id = 10, Name = "CSS", Icon = "/images/technologies/css.png", Category = "Front-End", Order = 9 },
-            new Technology
-            {
-                Id = 11, Name = "JavaScript", Icon = "/images/technologies/javascript.png", Category = "Front-End",
-                Order = 10
-            },
-            new Technology
-            {
-                Id = 12, Name = "Blazor", Icon = "/images/technologies/blazor.png", Category = "Front-End", Order = 11
-            },
-            new Technology
-            {
-                Id = 13, Name = "Git", Icon = "/images/technologies/git.png", Category = "DevOps e Desenvolvimento",
-                Order = 12
-            },
-            new Technology
-            {
-                Id = 14, Name = "GitHub", Icon = "/images/technologies/github.png",
-                Category = "DevOps e Desenvolvimento", Order = 13
-            },
-            new Technology
-            {
-                Id = 15, Name = "Docker", Icon = "/images/technologies/docker.png",
-                Category = "DevOps e Desenvolvimento", Order = 14
-            },
-            new Technology
-            {
-                Id = 16, Name = "Unity", Icon = "/images/technologies/unity.png", Category = "DevOps e Desenvolvimento",
-                Order = 15
-            });
-        b.Entity<SiteSettings>().HasData(new SiteSettings
-        {
-            Id = 1, Name = "Alysson Serafim Brito", ProfessionalTitle = "Desenvolvedor de Jogos e Softwares",
-            Email = "alyssonsb.dev@gmail.com", GithubUrl = "#", LinkedInUrl = "#", CvUrl = "#projetos",
-            ProfileImage = "/images/Image.png"
-        });
-        b.Entity<About>().HasData(new About { Id = 1, Title = "Sobre", Description = "", Image = "/images/Image.png" });
-        b.Entity<Language>().HasData(new Language { Id = 1, Name = "Português", Proficiency = 0, Order = 0 },
-            new Language { Id = 2, Name = "Inglês", Proficiency = 0, Order = 1 });
+        base.OnModelCreating(b);
+        b.Entity<Project>().HasMany(x => x.ProjectTechnologies).WithOne(x => x.Project).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<WorkExperience>().HasMany(x => x.WorkExperienceTechnologies).WithOne(x => x.WorkExperience).HasForeignKey(x => x.WorkExperienceId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<ProjectTechnology>().HasOne(x => x.Technology).WithMany(x => x.ProjectTechnologies).HasForeignKey(x => x.TechnologyId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<WorkExperienceTechnology>().HasOne(x => x.Technology).WithMany(x => x.WorkExperienceTechnologies).HasForeignKey(x => x.TechnologyId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<ProjectTechnology>().HasIndex(x => new { x.ProjectId, x.TechnologyId }).IsUnique(); b.Entity<WorkExperienceTechnology>().HasIndex(x => new { x.WorkExperienceId, x.TechnologyId }).IsUnique();
+        b.Entity<WorkExperience>().ToTable(t => t.HasCheckConstraint("CK_WorkExperiences_CurrentHasNoEndDate", "\"IsCurrent\" = FALSE OR \"EndDate\" IS NULL")); b.Entity<Language>().ToTable(t => t.HasCheckConstraint("CK_Languages_Proficiency_Range", "\"Proficiency\" >= 0 AND \"Proficiency\" <= 100"));
+        ConfigureSeedData(b);
+        ConfigureContentArchitecture(b);
     }
+
+    private static void ConfigureSeedData(ModelBuilder b)
+    {
+        b.Entity<Technology>().HasData(
+            new Technology { Id=1,Name="Figma",Icon="/images/technologies/figma.png",Category="Design",Order=0 },new Technology { Id=2,Name="Canva",Icon="/images/technologies/canva.png",Category="Design",Order=1 },new Technology { Id=3,Name="Adobe Photoshop",Icon="/images/technologies/photoshop.png",Category="Design",Order=2 },new Technology { Id=4,Name="Adobe Illustrator",Icon="/images/technologies/illustrator.png",Category="Design",Order=3 },new Technology { Id=5,Name="Adobe XD",Icon="/images/technologies/xd.png",Category="Design",Order=4 },new Technology { Id=6,Name="C#",Icon="/images/technologies/csharp.png",Category="Backend e Banco de Dados",Order=5 },new Technology { Id=7,Name=".NET",Icon="/images/technologies/dotnet.png",Category="Backend e Banco de Dados",Order=6 },new Technology { Id=8,Name="SQL",Icon="/images/technologies/sql.png",Category="Backend e Banco de Dados",Order=7 },new Technology { Id=9,Name="HTML",Icon="/images/technologies/html.png",Category="Front-End",Order=8 },new Technology { Id=10,Name="CSS",Icon="/images/technologies/css.png",Category="Front-End",Order=9 },new Technology { Id=11,Name="JavaScript",Icon="/images/technologies/javascript.png",Category="Front-End",Order=10 },new Technology { Id=12,Name="Blazor",Icon="/images/technologies/blazor.png",Category="Front-End",Order=11 },new Technology { Id=13,Name="Git",Icon="/images/technologies/git.png",Category="DevOps e Desenvolvimento",Order=12 },new Technology { Id=14,Name="GitHub",Icon="/images/technologies/github.png",Category="DevOps e Desenvolvimento",Order=13 },new Technology { Id=15,Name="Docker",Icon="/images/technologies/docker.png",Category="DevOps e Desenvolvimento",Order=14 },new Technology { Id=16,Name="Unity",Icon="/images/technologies/unity.png",Category="DevOps e Desenvolvimento",Order=15 });
+        b.Entity<SiteSettings>().HasData(new SiteSettings { Id=1,Name="Alysson Serafim Brito",ProfessionalTitle="Desenvolvedor de Jogos e Softwares",Email="alyssonsb.dev@gmail.com",GithubUrl="#",LinkedInUrl="#",CvUrl="#projetos",ProfileImage="/images/Image.png" }); b.Entity<About>().HasData(new About { Id=1,Title="Sobre",Description="",Image="/images/Image.png" }); b.Entity<Language>().HasData(new Language { Id=1,Name="Português",Proficiency=0,Order=0 },new Language { Id=2,Name="Inglês",Proficiency=0,Order=1 });
+    }
+
+    private static void ConfigureContentArchitecture(ModelBuilder b)
+    {
+        b.Entity<Asset>().Property(x=>x.Kind).HasConversion<string>(); b.Entity<Asset>().Property(x=>x.DeletionStatus).HasConversion<string>(); b.Entity<Asset>().HasIndex(x=>x.BlobUrl).IsUnique();
+        b.Entity<Project>().Property(x=>x.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP"); b.Entity<Project>().Property(x=>x.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+        b.Entity<Project>().Property(x=>x.Type).HasConversion<string>().HasDefaultValue(ProjectType.Software);
+        b.Entity<Technology>().Property(x=>x.IsActive).HasDefaultValue(true); b.Entity<Technology>().Property(x=>x.IsPortfolioTechnology).HasDefaultValue(true);
+        b.Entity<SiteLanguage>().HasIndex(x=>x.Code).IsUnique(); b.Entity<SiteLanguage>().HasIndex(x=>x.IsDefault).IsUnique().HasFilter("\"IsDefault\" = TRUE"); b.Entity<SiteSection>().HasIndex(x=>x.Key).IsUnique(); b.Entity<Project>().HasIndex(x=>x.Slug).IsUnique().HasFilter("\"Slug\" IS NOT NULL"); b.Entity<ProjectCategory>().HasIndex(x=>x.Slug).IsUnique(); b.Entity<ExperienceCategory>().HasIndex(x=>x.Slug).IsUnique();
+        b.Entity<ProjectMedia>().Property(x=>x.MediaType).HasConversion<string>(); b.Entity<ExperienceMedia>().Property(x=>x.MediaType).HasConversion<string>();
+        b.Entity<ProjectMedia>().ToTable(t=>t.HasCheckConstraint("CK_ProjectMedia_Source","(\"MediaType\" = 'Image' AND \"AssetId\" IS NOT NULL AND \"ExternalUrl\" IS NULL) OR (\"MediaType\" = 'YouTube' AND \"AssetId\" IS NULL AND \"ExternalUrl\" IS NOT NULL)")); b.Entity<ExperienceMedia>().ToTable(t=>t.HasCheckConstraint("CK_ExperienceMedia_Source","(\"MediaType\" = 'Image' AND \"AssetId\" IS NOT NULL AND \"ExternalUrl\" IS NULL) OR (\"MediaType\" = 'YouTube' AND \"AssetId\" IS NULL AND \"ExternalUrl\" IS NOT NULL)"));
+        b.Entity<SiteSettings>().HasOne(x=>x.LogoAsset).WithMany().HasForeignKey(x=>x.LogoAssetId).OnDelete(DeleteBehavior.Restrict); b.Entity<SiteSettings>().HasOne(x=>x.ProfileImageAsset).WithMany().HasForeignKey(x=>x.ProfileImageAssetId).OnDelete(DeleteBehavior.Restrict); b.Entity<SiteSettings>().HasOne(x=>x.ResumeAsset).WithMany().HasForeignKey(x=>x.ResumeAssetId).OnDelete(DeleteBehavior.Restrict); b.Entity<FontSettings>().HasOne(x=>x.HeadingFontAsset).WithMany().HasForeignKey(x=>x.HeadingFontAssetId).OnDelete(DeleteBehavior.Restrict); b.Entity<FontSettings>().HasOne(x=>x.DescriptionFontAsset).WithMany().HasForeignKey(x=>x.DescriptionFontAssetId).OnDelete(DeleteBehavior.Restrict); b.Entity<AboutSettings>().HasOne(x=>x.ProfileAsset).WithMany().HasForeignKey(x=>x.ProfileAssetId).OnDelete(DeleteBehavior.Restrict); b.Entity<Language>().HasOne(x=>x.CertificateAsset).WithMany().HasForeignKey(x=>x.CertificateAssetId).OnDelete(DeleteBehavior.Restrict); b.Entity<Technology>().HasOne(x=>x.IconAsset).WithMany().HasForeignKey(x=>x.IconAssetId).OnDelete(DeleteBehavior.Restrict); b.Entity<ProjectMedia>().HasOne(x=>x.Asset).WithMany().HasForeignKey(x=>x.AssetId).OnDelete(DeleteBehavior.Restrict); b.Entity<ExperienceMedia>().HasOne(x=>x.Asset).WithMany().HasForeignKey(x=>x.AssetId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<Technology>().HasOne(x=>x.TechnologyArea).WithMany(x=>x.Technologies).HasForeignKey(x=>x.TechnologyAreaId).OnDelete(DeleteBehavior.Restrict); b.Entity<Project>().HasOne(x=>x.ProjectCategory).WithMany(x=>x.Projects).HasForeignKey(x=>x.ProjectCategoryId).OnDelete(DeleteBehavior.Restrict); b.Entity<Experience>().HasOne(x=>x.ExperienceCategory).WithMany(x=>x.Experiences).HasForeignKey(x=>x.ExperienceCategoryId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ExperienceProject>().HasKey(x=>new {x.ExperienceId,x.ProjectId}); b.Entity<ExperienceProject>().HasOne(x=>x.Experience).WithMany(x=>x.ExperienceProjects).HasForeignKey(x=>x.ExperienceId).OnDelete(DeleteBehavior.Cascade); b.Entity<ExperienceProject>().HasOne(x=>x.Project).WithMany(x=>x.ExperienceProjects).HasForeignKey(x=>x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        Unique<SiteSettingsTranslation>(b,x=>new{x.SiteSettingsId,x.SiteLanguageId}); Unique<SiteSectionTranslation>(b,x=>new{x.SiteSectionId,x.SiteLanguageId}); Unique<TechnologyAreaTranslation>(b,x=>new{x.TechnologyAreaId,x.SiteLanguageId}); Unique<TechnologyTranslation>(b,x=>new{x.TechnologyId,x.SiteLanguageId}); Unique<ProjectCategoryTranslation>(b,x=>new{x.ProjectCategoryId,x.SiteLanguageId}); Unique<ProjectTranslation>(b,x=>new{x.ProjectId,x.SiteLanguageId}); Unique<ProjectContentBlockTranslation>(b,x=>new{x.ProjectContentBlockId,x.SiteLanguageId}); Unique<ExperienceCategoryTranslation>(b,x=>new{x.ExperienceCategoryId,x.SiteLanguageId}); Unique<ExperienceTranslation>(b,x=>new{x.ExperienceId,x.SiteLanguageId}); Unique<ExperienceContentBlockTranslation>(b,x=>new{x.ExperienceContentBlockId,x.SiteLanguageId}); Unique<AboutContentBlockTranslation>(b,x=>new{x.AboutContentBlockId,x.SiteLanguageId}); Unique<SoftSkillTranslation>(b,x=>new{x.SoftSkillId,x.SiteLanguageId}); Unique<LanguageTranslation>(b,x=>new{x.LanguageId,x.SiteLanguageId}); Unique<ContactLinkTranslation>(b,x=>new{x.ContactLinkId,x.SiteLanguageId});
+    }
+    private static void Unique<TEntity>(ModelBuilder builder, System.Linq.Expressions.Expression<Func<TEntity, object?>> expression) where TEntity:class => builder.Entity<TEntity>().HasIndex(expression).IsUnique();
 }

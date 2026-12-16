@@ -56,6 +56,177 @@ namespace Portfolio.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Portfolio.Models.AboutContentBlock", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AboutContentBlocks");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.AboutContentBlockTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AboutContentBlockId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SiteLanguageId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteLanguageId");
+
+                    b.HasIndex("AboutContentBlockId", "SiteLanguageId")
+                        .IsUnique();
+
+                    b.ToTable("AboutContentBlockTranslations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.AboutSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ProfileAssetId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProfileAssetId");
+
+                    b.ToTable("AboutSettings");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.Asset", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BlobUrl")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DeleteAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("DeleteRequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletionStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("LastDeleteError")
+                        .HasColumnType("text");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BlobUrl")
+                        .IsUnique();
+
+                    b.ToTable("Assets");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ContactLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsVisible")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ContactLinks");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ContactLinkTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ContactLinkId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SiteLanguageId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteLanguageId");
+
+                    b.HasIndex("ContactLinkId", "SiteLanguageId")
+                        .IsUnique();
+
+                    b.ToTable("ContactLinkTranslations");
+                });
+
             modelBuilder.Entity("Portfolio.Models.EducationItem", b =>
                 {
                     b.Property<int>("Id")
@@ -100,6 +271,268 @@ namespace Portfolio.Migrations
                     b.ToTable("EducationItems");
                 });
 
+            modelBuilder.Entity("Portfolio.Models.Experience", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("ExperienceCategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LinkedInUrl")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly?>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExperienceCategoryId");
+
+                    b.ToTable("Experiences");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ExperienceCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("ExperienceCategories");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ExperienceCategoryTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<int>("ExperienceCategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SiteLanguageId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteLanguageId");
+
+                    b.HasIndex("ExperienceCategoryId", "SiteLanguageId")
+                        .IsUnique();
+
+                    b.ToTable("ExperienceCategoryTranslations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ExperienceContentBlock", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ExperienceId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExperienceId");
+
+                    b.ToTable("ExperienceContentBlocks");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ExperienceContentBlockTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("ExperienceContentBlockId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SiteLanguageId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteLanguageId");
+
+                    b.HasIndex("ExperienceContentBlockId", "SiteLanguageId")
+                        .IsUnique();
+
+                    b.ToTable("ExperienceContentBlockTranslations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ExperienceMedia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AssetId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Caption")
+                        .HasColumnType("text");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ExperienceId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ExternalUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetId");
+
+                    b.HasIndex("ExperienceId");
+
+                    b.ToTable("ExperienceMedia", t =>
+                        {
+                            t.HasCheckConstraint("CK_ExperienceMedia_Source", "(\"MediaType\" = 'Image' AND \"AssetId\" IS NOT NULL AND \"ExternalUrl\" IS NULL) OR (\"MediaType\" = 'YouTube' AND \"AssetId\" IS NULL AND \"ExternalUrl\" IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ExperienceProject", b =>
+                {
+                    b.Property<int>("ExperienceId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ExperienceId", "ProjectId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ExperienceProjects");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ExperienceTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ExperienceId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Institution")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ShortDescription")
+                        .HasColumnType("text");
+
+                    b.Property<int>("SiteLanguageId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteLanguageId");
+
+                    b.HasIndex("ExperienceId", "SiteLanguageId")
+                        .IsUnique();
+
+                    b.ToTable("ExperienceTranslations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.FontSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("DescriptionFontAssetId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DescriptionFontFamily")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("HeadingFontAssetId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("HeadingFontFamily")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DescriptionFontAssetId");
+
+                    b.HasIndex("HeadingFontAssetId");
+
+                    b.ToTable("FontSettings");
+                });
+
             modelBuilder.Entity("Portfolio.Models.Language", b =>
                 {
                     b.Property<int>("Id")
@@ -107,6 +540,15 @@ namespace Portfolio.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CertificateAssetId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("GeneralLevel")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Listening")
+                        .HasColumnType("text");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -118,7 +560,18 @@ namespace Portfolio.Migrations
                     b.Property<int>("Proficiency")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Reading")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Speaking")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Writing")
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CertificateAssetId");
 
                     b.ToTable("Languages", t =>
                         {
@@ -142,6 +595,37 @@ namespace Portfolio.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Portfolio.Models.LanguageTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("GeneralLevel")
+                        .HasColumnType("text");
+
+                    b.Property<int>("LanguageId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SiteLanguageId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteLanguageId");
+
+                    b.HasIndex("LanguageId", "SiteLanguageId")
+                        .IsUnique();
+
+                    b.ToTable("LanguageTranslations");
+                });
+
             modelBuilder.Entity("Portfolio.Models.Project", b =>
                 {
                     b.Property<int>("Id")
@@ -150,13 +634,30 @@ namespace Portfolio.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("Image")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<bool>("IsFeatured")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -169,12 +670,192 @@ namespace Portfolio.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("PlayUrl")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("ProjectCategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RepositoryUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Slug")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly?>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("Software");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
                     b.Property<string>("Url")
                         .HasColumnType("text");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ProjectCategoryId");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasFilter("\"Slug\" IS NOT NULL");
+
                     b.ToTable("Projects");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ProjectCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("ProjectCategories");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ProjectCategoryTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("ProjectCategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SiteLanguageId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteLanguageId");
+
+                    b.HasIndex("ProjectCategoryId", "SiteLanguageId")
+                        .IsUnique();
+
+                    b.ToTable("ProjectCategoryTranslations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ProjectContentBlock", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ProjectContentBlocks");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ProjectContentBlockTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("ProjectContentBlockId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SiteLanguageId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteLanguageId");
+
+                    b.HasIndex("ProjectContentBlockId", "SiteLanguageId")
+                        .IsUnique();
+
+                    b.ToTable("ProjectContentBlockTranslations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ProjectMedia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AssetId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Caption")
+                        .HasColumnType("text");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ExternalUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ProjectMedia", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProjectMedia_Source", "(\"MediaType\" = 'Image' AND \"AssetId\" IS NOT NULL AND \"ExternalUrl\" IS NULL) OR (\"MediaType\" = 'YouTube' AND \"AssetId\" IS NULL AND \"ExternalUrl\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Portfolio.Models.ProjectTechnology", b =>
@@ -201,6 +882,151 @@ namespace Portfolio.Migrations
                     b.ToTable("ProjectTechnologies");
                 });
 
+            modelBuilder.Entity("Portfolio.Models.ProjectTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Organization")
+                        .HasColumnType("text");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ShortDescription")
+                        .HasColumnType("text");
+
+                    b.Property<int>("SiteLanguageId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteLanguageId");
+
+                    b.HasIndex("ProjectId", "SiteLanguageId")
+                        .IsUnique();
+
+                    b.ToTable("ProjectTranslations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.SiteLanguage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("NativeName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("IsDefault")
+                        .IsUnique()
+                        .HasFilter("\"IsDefault\" = TRUE");
+
+                    b.ToTable("SiteLanguages");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.SiteSection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsProtected")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsVisible")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Route")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("ShowInNavigation")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("SiteSections");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.SiteSectionTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("NavigationLabel")
+                        .HasColumnType("text");
+
+                    b.Property<int>("SiteLanguageId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SiteSectionId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteLanguageId");
+
+                    b.HasIndex("SiteSectionId", "SiteLanguageId")
+                        .IsUnique();
+
+                    b.ToTable("SiteSectionTranslations");
+                });
+
             modelBuilder.Entity("Portfolio.Models.SiteSettings", b =>
                 {
                     b.Property<int>("Id")
@@ -211,6 +1037,9 @@ namespace Portfolio.Migrations
 
                     b.Property<string>("CvUrl")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("DisplayName")
                         .HasColumnType("text");
 
                     b.Property<string>("Email")
@@ -225,6 +1054,9 @@ namespace Portfolio.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int?>("LogoAssetId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
@@ -237,7 +1069,19 @@ namespace Portfolio.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int?>("ProfileImageAssetId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ResumeAssetId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("LogoAssetId");
+
+                    b.HasIndex("ProfileImageAssetId");
+
+                    b.HasIndex("ResumeAssetId");
 
                     b.ToTable("SiteSettings");
 
@@ -255,6 +1099,102 @@ namespace Portfolio.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Portfolio.Models.SiteSettingsTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DisplayName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("HeroDescription")
+                        .HasColumnType("text");
+
+                    b.Property<string>("HeroTitle")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProfessionalTitle")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SeoDescription")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SeoTitle")
+                        .HasColumnType("text");
+
+                    b.Property<int>("SiteLanguageId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SiteName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SiteSettingsId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteLanguageId");
+
+                    b.HasIndex("SiteSettingsId", "SiteLanguageId")
+                        .IsUnique();
+
+                    b.ToTable("SiteSettingsTranslations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.SoftSkill", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SoftSkills");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.SoftSkillTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SiteLanguageId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SoftSkillId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteLanguageId");
+
+                    b.HasIndex("SoftSkillId", "SiteLanguageId")
+                        .IsUnique();
+
+                    b.ToTable("SoftSkillTranslations");
+                });
+
             modelBuilder.Entity("Portfolio.Models.Technology", b =>
                 {
                     b.Property<int>("Id")
@@ -267,9 +1207,25 @@ namespace Portfolio.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Icon")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int?>("IconAssetId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsPortfolioTechnology")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -278,10 +1234,17 @@ namespace Portfolio.Migrations
                     b.Property<int>("Order")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("TechnologyAreaId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Url")
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("IconAssetId");
+
+                    b.HasIndex("TechnologyAreaId");
 
                     b.ToTable("Technologies");
 
@@ -290,7 +1253,10 @@ namespace Portfolio.Migrations
                         {
                             Id = 1,
                             Category = "Design",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/figma.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = "Figma",
                             Order = 0
                         },
@@ -298,7 +1264,10 @@ namespace Portfolio.Migrations
                         {
                             Id = 2,
                             Category = "Design",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/canva.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = "Canva",
                             Order = 1
                         },
@@ -306,7 +1275,10 @@ namespace Portfolio.Migrations
                         {
                             Id = 3,
                             Category = "Design",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/photoshop.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = "Adobe Photoshop",
                             Order = 2
                         },
@@ -314,7 +1286,10 @@ namespace Portfolio.Migrations
                         {
                             Id = 4,
                             Category = "Design",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/illustrator.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = "Adobe Illustrator",
                             Order = 3
                         },
@@ -322,7 +1297,10 @@ namespace Portfolio.Migrations
                         {
                             Id = 5,
                             Category = "Design",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/xd.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = "Adobe XD",
                             Order = 4
                         },
@@ -330,7 +1308,10 @@ namespace Portfolio.Migrations
                         {
                             Id = 6,
                             Category = "Backend e Banco de Dados",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/csharp.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = "C#",
                             Order = 5
                         },
@@ -338,7 +1319,10 @@ namespace Portfolio.Migrations
                         {
                             Id = 7,
                             Category = "Backend e Banco de Dados",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/dotnet.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = ".NET",
                             Order = 6
                         },
@@ -346,7 +1330,10 @@ namespace Portfolio.Migrations
                         {
                             Id = 8,
                             Category = "Backend e Banco de Dados",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/sql.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = "SQL",
                             Order = 7
                         },
@@ -354,7 +1341,10 @@ namespace Portfolio.Migrations
                         {
                             Id = 9,
                             Category = "Front-End",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/html.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = "HTML",
                             Order = 8
                         },
@@ -362,7 +1352,10 @@ namespace Portfolio.Migrations
                         {
                             Id = 10,
                             Category = "Front-End",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/css.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = "CSS",
                             Order = 9
                         },
@@ -370,7 +1363,10 @@ namespace Portfolio.Migrations
                         {
                             Id = 11,
                             Category = "Front-End",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/javascript.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = "JavaScript",
                             Order = 10
                         },
@@ -378,7 +1374,10 @@ namespace Portfolio.Migrations
                         {
                             Id = 12,
                             Category = "Front-End",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/blazor.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = "Blazor",
                             Order = 11
                         },
@@ -386,7 +1385,10 @@ namespace Portfolio.Migrations
                         {
                             Id = 13,
                             Category = "DevOps e Desenvolvimento",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/git.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = "Git",
                             Order = 12
                         },
@@ -394,7 +1396,10 @@ namespace Portfolio.Migrations
                         {
                             Id = 14,
                             Category = "DevOps e Desenvolvimento",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/github.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = "GitHub",
                             Order = 13
                         },
@@ -402,7 +1407,10 @@ namespace Portfolio.Migrations
                         {
                             Id = 15,
                             Category = "DevOps e Desenvolvimento",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/docker.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = "Docker",
                             Order = 14
                         },
@@ -410,10 +1418,130 @@ namespace Portfolio.Migrations
                         {
                             Id = 16,
                             Category = "DevOps e Desenvolvimento",
+                            DisplayOrder = 0,
                             Icon = "/images/technologies/unity.png",
+                            IsActive = true,
+                            IsPortfolioTechnology = true,
                             Name = "Unity",
                             Order = 15
                         });
+                });
+
+            modelBuilder.Entity("Portfolio.Models.TechnologyArea", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Icon")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TechnologyAreas");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.TechnologyAreaTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SiteLanguageId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TechnologyAreaId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteLanguageId");
+
+                    b.HasIndex("TechnologyAreaId", "SiteLanguageId")
+                        .IsUnique();
+
+                    b.ToTable("TechnologyAreaTranslations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.TechnologyTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SiteLanguageId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TechnologyId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteLanguageId");
+
+                    b.HasIndex("TechnologyId", "SiteLanguageId")
+                        .IsUnique();
+
+                    b.ToTable("TechnologyTranslations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ThemeSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FixedBlack")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("FixedWhite")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PrimaryColor1")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PrimaryColor2")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PrimaryColor3")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ThemeSettings");
                 });
 
             modelBuilder.Entity("Portfolio.Models.WorkExperience", b =>
@@ -484,6 +1612,292 @@ namespace Portfolio.Migrations
                     b.ToTable("WorkExperienceTechnologies");
                 });
 
+            modelBuilder.Entity("Portfolio.Models.AboutContentBlockTranslation", b =>
+                {
+                    b.HasOne("Portfolio.Models.AboutContentBlock", "AboutContentBlock")
+                        .WithMany("Translations")
+                        .HasForeignKey("AboutContentBlockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Portfolio.Models.SiteLanguage", "SiteLanguage")
+                        .WithMany()
+                        .HasForeignKey("SiteLanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AboutContentBlock");
+
+                    b.Navigation("SiteLanguage");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.AboutSettings", b =>
+                {
+                    b.HasOne("Portfolio.Models.Asset", "ProfileAsset")
+                        .WithMany()
+                        .HasForeignKey("ProfileAssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ProfileAsset");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ContactLinkTranslation", b =>
+                {
+                    b.HasOne("Portfolio.Models.ContactLink", "ContactLink")
+                        .WithMany("Translations")
+                        .HasForeignKey("ContactLinkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Portfolio.Models.SiteLanguage", "SiteLanguage")
+                        .WithMany()
+                        .HasForeignKey("SiteLanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ContactLink");
+
+                    b.Navigation("SiteLanguage");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.Experience", b =>
+                {
+                    b.HasOne("Portfolio.Models.ExperienceCategory", "ExperienceCategory")
+                        .WithMany("Experiences")
+                        .HasForeignKey("ExperienceCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ExperienceCategory");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ExperienceCategoryTranslation", b =>
+                {
+                    b.HasOne("Portfolio.Models.ExperienceCategory", "ExperienceCategory")
+                        .WithMany("Translations")
+                        .HasForeignKey("ExperienceCategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Portfolio.Models.SiteLanguage", "SiteLanguage")
+                        .WithMany()
+                        .HasForeignKey("SiteLanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ExperienceCategory");
+
+                    b.Navigation("SiteLanguage");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ExperienceContentBlock", b =>
+                {
+                    b.HasOne("Portfolio.Models.Experience", "Experience")
+                        .WithMany("ContentBlocks")
+                        .HasForeignKey("ExperienceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Experience");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ExperienceContentBlockTranslation", b =>
+                {
+                    b.HasOne("Portfolio.Models.ExperienceContentBlock", "ExperienceContentBlock")
+                        .WithMany("Translations")
+                        .HasForeignKey("ExperienceContentBlockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Portfolio.Models.SiteLanguage", "SiteLanguage")
+                        .WithMany()
+                        .HasForeignKey("SiteLanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ExperienceContentBlock");
+
+                    b.Navigation("SiteLanguage");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ExperienceMedia", b =>
+                {
+                    b.HasOne("Portfolio.Models.Asset", "Asset")
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Portfolio.Models.Experience", "Experience")
+                        .WithMany("Media")
+                        .HasForeignKey("ExperienceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Asset");
+
+                    b.Navigation("Experience");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ExperienceProject", b =>
+                {
+                    b.HasOne("Portfolio.Models.Experience", "Experience")
+                        .WithMany("ExperienceProjects")
+                        .HasForeignKey("ExperienceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Portfolio.Models.Project", "Project")
+                        .WithMany("ExperienceProjects")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Experience");
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ExperienceTranslation", b =>
+                {
+                    b.HasOne("Portfolio.Models.Experience", "Experience")
+                        .WithMany("Translations")
+                        .HasForeignKey("ExperienceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Portfolio.Models.SiteLanguage", "SiteLanguage")
+                        .WithMany()
+                        .HasForeignKey("SiteLanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Experience");
+
+                    b.Navigation("SiteLanguage");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.FontSettings", b =>
+                {
+                    b.HasOne("Portfolio.Models.Asset", "DescriptionFontAsset")
+                        .WithMany()
+                        .HasForeignKey("DescriptionFontAssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Portfolio.Models.Asset", "HeadingFontAsset")
+                        .WithMany()
+                        .HasForeignKey("HeadingFontAssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("DescriptionFontAsset");
+
+                    b.Navigation("HeadingFontAsset");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.Language", b =>
+                {
+                    b.HasOne("Portfolio.Models.Asset", "CertificateAsset")
+                        .WithMany()
+                        .HasForeignKey("CertificateAssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CertificateAsset");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.LanguageTranslation", b =>
+                {
+                    b.HasOne("Portfolio.Models.Language", "Language")
+                        .WithMany("Translations")
+                        .HasForeignKey("LanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Portfolio.Models.SiteLanguage", "SiteLanguage")
+                        .WithMany()
+                        .HasForeignKey("SiteLanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Language");
+
+                    b.Navigation("SiteLanguage");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.Project", b =>
+                {
+                    b.HasOne("Portfolio.Models.ProjectCategory", "ProjectCategory")
+                        .WithMany("Projects")
+                        .HasForeignKey("ProjectCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ProjectCategory");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ProjectCategoryTranslation", b =>
+                {
+                    b.HasOne("Portfolio.Models.ProjectCategory", "ProjectCategory")
+                        .WithMany("Translations")
+                        .HasForeignKey("ProjectCategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Portfolio.Models.SiteLanguage", "SiteLanguage")
+                        .WithMany()
+                        .HasForeignKey("SiteLanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProjectCategory");
+
+                    b.Navigation("SiteLanguage");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ProjectContentBlock", b =>
+                {
+                    b.HasOne("Portfolio.Models.Project", "Project")
+                        .WithMany("ContentBlocks")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ProjectContentBlockTranslation", b =>
+                {
+                    b.HasOne("Portfolio.Models.ProjectContentBlock", "ProjectContentBlock")
+                        .WithMany("Translations")
+                        .HasForeignKey("ProjectContentBlockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Portfolio.Models.SiteLanguage", "SiteLanguage")
+                        .WithMany()
+                        .HasForeignKey("SiteLanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProjectContentBlock");
+
+                    b.Navigation("SiteLanguage");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ProjectMedia", b =>
+                {
+                    b.HasOne("Portfolio.Models.Asset", "Asset")
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Portfolio.Models.Project", "Project")
+                        .WithMany("Media")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Asset");
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("Portfolio.Models.ProjectTechnology", b =>
                 {
                     b.HasOne("Portfolio.Models.Project", "Project")
@@ -499,6 +1913,161 @@ namespace Portfolio.Migrations
                         .IsRequired();
 
                     b.Navigation("Project");
+
+                    b.Navigation("Technology");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ProjectTranslation", b =>
+                {
+                    b.HasOne("Portfolio.Models.Project", "Project")
+                        .WithMany("Translations")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Portfolio.Models.SiteLanguage", "SiteLanguage")
+                        .WithMany()
+                        .HasForeignKey("SiteLanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+
+                    b.Navigation("SiteLanguage");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.SiteSectionTranslation", b =>
+                {
+                    b.HasOne("Portfolio.Models.SiteLanguage", "SiteLanguage")
+                        .WithMany()
+                        .HasForeignKey("SiteLanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Portfolio.Models.SiteSection", "SiteSection")
+                        .WithMany("Translations")
+                        .HasForeignKey("SiteSectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SiteLanguage");
+
+                    b.Navigation("SiteSection");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.SiteSettings", b =>
+                {
+                    b.HasOne("Portfolio.Models.Asset", "LogoAsset")
+                        .WithMany()
+                        .HasForeignKey("LogoAssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Portfolio.Models.Asset", "ProfileImageAsset")
+                        .WithMany()
+                        .HasForeignKey("ProfileImageAssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Portfolio.Models.Asset", "ResumeAsset")
+                        .WithMany()
+                        .HasForeignKey("ResumeAssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("LogoAsset");
+
+                    b.Navigation("ProfileImageAsset");
+
+                    b.Navigation("ResumeAsset");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.SiteSettingsTranslation", b =>
+                {
+                    b.HasOne("Portfolio.Models.SiteLanguage", "SiteLanguage")
+                        .WithMany()
+                        .HasForeignKey("SiteLanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Portfolio.Models.SiteSettings", "SiteSettings")
+                        .WithMany("Translations")
+                        .HasForeignKey("SiteSettingsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SiteLanguage");
+
+                    b.Navigation("SiteSettings");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.SoftSkillTranslation", b =>
+                {
+                    b.HasOne("Portfolio.Models.SiteLanguage", "SiteLanguage")
+                        .WithMany()
+                        .HasForeignKey("SiteLanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Portfolio.Models.SoftSkill", "SoftSkill")
+                        .WithMany("Translations")
+                        .HasForeignKey("SoftSkillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SiteLanguage");
+
+                    b.Navigation("SoftSkill");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.Technology", b =>
+                {
+                    b.HasOne("Portfolio.Models.Asset", "IconAsset")
+                        .WithMany()
+                        .HasForeignKey("IconAssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Portfolio.Models.TechnologyArea", "TechnologyArea")
+                        .WithMany("Technologies")
+                        .HasForeignKey("TechnologyAreaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("IconAsset");
+
+                    b.Navigation("TechnologyArea");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.TechnologyAreaTranslation", b =>
+                {
+                    b.HasOne("Portfolio.Models.SiteLanguage", "SiteLanguage")
+                        .WithMany()
+                        .HasForeignKey("SiteLanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Portfolio.Models.TechnologyArea", "TechnologyArea")
+                        .WithMany("Translations")
+                        .HasForeignKey("TechnologyAreaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SiteLanguage");
+
+                    b.Navigation("TechnologyArea");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.TechnologyTranslation", b =>
+                {
+                    b.HasOne("Portfolio.Models.SiteLanguage", "SiteLanguage")
+                        .WithMany()
+                        .HasForeignKey("SiteLanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Portfolio.Models.Technology", "Technology")
+                        .WithMany("Translations")
+                        .HasForeignKey("TechnologyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SiteLanguage");
 
                     b.Navigation("Technology");
                 });
@@ -522,16 +2091,98 @@ namespace Portfolio.Migrations
                     b.Navigation("WorkExperience");
                 });
 
+            modelBuilder.Entity("Portfolio.Models.AboutContentBlock", b =>
+                {
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ContactLink", b =>
+                {
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.Experience", b =>
+                {
+                    b.Navigation("ContentBlocks");
+
+                    b.Navigation("ExperienceProjects");
+
+                    b.Navigation("Media");
+
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ExperienceCategory", b =>
+                {
+                    b.Navigation("Experiences");
+
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ExperienceContentBlock", b =>
+                {
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.Language", b =>
+                {
+                    b.Navigation("Translations");
+                });
+
             modelBuilder.Entity("Portfolio.Models.Project", b =>
                 {
+                    b.Navigation("ContentBlocks");
+
+                    b.Navigation("ExperienceProjects");
+
+                    b.Navigation("Media");
+
                     b.Navigation("ProjectTechnologies");
+
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ProjectCategory", b =>
+                {
+                    b.Navigation("Projects");
+
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.ProjectContentBlock", b =>
+                {
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.SiteSection", b =>
+                {
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.SiteSettings", b =>
+                {
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.SoftSkill", b =>
+                {
+                    b.Navigation("Translations");
                 });
 
             modelBuilder.Entity("Portfolio.Models.Technology", b =>
                 {
                     b.Navigation("ProjectTechnologies");
 
+                    b.Navigation("Translations");
+
                     b.Navigation("WorkExperienceTechnologies");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.TechnologyArea", b =>
+                {
+                    b.Navigation("Technologies");
+
+                    b.Navigation("Translations");
                 });
 
             modelBuilder.Entity("Portfolio.Models.WorkExperience", b =>

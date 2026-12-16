@@ -1,0 +1,33 @@
+.public-footer {
+    min-height: 5rem;
+    border-top: 1px solid var(--border-default);
+    background: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-family-base, inherit);
+}
+
+.public-footer-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: min(100%, var(--content-max-width, 1400px));
+    min-height: 5rem;
+    margin-inline: auto;
+    padding: 0 var(--page-padding-inline, 1.5rem);
+}
+
+.public-footer-credit {
+    margin: 0;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.public-footer-credit span + span {
+    margin-left: 0.35rem;
+}
+
+@media (max-width: 600px) {
+    .public-footer-content {
+        padding-inline: 0.75rem;
+    }
+}

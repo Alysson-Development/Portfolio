@@ -12,7 +12,8 @@
             @foreach (var selected in Items.Where(x => SelectedIds.Contains(x.Id)))
             {
                 <span class="technology-picker-chip">
-                    @if (!string.IsNullOrWhiteSpace(selected.Icon)) { <img src="@selected.Icon" alt="" /> }
+                    @if (!string.IsNullOrWhiteSpace(selected.Icon)) { <img src="@selected.Icon" alt="" data-portfolio-image="true" /> }
+                    else { <span class="technology-picker-image portfolio-image-placeholder" aria-hidden="true"></span> }
                     @selected.Name
                     <button type="button" aria-label="Remover @selected.Name" @onclick="() => Toggle(selected.Id, false)">×</button>
                 </span>
@@ -25,7 +26,8 @@
             <label class="technology-picker-option">
                 <input type="checkbox" checked="@SelectedIds.Contains(technology.Id)"
                        @onchange="e => Toggle(technology.Id, e.Value is true)" />
-                @if (!string.IsNullOrWhiteSpace(technology.Icon)) { <img src="@technology.Icon" alt="" /> }
+                @if (!string.IsNullOrWhiteSpace(technology.Icon)) { <img src="@technology.Icon" alt="" data-portfolio-image="true" /> }
+                else { <span class="technology-picker-image portfolio-image-placeholder" aria-hidden="true"></span> }
                 <span>@technology.Name</span>
                 <small>@technology.Category</small>
             </label>

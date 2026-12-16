@@ -1,0 +1,20 @@
+.demo-mode-notice {
+    background: var(--color-background-secondary);
+    border-bottom-color: var(--border-default);
+    color: var(--color-text);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+@media (max-width: 600px) {
+    .persistence-notice {
+        flex-direction: column;
+        gap: 2px;
+        padding: 8px 12px;
+    }
+
+    .persistence-notice strong,
+    .persistence-notice span {
+        max-width: 100%;
+    }
+}

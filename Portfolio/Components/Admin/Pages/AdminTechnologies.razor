@@ -1,31 +1,378 @@
 @namespace Portfolio.Components.Admin
 @page "/admin/technologies"
 @layout AdminLayout
-@using Portfolio.Components.Admin.FormModels
+@using Portfolio.Models
 @using Portfolio.Services
-@inject IPortfolioContentService Content
+@implements IAsyncDisposable
+@inject ITechnologyAdminService Admin
+@inject ISiteLanguageService SiteLanguages
+@inject AdminEditingLanguageState EditingLanguage
+@inject IAssetService AssetManager
 @inject ILogger<AdminTechnologies> Logger
-@inject IJSRuntime JS
-<AdminPageHeader Title="Tecnologias" Description="Mantenha atualizadas as ferramentas e tecnologias do seu perfil."><button class="admin-primary-button" type="button" @onclick="NewItem">＋ Nova tecnologia</button></AdminPageHeader>
-@if(!string.IsNullOrWhiteSpace(message)){<AdminAlert Message="@message" Kind="@messageKind" OnDismiss="DismissMessage"/>}
-@if(showForm){<section class="admin-panel editor-panel"><div class="panel-heading"><div><h2>@(form.Id==0?"Nova tecnologia":"Editar tecnologia")</h2><p>Escolha a categoria que organiza o item no portfólio.</p></div><button class="icon-button" type="button" @onclick="CancelForm" aria-label="Fechar">×</button></div>
-<EditForm Model="form" FormName="technology-form" OnValidSubmit="Save"><DataAnnotationsValidator/><ValidationSummary class="validation-summary"/><div class="form-grid">
-<div class="field"><label>Nome <span>*</span></label><InputText @bind-Value="form.Name" placeholder="Ex.: .NET"/><ValidationMessage For="@(()=>form.Name)"/></div>
-<div class="field"><label>Categoria <span>*</span></label><InputSelect @bind-Value="form.Category"><option value="">Selecione uma categoria</option>@foreach(var category in Categories){<option value="@category">@category</option>}</InputSelect><ValidationMessage For="@(()=>form.Category)"/></div>
-<div class="field"><label>URL</label><InputText @bind-Value="form.Url" placeholder="https://"/><ValidationMessage For="@(()=>form.Url)"/></div>
-<div class="field"><label>Ordem</label><InputNumber @bind-Value="form.Order"/></div>
-<div class="field field-wide"><label>Ícone</label><AdminImageUpload Kind="technologies" @bind-Value="form.Icon"/></div>
-</div><div class="form-actions"><button class="admin-primary-button" type="submit">@(form.Id==0?"Criar tecnologia":"Salvar alterações")</button><button class="secondary-button" type="button" @onclick="CancelForm">Cancelar</button></div></EditForm></section>}
-<section class="admin-panel list-panel"><div class="panel-heading"><div><h2>Tecnologias cadastradas</h2><p>@items.Count @(items.Count==1?"tecnologia":"tecnologias")</p></div></div>
-@if(items.Count==0){<div class="empty-state"><span>◇</span><h3>Nenhuma tecnologia cadastrada</h3><p>Adicione as tecnologias que fazem parte do seu perfil.</p><button class="secondary-button" @onclick="NewItem">Adicionar primeira tecnologia</button></div>}
-else{<div class="table-scroll"><table class="admin-table"><thead><tr><th>Tecnologia</th><th>Categoria</th><th>URL</th><th>Ordem</th><th class="actions-column">Ações</th></tr></thead><tbody>@foreach(var item in items){<tr><td><div class="record-with-image"><div class="technology-icon">@if(!string.IsNullOrWhiteSpace(item.Icon)){<img src="@item.Icon" alt=""/>}else{<span>◇</span>}</div><strong>@item.Name</strong></div></td><td><span class="status-pill">@item.Category</span></td><td class="url-cell">@(string.IsNullOrWhiteSpace(item.Url)?"—":item.Url)</td><td>@item.Order</td><td><div class="row-actions"><button class="text-action" @onclick="()=>Edit(item)">Editar</button><button class="text-action danger-action" @onclick="()=>Delete(item)">Excluir</button></div></td></tr>}</tbody></table></div>}
-</section>
-@code{
-private static readonly string[] Categories=["Front-End","Backend e Banco de Dados","DevOps e Desenvolvimento","Design"];
-private List<Technology> items=[];private TechnologyForm form=new();private Technology? editTarget;private bool showForm;private string message="",messageKind="success";
-protected override async Task OnInitializedAsync(){await Load();}private async Task<bool> Load(){try{items=await Content.GetTechnologiesAsync();return true;}catch(Exception ex){Logger.LogError(ex,"Admin Technology operation failed at /admin/technologies");SetMessage("Não foi possível carregar as tecnologias. Tente novamente.","error");return false;}}
-private void NewItem(){form=new();editTarget=null;showForm=true;ClearMessage();}private void Edit(Technology item){editTarget=item;form=new(){Id=item.Id,Name=item.Name,Icon=item.Icon,Category=item.Category,Url=item.Url,Order=item.Order};showForm=true;ClearMessage();}
-private async Task Save(){try{var target=editTarget??new Technology();target.Name=form.Name.Trim();target.Icon=form.Icon;target.Category=form.Category;target.Url=form.Url?.Trim();target.Order=form.Order;await Content.SaveTechnologyAsync(target);showForm=false;if(!await Load())return;SetMessage(form.Id==0?"Tecnologia criada com sucesso.":"Tecnologia atualizada com sucesso.");}catch(Exception ex){Logger.LogError(ex,"Admin Technology operation failed at /admin/technologies");SetMessage("Não foi possível salvar a tecnologia. Tente novamente.","error");}}
-private async Task Delete(Technology item){if(!await JS.InvokeAsync<bool>("confirm",$"Excluir ‘{item.Name}’? Esta ação não pode ser desfeita."))return;try{await Content.DeleteTechnologyAsync(item.Id);if(!await Load())return;SetMessage("Tecnologia excluída com sucesso.");}catch(Exception ex){Logger.LogError(ex,"Admin Technology operation failed at /admin/technologies");SetMessage("Não foi possível excluir a tecnologia. Tente novamente.","error");}}
-private void CancelForm(){showForm=false;editTarget=null;}private void SetMessage(string text,string kind="success"){message=text;messageKind=kind;}private void ClearMessage(){message="";messageKind="success";}private Task DismissMessage(){message="";return Task.CompletedTask;}
+
+<AdminPageHeader Title="Tecnologias" Description="Gerencie as tecnologias, suas traduções e as áreas dinâmicas do portfólio.">
+    <button class="admin-primary-button" type="button" @onclick="NewItem">＋ Nova tecnologia</button>
+</AdminPageHeader>
+
+@if (!string.IsNullOrWhiteSpace(message)) { <AdminAlert Message="@message" Kind="@messageKind" OnDismiss="DismissMessage" /> }
+@if (loading)
+{
+    <section class="admin-panel"><div class="loading-state">Carregando tecnologias…</div></section>
+}
+else
+{
+    <section class="admin-panel list-panel">
+        <div class="panel-heading"><div><h2>Tecnologias cadastradas</h2><p>@items.Count @(items.Count == 1 ? "tecnologia" : "tecnologias")</p></div></div>
+        <AdminDataTable Items="items" ColumnCount="6" EmptyMessage="Nenhuma tecnologia cadastrada. Adicione a primeira tecnologia.">
+            <Header><tr><th>Tecnologia</th><th>Área</th><th>Exibição</th><th>Status</th><th>Ordem</th><th class="actions-column">Ações</th></tr></Header>
+            <Row Context="item">
+                <tr>
+                    <td><div class="record-with-image"><div class="technology-icon">@if (!string.IsNullOrWhiteSpace(item.IconUrl)) { <img src="@item.IconUrl" alt="" data-portfolio-image="true" /> } else { <span class="portfolio-image-placeholder" aria-hidden="true"></span> }</div><strong>@item.Name</strong></div></td>
+                    <td><span class="status-pill">@item.CategoryName</span></td>
+                    <td>@(item.IsPortfolioTechnology ? "Portfólio" : "Experiências")</td>
+                    <td><span class="status-pill">@(item.IsActive ? "Ativa" : "Inativa")</span></td>
+                    <td>@item.DisplayOrder</td>
+                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => Edit(item)">Editar</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Excluir</button></div></td>
+                </tr>
+            </Row>
+        </AdminDataTable>
+    </section>
+
+    <AdminCategoryManager Title="Áreas de tecnologia" Categories="areaModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" OnSave="SaveArea" OnDelete="DeleteArea" />
+}
+
+<AdminModal IsOpen="showForm" IsOpenChanged="SetFormOpen" Title="@(form.Id == 0 ? "Nova tecnologia" : "Editar tecnologia")">
+    <ChildContent>
+        <EditForm Model="form" FormName="admin-technology-form" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+            <div class="form-grid">
+                <div class="field field-wide"><AdminTranslatedField Label="Nome" Languages="languages" @bind-Values="form.Names" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="200" /></div>
+                <div class="field field-wide"><AdminTranslatedField Label="Descrição" Languages="languages" @bind-Values="form.Descriptions" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="4" MaxLength="4000" /></div>
+                <div class="field">
+                    <label>Área da tecnologia</label>
+                    <InputSelect @bind-Value="form.TechnologyAreaId">
+                        <option value="">Sem área (legado)</option>
+                        @foreach (var area in areas)
+                        {
+                            <option value="@area.Id">@NameFor(area.Translations)</option>
+                        }
+                    </InputSelect>
+                    @if (areas.Count == 0) { <small>Crie uma área abaixo antes de cadastrar tecnologias.</small> }
+                </div>
+                <div class="field"><label>URL</label><InputText @bind-Value="form.Url" placeholder="https://" maxlength="2000" /></div>
+                <div class="field"><label>Ordem de exibição</label><InputNumber @bind-Value="form.DisplayOrder" min="0" /></div>
+                <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsPortfolioTechnology" /> Exibir na seção pública de tecnologias</label></div>
+                <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsActive" /> Tecnologia ativa</label></div>
+                <div class="field field-wide"><label>Ícone</label><AdminImageUpload Kind="technology-icon" Value="form.IconUrl" ValueChanged="SetIconUrl" AssetId="form.IconAssetId" AssetIdChanged="SetIconAsset" /></div>
+            </div>
+        </EditForm>
+    </ChildContent>
+    <Footer>
+        <button type="button" class="secondary-button" @onclick="CancelForm">Cancelar</button>
+        <button type="button" class="admin-primary-button" disabled="@saving" @onclick="Save">@(saving ? "Salvando…" : form.Id == 0 ? "Criar tecnologia" : "Salvar alterações")</button>
+    </Footer>
+</AdminModal>
+
+<AdminConfirmDialog IsOpen="confirmDelete" IsOpenChanged="SetConfirmDelete" Title="Excluir tecnologia" Message="@deleteMessage" ConfirmLabel="Excluir" OnConfirm="Delete" />
+
+@code {
+    private List<TechnologyEdit> items = [];
+    private List<TechnologyAreaEdit> areas = [];
+    private List<AdminCategoryModel> areaModels = [];
+    private IReadOnlyList<SiteLanguage> languages = [];
+    private TechnologyForm form = new();
+    private TechnologyEdit? deleteTarget;
+    private readonly HashSet<int> pendingAssets = [];
+    private int? persistedIconAssetId;
+    private int? globalLanguageId;
+    private int? siteDefaultLanguageId;
+    private bool loading = true;
+    private bool saving;
+    private bool showForm;
+    private bool confirmDelete;
+    private string message = "";
+    private string messageKind = "success";
+    private string deleteMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        EditingLanguage.Changed += OnEditingLanguageChanged;
+        try
+        {
+            languages = await SiteLanguages.GetAllAsync();
+            siteDefaultLanguageId = languages.SingleOrDefault(x => x.IsDefault)?.Id;
+            globalLanguageId = EditingLanguage.SiteLanguageId ?? siteDefaultLanguageId ?? languages.FirstOrDefault()?.Id;
+            if (EditingLanguage.SiteLanguageId != globalLanguageId) EditingLanguage.Set(globalLanguageId);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load technology administration.");
+            SetMessage("Não foi possível carregar as tecnologias. Verifique a conexão e tente novamente.", "error");
+        }
+        finally { loading = false; }
+    }
+
+    private async Task LoadAsync()
+    {
+        if (globalLanguageId is not int languageId) return;
+        areas = (await Admin.GetAreasAsync()).ToList();
+        areaModels = areas.Select(ToCategoryModel).ToList();
+        items = (await Admin.GetTechnologiesAsync(languageId)).ToList();
+    }
+
+    private void NewItem()
+    {
+        var translationMaps = languages.ToDictionary(x => x.Id, _ => (string?)null);
+        form = new TechnologyForm
+        {
+            TechnologyAreaId = areas.FirstOrDefault(x => x.IsActive)?.Id,
+            DisplayOrder = items.Count == 0 ? 0 : items.Max(x => x.DisplayOrder) + 1,
+            Names = new Dictionary<int, string?>(translationMaps),
+            Descriptions = new Dictionary<int, string?>(translationMaps)
+        };
+        persistedIconAssetId = null;
+        showForm = true;
+        ClearMessage();
+    }
+
+    private void Edit(TechnologyEdit item)
+    {
+        var names = languages.ToDictionary(
+            language => language.Id,
+            language => item.Translations.TryGetValue(language.Id, out var translation)
+                ? (string?)translation.Name
+                : language.Id == siteDefaultLanguageId ? item.Name : null);
+        var descriptions = languages.ToDictionary(
+            language => language.Id,
+            language => item.Translations.TryGetValue(language.Id, out var translation)
+                ? translation.Description
+                : null);
+        form = new TechnologyForm
+        {
+            Id = item.Id,
+            TechnologyAreaId = item.TechnologyAreaId,
+            IconAssetId = item.IconAssetId,
+            IconUrl = item.IconUrl,
+            Url = item.Url,
+            DisplayOrder = item.DisplayOrder,
+            IsActive = item.IsActive,
+            IsPortfolioTechnology = item.IsPortfolioTechnology,
+            Names = names,
+            Descriptions = descriptions
+        };
+        persistedIconAssetId = item.IconAssetId;
+        showForm = true;
+        ClearMessage();
+    }
+
+    private async Task Save()
+    {
+        saving = true;
+        var isNew = form.Id == 0;
+        try
+        {
+            var input = new TechnologyEdit
+            {
+                Id = form.Id,
+                TechnologyAreaId = form.TechnologyAreaId,
+                IconAssetId = form.IconAssetId,
+                IconUrl = form.IconUrl,
+                Url = form.Url,
+                DisplayOrder = form.DisplayOrder,
+                IsActive = form.IsActive,
+                IsPortfolioTechnology = form.IsPortfolioTechnology,
+                Translations = BuildTranslations()
+            };
+            await Admin.SaveTechnologyAsync(input);
+            form.Id = input.Id;
+            pendingAssets.Clear();
+            persistedIconAssetId = form.IconAssetId;
+            showForm = false;
+            await LoadAsync();
+            SetMessage(isNew ? "Tecnologia criada com sucesso." : "Tecnologia atualizada com sucesso.");
+        }
+        catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save technology {TechnologyId}.", form.Id);
+            SetMessage("Não foi possível salvar a tecnologia. Os dados e arquivos enviados foram mantidos para nova tentativa.", "error");
+        }
+        finally { saving = false; }
+    }
+
+    private Dictionary<int, LocalizedTextEdit> BuildTranslations()
+        => languages.ToDictionary(
+            language => language.Id,
+            language => new LocalizedTextEdit
+            {
+                Name = ValueFor(form.Names, language.Id),
+                Description = ValueFor(form.Descriptions, language.Id)
+            });
+
+    private void AskDelete(TechnologyEdit item)
+    {
+        deleteTarget = item;
+        deleteMessage = $"Excluir “{item.Name}”? Tecnologias associadas a projetos ou experiências precisam ser desassociadas antes da exclusão.";
+        confirmDelete = true;
+    }
+
+    private async Task Delete()
+    {
+        if (deleteTarget is null) return;
+        try
+        {
+            await Admin.DeleteTechnologyAsync(deleteTarget.Id);
+            await LoadAsync();
+            SetMessage("Tecnologia excluída com sucesso.");
+        }
+        catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to delete technology {TechnologyId}.", deleteTarget.Id);
+            SetMessage("Não foi possível excluir a tecnologia. Tente novamente.", "error");
+        }
+        finally { deleteTarget = null; }
+    }
+
+    private async Task SaveArea(AdminCategoryModel model)
+    {
+        try
+        {
+            var input = ToAreaEdit(model);
+            await Admin.SaveAreaAsync(input);
+            model.Id = input.Id;
+            await LoadAsync();
+            SetMessage("Área de tecnologia salva com sucesso.");
+        }
+        catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); throw; }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save a technology area.");
+            SetMessage("Não foi possível salvar a área. Tente novamente.", "error");
+            throw;
+        }
+    }
+
+    private async Task DeleteArea(int areaId)
+    {
+        try
+        {
+            await Admin.DeleteAreaAsync(areaId);
+            await LoadAsync();
+            SetMessage("Área de tecnologia excluída com sucesso.");
+        }
+        catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); throw; }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to delete technology area {AreaId}.", areaId);
+            SetMessage("Não foi possível excluir a área. Tente novamente.", "error");
+            throw;
+        }
+    }
+
+    private Task SetIconUrl(string? value) { form.IconUrl = value; return Task.CompletedTask; }
+
+    private async Task SetIconAsset(int? value)
+    {
+        var previous = form.IconAssetId;
+        form.IconAssetId = value;
+        if (value is int current && current != persistedIconAssetId) pendingAssets.Add(current);
+        if (previous is int oldId && previous != value && pendingAssets.Remove(oldId))
+            await DeleteUncommittedAssetAsync(oldId);
+    }
+
+    private async Task CancelForm()
+    {
+        showForm = false;
+        foreach (var id in pendingAssets.ToArray()) await DeleteUncommittedAssetAsync(id);
+        pendingAssets.Clear();
+    }
+
+    private async Task SetFormOpen(bool value)
+    {
+        if (value) showForm = true;
+        else await CancelForm();
+    }
+
+    private async Task DeleteUncommittedAssetAsync(int id)
+    {
+        try
+        {
+            var result = await AssetManager.RequestDeletionAsync(id);
+            if (result.RetryScheduled) Logger.LogWarning("Temporary technology icon asset {AssetId} will be retried for deletion.", id);
+        }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to remove temporary technology icon asset {AssetId}.", id); }
+    }
+
+    private AdminCategoryModel ToCategoryModel(TechnologyAreaEdit area) => new()
+    {
+        Id = area.Id,
+        Icon = area.Icon,
+        DisplayOrder = area.DisplayOrder,
+        IsActive = area.IsActive,
+        Names = area.Translations.ToDictionary(x => x.Key, x => (string?)x.Value.Name),
+        Descriptions = area.Translations.ToDictionary(x => x.Key, x => x.Value.Description)
+    };
+
+    private TechnologyAreaEdit ToAreaEdit(AdminCategoryModel model) => new()
+    {
+        Id = model.Id,
+        Icon = model.Icon,
+        DisplayOrder = model.DisplayOrder,
+        IsActive = model.IsActive,
+        Translations = languages.ToDictionary(
+            language => language.Id,
+            language => new LocalizedTextEdit
+            {
+                Name = ValueFor(model.Names, language.Id),
+                Description = ValueFor(model.Descriptions, language.Id)
+            })
+    };
+
+    private string NameFor(Dictionary<int, LocalizedTextEdit> translations)
+    {
+        if (globalLanguageId is int selected && translations.TryGetValue(selected, out var current) && !string.IsNullOrWhiteSpace(current.Name))
+            return current.Name;
+        if (siteDefaultLanguageId is int fallback && translations.TryGetValue(fallback, out var defaultText))
+            return defaultText.Name;
+        return translations.Values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Name))?.Name ?? "(sem nome)";
+    }
+
+    private void OnEditingLanguageChanged()
+    {
+        globalLanguageId = EditingLanguage.SiteLanguageId;
+        _ = InvokeAsync(async () =>
+        {
+            try { await LoadAsync(); StateHasChanged(); }
+            catch (Exception ex) { Logger.LogError(ex, "Failed to refresh technology names for the selected language."); }
+        });
+    }
+
+    private Task SetConfirmDelete(bool value) { confirmDelete = value; return Task.CompletedTask; }
+    private static string ValueFor(IReadOnlyDictionary<int, string?> values, int id) => values.TryGetValue(id, out var value) ? value?.Trim() ?? "" : "";
+    private void SetMessage(string text, string kind = "success") { message = text; messageKind = kind; }
+    private void ClearMessage() { message = ""; messageKind = "success"; }
+    private Task DismissMessage() { message = ""; return Task.CompletedTask; }
+
+    public async ValueTask DisposeAsync()
+    {
+        EditingLanguage.Changed -= OnEditingLanguageChanged;
+        foreach (var assetId in pendingAssets.ToArray()) await DeleteUncommittedAssetAsync(assetId);
+        pendingAssets.Clear();
+    }
+
+    private sealed class TechnologyForm
+    {
+        public int Id { get; set; }
+        public int? TechnologyAreaId { get; set; }
+        public int? IconAssetId { get; set; }
+        public string? IconUrl { get; set; }
+        public string? Url { get; set; }
+        public int DisplayOrder { get; set; }
+        public bool IsActive { get; set; } = true;
+        public bool IsPortfolioTechnology { get; set; } = true;
+        public Dictionary<int, string?> Names { get; set; } = [];
+        public Dictionary<int, string?> Descriptions { get; set; } = [];
+    }
 }

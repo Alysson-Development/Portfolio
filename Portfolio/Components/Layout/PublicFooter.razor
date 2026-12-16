@@ -1,0 +1,53 @@
+@using Microsoft.AspNetCore.WebUtilities
+@using Portfolio.Services
+@inject IPublicPortfolioDataService Content
+@inject NavigationManager Navigation
+@inject ILogger<PublicFooter> Logger
+
+<footer class="public-footer">
+    <div class="public-footer-content">
+        <p class="public-footer-credit">
+            @if (!string.IsNullOrWhiteSpace(ownerName))
+            {
+                <span>@labels.DevelopedBy @ownerName</span>
+            }
+            <span>© @DateTime.Now.Year</span>
+        </p>
+    </div>
+</footer>
+
+@code {
+    private string? ownerName;
+    private ContactSectionLabels labels = ContactSectionLabels.ForLanguage(null);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var languages = (await Content.GetSiteLanguagesAsync())
+                .Where(language => language.IsEnabled)
+                .OrderBy(language => language.DisplayOrder)
+                .ToList();
+            var defaultLanguage = languages.FirstOrDefault(language => language.IsDefault)
+                ?? languages.FirstOrDefault();
+            var requestedCode = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query)
+                .TryGetValue("lang", out var value)
+                    ? value.ToString()
+                    : null;
+            var selectedLanguage = languages.FirstOrDefault(language =>
+                string.Equals(language.Code, requestedCode, StringComparison.OrdinalIgnoreCase))
+                ?? defaultLanguage;
+
+            labels = ContactSectionLabels.ForLanguage(selectedLanguage?.Code);
+            var hero = await Content.GetPublicHeroContentAsync(selectedLanguage?.Id, defaultLanguage?.Id);
+            ownerName = FirstNonBlank(hero?.DisplayName, hero?.SiteName);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Failed to load the public footer credit.");
+        }
+    }
+
+    private static string? FirstNonBlank(params string?[] values)
+        => values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+}

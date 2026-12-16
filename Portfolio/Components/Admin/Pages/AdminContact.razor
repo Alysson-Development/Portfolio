@@ -1,0 +1,345 @@
+@namespace Portfolio.Components.Admin
+@page "/admin/contact"
+@layout AdminLayout
+@using Microsoft.AspNetCore.Components.Forms
+@using Portfolio.Models
+@using Portfolio.Services
+@implements IAsyncDisposable
+@inject IContactAdminService Admin
+@inject ISiteLanguageService SiteLanguages
+@inject AdminEditingLanguageState EditingLanguage
+@inject ILogger<AdminContact> Logger
+
+<AdminPageHeader Title="Contato" Description="Cadastre destinos de contato, rótulos traduzidos e ícones.">
+    <button class="admin-primary-button" type="button" disabled="@(loading || siteDefaultLanguageId is null)" @onclick="NewItem">＋ Novo contato</button>
+</AdminPageHeader>
+
+@if (!string.IsNullOrWhiteSpace(message))
+{
+    <AdminAlert Message="@message" Kind="@messageKind" OnDismiss="DismissMessage" />
+}
+
+@if (loading)
+{
+    <section class="admin-panel"><div class="loading-state">Carregando contatos…</div></section>
+}
+else if (languages.Count == 0 || siteDefaultLanguageId is null)
+{
+    <section class="admin-panel">
+        <div class="empty-state">
+            <span>文</span>
+            <h2>Configure o idioma padrão</h2>
+            <p>Os rótulos de contato precisam de um idioma padrão para preservar as traduções.</p>
+            <a class="secondary-button" href="/admin/site-languages">Gerenciar idiomas do site</a>
+        </div>
+    </section>
+}
+else
+{
+    <section class="admin-panel list-panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Tipos e destinos cadastrados</h2>
+                <p>Cada registro é um tipo de contato configurável, com identificador estável, rótulo traduzido e destino próprio.</p>
+            </div>
+            <label class="contact-search">
+                <span>Pesquisar</span>
+                <InputText @bind-Value="searchTerm" @bind-Value:event="oninput" placeholder="Rótulo, destino ou ícone" />
+            </label>
+        </div>
+
+        <AdminDataTable Items="filteredItems" ColumnCount="7" EmptyMessage="Nenhum contato encontrado.">
+            <Header>
+                <tr><th>ID</th><th>Tipo / rótulo</th><th>Destino</th><th>Ícone</th><th>Ordem</th><th>Status</th><th class="actions-column">Ações</th></tr>
+            </Header>
+            <Row Context="item">
+                <tr>
+                    <td><code>#@item.Id</code></td>
+                    <td><strong>@(string.IsNullOrWhiteSpace(item.Name) ? "Sem rótulo" : item.Name)</strong></td>
+                    <td><span class="contact-admin-destination">@item.Url</span></td>
+                    <td><span class="contact-admin-icon"><ContactIcon Icon="@item.Icon" />@IconLabel(item.Icon)</span></td>
+                    <td>@item.DisplayOrder</td>
+                    <td><span class="status-pill">@(item.IsVisible ? "Ativo" : "Inativo")</span></td>
+                    <td>
+                        <div class="row-actions">
+                            <button type="button" class="text-action" @onclick="() => Edit(item)">Editar</button>
+                            <button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Excluir</button>
+                        </div>
+                    </td>
+                </tr>
+            </Row>
+        </AdminDataTable>
+    </section>
+}
+
+<AdminModal IsOpen="showForm" IsOpenChanged="SetFormOpen" Title="@(form.Id == 0 ? "Novo contato" : "Editar contato")">
+    <ChildContent>
+        @if (editContext is EditContext context)
+        {
+            <EditForm EditContext="context" FormName="admin-contact-form">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="validation-summary" />
+                <div class="form-grid">
+                    <div class="field field-wide">
+                        <AdminTranslatedField Label="Nome / tipo do contato" Languages="languages" @bind-Values="form.Translations" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="200" />
+                        <small>Use qualquer rótulo; não há uma lista fixa de redes sociais ou categorias.</small>
+                    </div>
+                    <div class="field field-wide">
+                        <label for="contact-destination">URL ou endereço de e-mail</label>
+                        <InputText id="contact-destination" @bind-Value="form.Url" maxlength="2048" placeholder="https://... ou nome@dominio.com" />
+                        <ValidationMessage For="@(() => form.Url)" />
+                        <small>Prefira HTTPS; URLs HTTP e e-mails simples (normalizados para mailto:) também são aceitos.</small>
+                    </div>
+                    <div class="field">
+                        <label for="contact-icon">Ícone</label>
+                        <InputSelect id="contact-icon" @bind-Value="form.Icon">
+                            @foreach (var icon in ContactIconCatalog.Options)
+                            {
+                                <option value="@icon.Key">@icon.Label</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="@(() => form.Icon)" />
+                    </div>
+                    <div class="field">
+                        <label>Ordem de exibição</label>
+                        <InputNumber @bind-Value="form.DisplayOrder" min="0" />
+                        <ValidationMessage For="@(() => form.DisplayOrder)" />
+                    </div>
+                    <div class="field">
+                        <label class="checkbox-field"><InputCheckbox @bind-Value="form.IsVisible" /> Contato ativo e visível no site</label>
+                    </div>
+                </div>
+            </EditForm>
+        }
+    </ChildContent>
+    <Footer>
+        <button type="button" class="secondary-button" @onclick="CancelForm">Cancelar</button>
+        <button type="button" class="admin-primary-button" disabled="@saving" @onclick="Save">@(saving ? "Salvando…" : form.Id == 0 ? "Criar contato" : "Salvar alterações")</button>
+    </Footer>
+</AdminModal>
+
+<AdminConfirmDialog IsOpen="confirmDelete" IsOpenChanged="SetConfirmDelete" Title="Excluir contato" Message="@deleteMessage" ConfirmLabel="Excluir" OnConfirm="Delete" />
+
+@code {
+    private IReadOnlyList<SiteLanguage> languages = [];
+    private List<ContactLinkListItem> items = [];
+    private List<ContactLinkListItem> filteredItems => string.IsNullOrWhiteSpace(searchTerm)
+        ? items
+        : items.Where(item =>
+                item.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)
+                || item.Url.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)
+                || IconLabel(item.Icon).Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    private ContactLinkEdit form = new();
+    private EditContext? editContext;
+    private ContactLinkListItem? deleteTarget;
+    private int? globalLanguageId;
+    private int? siteDefaultLanguageId;
+    private bool loading = true;
+    private bool saving;
+    private bool showForm;
+    private bool confirmDelete;
+    private string searchTerm = "";
+    private string message = "";
+    private string messageKind = "success";
+    private string deleteMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        EditingLanguage.Changed += OnEditingLanguageChanged;
+        try
+        {
+            languages = await SiteLanguages.GetAllAsync();
+            siteDefaultLanguageId = languages.SingleOrDefault(x => x.IsDefault)?.Id;
+            globalLanguageId = EditingLanguage.SiteLanguageId ?? siteDefaultLanguageId ?? languages.FirstOrDefault()?.Id;
+            if (EditingLanguage.SiteLanguageId != globalLanguageId)
+                EditingLanguage.Set(globalLanguageId);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load contact administration.");
+            SetMessage("Não foi possível carregar os contatos. Verifique a disponibilidade do banco e tente novamente.", "error");
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        if (globalLanguageId is not int languageId)
+        {
+            items = [];
+            return;
+        }
+
+        items = (await Admin.GetContactLinksAsync(languageId)).ToList();
+    }
+
+    private void NewItem()
+    {
+        if (siteDefaultLanguageId is not int defaultLanguageId)
+        {
+            SetMessage("Configure um idioma padrão antes de criar contatos.", "error");
+            return;
+        }
+
+        form = new ContactLinkEdit
+        {
+            Icon = "link",
+            DisplayOrder = items.Count == 0 ? 0 : items.Max(x => x.DisplayOrder) + 1,
+            SiteDefaultLanguageId = defaultLanguageId,
+            Translations = languages.ToDictionary(x => x.Id, _ => (string?)null)
+        };
+        editContext = new EditContext(form);
+        showForm = true;
+        ClearMessage();
+    }
+
+    private void Edit(ContactLinkListItem item)
+    {
+        form = new ContactLinkEdit
+        {
+            Id = item.Id,
+            Icon = item.Icon,
+            Url = item.Url,
+            DisplayOrder = item.DisplayOrder,
+            IsVisible = item.IsVisible,
+            SiteDefaultLanguageId = siteDefaultLanguageId,
+            Translations = languages.ToDictionary(
+                language => language.Id,
+                language => item.Translations.TryGetValue(language.Id, out var value) ? value : null)
+        };
+        editContext = new EditContext(form);
+        showForm = true;
+        ClearMessage();
+    }
+
+    private async Task Save()
+    {
+        if (editContext is null || !editContext.Validate())
+            return;
+
+        saving = true;
+        var isNew = form.Id == 0;
+        try
+        {
+            await Admin.SaveContactLinkAsync(form);
+            showForm = false;
+            editContext = null;
+            await LoadAsync();
+            SetMessage(isNew ? "Contato criado com sucesso." : "Contato atualizado com sucesso.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            SetMessage(ex.Message, "error");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save contact link {ContactLinkId}.", form.Id);
+            SetMessage("Não foi possível salvar o contato. Os dados preenchidos foram mantidos para nova tentativa.", "error");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void AskDelete(ContactLinkListItem item)
+    {
+        deleteTarget = item;
+        deleteMessage = $"Excluir “{item.Name}” e suas traduções?";
+        confirmDelete = true;
+    }
+
+    private async Task Delete()
+    {
+        if (deleteTarget is null)
+            return;
+
+        try
+        {
+            await Admin.DeleteContactLinkAsync(deleteTarget.Id);
+            await LoadAsync();
+            SetMessage("Contato excluído com sucesso.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            SetMessage(ex.Message, "error");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to delete contact link {ContactLinkId}.", deleteTarget.Id);
+            SetMessage("Não foi possível excluir o contato. Tente novamente.", "error");
+        }
+        finally
+        {
+            deleteTarget = null;
+        }
+    }
+
+    private Task CancelForm()
+    {
+        showForm = false;
+        editContext = null;
+        return Task.CompletedTask;
+    }
+
+    private Task SetFormOpen(bool value)
+    {
+        showForm = value;
+        if (!value)
+            editContext = null;
+        return Task.CompletedTask;
+    }
+
+    private Task SetConfirmDelete(bool value)
+    {
+        confirmDelete = value;
+        return Task.CompletedTask;
+    }
+
+    private void OnEditingLanguageChanged()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            globalLanguageId = EditingLanguage.SiteLanguageId ?? siteDefaultLanguageId ?? languages.FirstOrDefault()?.Id;
+            try
+            {
+                await LoadAsync();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Failed to refresh contact labels for the selected language.");
+                SetMessage("Não foi possível atualizar os contatos para o idioma selecionado.", "error");
+            }
+            StateHasChanged();
+        });
+    }
+
+    private static string IconLabel(string? key)
+        => ContactIconCatalog.Options.FirstOrDefault(option =>
+            string.Equals(option.Key, key, StringComparison.OrdinalIgnoreCase))?.Label ?? "Link genérico";
+
+    private void SetMessage(string text, string kind = "success")
+    {
+        message = text;
+        messageKind = kind;
+    }
+
+    private void ClearMessage()
+    {
+        message = "";
+        messageKind = "success";
+    }
+
+    private void DismissMessage() => ClearMessage();
+
+    public ValueTask DisposeAsync()
+    {
+        EditingLanguage.Changed -= OnEditingLanguageChanged;
+        return ValueTask.CompletedTask;
+    }
+}

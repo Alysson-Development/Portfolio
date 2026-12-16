@@ -1,0 +1,240 @@
+@namespace Portfolio.Components.Admin
+@page "/admin/theme"
+@layout AdminLayout
+@implements IAsyncDisposable
+
+@inject IGeneralAdminService Admin
+@inject IAssetService AssetManager
+@inject ILogger<AdminTheme> Logger
+@inject IJSRuntime JS
+
+<AdminPageHeader Title="Aparência e tema" Description="Defina a paleta e as fontes usadas globalmente pelo portfólio." />
+
+@if (!string.IsNullOrWhiteSpace(message))
+{
+    <AdminAlert Message="@message" Kind="@messageKind" OnDismiss="DismissMessage" />
+}
+
+<section class="admin-panel editor-panel theme-editor">
+    <div class="panel-heading"><div><h2>Paleta do site</h2><p>Configure exatamente três cores. Preto e branco permanecem fixos; opacidades são derivadas automaticamente.</p></div></div>
+    <div class="settings-form-content">
+        <div class="theme-color-grid">
+            <AdminColorPicker Label="Cor principal 1" @bind-Value="theme.PrimaryColor1" />
+            <AdminColorPicker Label="Cor principal 2" @bind-Value="theme.PrimaryColor2" />
+            <AdminColorPicker Label="Cor principal 3" @bind-Value="theme.PrimaryColor3" />
+        </div>
+        <div class="theme-fixed-colors"><span><i class="fixed-black-swatch"></i>Preto fixo #000000</span><span><i class="fixed-white-swatch"></i>Branco fixo #FFFFFF</span></div>
+        <div class="theme-preview" style="@PreviewStyle">
+            <div class="theme-preview-swatches"><span style="background:@SafePreviewColor(theme.PrimaryColor1)"></span><span style="background:@SafePreviewColor(theme.PrimaryColor2)"></span><span style="background:@SafePreviewColor(theme.PrimaryColor3)"></span></div>
+            <h3>Prévia do tema</h3>
+            <p>As variações translúcidas da paleta são geradas pelo tema global.</p>
+            <button type="button" class="theme-preview-button">Ação principal</button>
+        </div>
+        <div class="form-actions"><button class="admin-primary-button" type="button" disabled="@savingTheme" @onclick="SaveTheme">@(savingTheme ? "Salvando…" : "Salvar paleta")</button><button class="secondary-button" type="button" disabled="@savingTheme" @onclick="ResetTheme">Restaurar padrão</button></div>
+    </div>
+</section>
+
+<section class="admin-panel editor-panel theme-editor">
+    <div class="panel-heading"><div><h2>Tipografia</h2><p>Envie fontes WOFF2 para títulos e descrições. Arquivos anteriores são removidos com segurança após salvar.</p></div></div>
+    <div class="settings-form-content">
+        <div class="theme-font-grid">
+            <div class="theme-font-card">
+                <h3>Fonte dos títulos</h3>
+                <div class="field"><label for="heading-font-family">Nome da família</label><InputText id="heading-font-family" @bind-Value="fonts.HeadingFontFamily" maxlength="80" placeholder="PortfolioHeading" /></div>
+                <AdminFontUploader FontUrl="headingFontUrl" FontUrlChanged="HeadingFontUrlChanged" AssetId="fonts.HeadingFontAssetId" AssetIdChanged="HeadingFontAssetChanged" FontFamily="@PreviewFamily(fonts.HeadingFontFamily, "PortfolioHeading")" />
+            </div>
+            <div class="theme-font-card">
+                <h3>Fonte das descrições</h3>
+                <div class="field"><label for="description-font-family">Nome da família</label><InputText id="description-font-family" @bind-Value="fonts.DescriptionFontFamily" maxlength="80" placeholder="PortfolioDescription" /></div>
+                <AdminFontUploader FontUrl="descriptionFontUrl" FontUrlChanged="DescriptionFontUrlChanged" AssetId="fonts.DescriptionFontAssetId" AssetIdChanged="DescriptionFontAssetChanged" FontFamily="@PreviewFamily(fonts.DescriptionFontFamily, "PortfolioDescription")" />
+            </div>
+        </div>
+        <div class="form-actions"><button class="admin-primary-button" type="button" disabled="@savingFonts" @onclick="SaveFonts">@(savingFonts ? "Salvando…" : "Salvar tipografia")</button></div>
+    </div>
+</section>
+
+@code {
+    private ThemeSettings theme = new();
+    private FontSettings fonts = new();
+    private string? headingFontUrl;
+    private string? descriptionFontUrl;
+    private readonly HashSet<int> pendingAssets = [];
+    private readonly HashSet<int> persistedAssets = [];
+    private IJSObjectReference? module;
+    private bool savingTheme;
+    private bool savingFonts;
+    private string message = "";
+    private string messageKind = "success";
+
+    private string PreviewStyle => ThemeCssService.GetInlineThemeVariables(theme);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load theme settings.");
+            SetMessage("Não foi possível carregar as configurações de aparência. Verifique a conexão com o banco e tente novamente.", "error");
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/admin/adminUpload.js");
+    }
+
+    private async Task LoadAsync()
+    {
+        theme = await Admin.GetThemeAsync();
+        fonts = await Admin.GetFontsAsync();
+        headingFontUrl = FontPreviewUrl(fonts.HeadingFontAssetId);
+        descriptionFontUrl = FontPreviewUrl(fonts.DescriptionFontAssetId);
+        persistedAssets.Clear();
+        foreach (var id in new[] { fonts.HeadingFontAssetId, fonts.DescriptionFontAssetId })
+        {
+            if (id is int value)
+                persistedAssets.Add(value);
+        }
+    }
+
+    private async Task SaveTheme()
+    {
+        savingTheme = true;
+        try
+        {
+            await Admin.SaveThemeAsync(theme);
+            await RefreshThemeAsync();
+            SetMessage("Paleta salva e aplicada globalmente.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            SetMessage(ex.Message, "error");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save the site theme.");
+            SetMessage("Não foi possível salvar a paleta. Tente novamente.", "error");
+        }
+        finally
+        {
+            savingTheme = false;
+        }
+    }
+
+    private async Task ResetTheme()
+    {
+        savingTheme = true;
+        try
+        {
+            await Admin.ResetThemeAsync();
+            theme = await Admin.GetThemeAsync();
+            await RefreshThemeAsync();
+            SetMessage("Paleta padrão restaurada.");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to reset the site theme.");
+            SetMessage("Não foi possível restaurar a paleta padrão.", "error");
+        }
+        finally
+        {
+            savingTheme = false;
+        }
+    }
+
+    private async Task SaveFonts()
+    {
+        savingFonts = true;
+        try
+        {
+            await Admin.SaveFontsAsync(fonts);
+            pendingAssets.Clear();
+            await LoadAsync();
+            await RefreshThemeAsync();
+            SetMessage("Tipografia salva e aplicada globalmente.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            SetMessage(ex.Message, "error");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save theme fonts.");
+            SetMessage("Não foi possível salvar as fontes. Os arquivos enviados foram mantidos para uma nova tentativa.", "error");
+        }
+        finally
+        {
+            savingFonts = false;
+        }
+    }
+
+    private Task HeadingFontAssetChanged(int? id)
+    {
+        var previous = fonts.HeadingFontAssetId;
+        fonts.HeadingFontAssetId = id;
+        return UpdatePendingAssetAsync(previous, id);
+    }
+
+    private Task DescriptionFontAssetChanged(int? id)
+    {
+        var previous = fonts.DescriptionFontAssetId;
+        fonts.DescriptionFontAssetId = id;
+        return UpdatePendingAssetAsync(previous, id);
+    }
+    private Task HeadingFontUrlChanged(string? _) { headingFontUrl = FontPreviewUrl(fonts.HeadingFontAssetId); return Task.CompletedTask; }
+    private Task DescriptionFontUrlChanged(string? _) { descriptionFontUrl = FontPreviewUrl(fonts.DescriptionFontAssetId); return Task.CompletedTask; }
+
+    private async Task UpdatePendingAssetAsync(int? previous, int? current)
+    {
+        if (current is int id && !persistedAssets.Contains(id))
+            pendingAssets.Add(id);
+        if (previous is int oldId && pendingAssets.Remove(oldId))
+            await DeleteUncommittedAssetAsync(oldId);
+    }
+
+    private async Task DeleteUncommittedAssetAsync(int id)
+    {
+        try
+        {
+            var result = await AssetManager.RequestDeletionAsync(id);
+            if (result.RetryScheduled)
+                Logger.LogWarning("Temporary uploaded font asset {AssetId} will be retried for deletion.", id);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to remove uncommitted font asset {AssetId}.", id);
+        }
+    }
+
+    private async Task RefreshThemeAsync()
+    {
+        if (module is not null)
+            await module.InvokeVoidAsync("refreshThemeStylesheet");
+    }
+
+    private static bool IsValidColor(string? color)
+        => color is { Length: 7 } && color[0] == '#' && color.Skip(1).All(Uri.IsHexDigit);
+
+    private static string SafePreviewColor(string? color) => IsValidColor(color) ? color! : "transparent";
+    private static string? FontPreviewUrl(int? assetId) => assetId is int id ? $"/assets/fonts/{id}" : null;
+    private static string PreviewFamily(string? family, string fallback)
+        => !string.IsNullOrWhiteSpace(family) && family.All(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_') ? family : fallback;
+
+    private void SetMessage(string text, string kind = "success") { message = text; messageKind = kind; }
+    private Task DismissMessage() { message = ""; return Task.CompletedTask; }
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var assetId in pendingAssets.ToArray())
+            await DeleteUncommittedAssetAsync(assetId);
+        pendingAssets.Clear();
+        if (module is null)
+            return;
+        try { await module.DisposeAsync(); }
+        catch (JSDisconnectedException) { }
+    }
+}

@@ -1,0 +1,33 @@
+@namespace Portfolio.Components.Admin
+@using Portfolio.Services
+
+<div class="admin-project-picker">
+    @if (Items.Count == 0)
+    {
+        <p class="admin-table-empty">Nenhum projeto cadastrado para associar.</p>
+    }
+    else
+    {
+        @foreach (var item in Items)
+        {
+            <label class="admin-project-picker__item">
+                <input type="checkbox" checked="@SelectedIds.Contains(item.Id)" @onchange="args => SetSelected(item.Id, args.Value is true)" />
+                <span><strong>@item.Name</strong><small>@(string.IsNullOrWhiteSpace(item.CategoryName) ? "Sem categoria" : item.CategoryName)</small></span>
+            </label>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ExperienceProjectPickerItem> Items { get; set; } = [];
+    [Parameter] public List<int> SelectedIds { get; set; } = [];
+    [Parameter] public EventCallback<List<int>> SelectedIdsChanged { get; set; }
+
+    private Task SetSelected(int id, bool selected)
+    {
+        var next = SelectedIds.Distinct().ToHashSet();
+        if (selected) next.Add(id);
+        else next.Remove(id);
+        return SelectedIdsChanged.InvokeAsync(next.ToList());
+    }
+}

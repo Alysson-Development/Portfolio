@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440">
+  <defs>
+    <linearGradient id="detail-bg" x2="1" y2="1">
+      <stop stop-color="#312e81"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="440" fill="url(#detail-bg)"/>
+  <rect x="54" y="54" width="532" height="332" rx="24" fill="#f8fafc"/>
+  <rect x="78" y="78" width="484" height="48" rx="12" fill="#e2e8f0"/>
+  <rect x="78" y="146" width="216" height="216" rx="16" fill="#dbeafe"/>
+  <rect x="310" y="146" width="252" height="98" rx="16" fill="#ccfbf1"/>
+  <rect x="310" y="260" width="252" height="102" rx="16" fill="#ede9fe"/>
+  <path d="M104 320l40-54 38 24 74-90" fill="none" stroke="#4338ca" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="142" cy="188" r="13" fill="#4f46e5"/>
+  <circle cx="198" cy="188" r="13" fill="#0f766e"/>
+  <circle cx="254" cy="188" r="13" fill="#f59e0b"/>
+  <text x="78" y="418" fill="#fff" font-family="system-ui,sans-serif" font-size="24" font-weight="700">DEMO · DASHBOARD DETAIL</text>
+</svg>

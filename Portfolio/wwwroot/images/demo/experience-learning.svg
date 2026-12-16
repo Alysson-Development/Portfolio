@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240">
+  <rect width="480" height="240" rx="24" fill="#fef3c7"/><circle cx="390" cy="180" r="112" fill="#fcd34d"/>
+  <path d="M82 84q70-40 140 0v92q-70-40-140 0zM222 84q70-40 140 0v92q-70-40-140 0z" fill="#fffbeb" stroke="#b45309" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M222 84v92" stroke="#b45309" stroke-width="8"/><text x="54" y="220" fill="#78350f" font-family="system-ui,sans-serif" font-size="16" font-weight="700">EXAMPLE ACADEMY</text>
+</svg>

@@ -1,105 +1,118 @@
 @using Portfolio.Models
-@inject Portfolio.Services.IPortfolioContentService Content
+@using Portfolio.Services
+@inject IPublicPortfolioDataService Content
+@inject ILogger<Technologies> Logger
 
-<section
-    id="tecnologias"
-    class="technologies-section portfolio-section">
-
+<section id="tecnologias" class="technologies-section portfolio-section">
     <div class="technologies-container portfolio-container">
-
         <header class="technologies-header">
-
-            <h2 class="technologies-title">
-                Tecnologias
-            </h2>
-
-            <p class="technologies-description">
-                Linguagens, frameworks e ferramentas que utilizo
-                no meu dia-a-dia.
-            </p>
-
+            <h2 class="technologies-title public-heading">@(SectionTitle ?? "Technologies")</h2>
+            <p class="technologies-description">@labels.SectionDescription</p>
         </header>
 
-        <div class="technologies-grid">
-
-            
-
-            <section class="technology-group">
-
-                <h3 class="technology-group-title">
-                    Front-End
-                </h3>
-
-                <div class="technology-panel">
-
-                    @foreach (var technology in TechnologyItems.Where(x => x.Category == "Front-End"))
-                    {
-                        <TechnologyCard Technology="technology" />
-                    }
-
-                </div>
-
-            </section>
-
-            <section class="technology-group">
-
-                <h3 class="technology-group-title">
-                    Backend e Banco de Dados
-                </h3>
-
-                <div class="technology-panel">
-
-                    @foreach (var technology in TechnologyItems.Where(x => x.Category == "Backend e Banco de Dados"))
-                    {
-                        <TechnologyCard Technology="technology" />
-                    }
-
-                </div>
-
-            </section>
-
-            <section class="technology-group">
-
-                <h3 class="technology-group-title">
-                    DevOps e Desenvolvimento
-                </h3>
-
-                <div class="technology-panel">
-
-                    @foreach (var technology in TechnologyItems.Where(x => x.Category == "DevOps e Desenvolvimento"))
-                    {
-                        <TechnologyCard Technology="technology" />
-                    }
-
-                </div>
-
-            </section>
-            
-            <section class="technology-group">
-
-                <h3 class="technology-group-title">
-                    Design
-                </h3>
-
-                <div class="technology-panel">
-
-                    @foreach (var technology in TechnologyItems.Where(x => x.Category == "Design"))
-                    {
-                        <TechnologyCard Technology="technology" />
-                    }
-
-                </div>
-
-            </section>
-
-        </div>
-
+        @if (isLoading)
+        {
+            <p class="technologies-state" role="status">@labels.Loading</p>
+        }
+        else if (!string.IsNullOrWhiteSpace(loadError))
+        {
+            <p class="technologies-state" role="alert">@loadError</p>
+        }
+        else if (TechnologyGroups.Count == 0)
+        {
+            <p class="technologies-state">@labels.EmptyState</p>
+        }
+        else
+        {
+            <div class="technologies-grid">
+                @for (var groupIndex = 0; groupIndex < TechnologyGroups.Count; groupIndex++)
+                {
+                    var group = TechnologyGroups[groupIndex];
+                    var groupHeadingId = $"technology-group-{groupIndex}";
+                    <section class="technology-group" aria-labelledby="@groupHeadingId">
+                        <h3 id="@groupHeadingId" class="technology-group-title public-heading">@group.Name</h3>
+                        <ul class="technology-panel" aria-label="@group.Name">
+                            @foreach (var technology in group.Technologies)
+                            {
+                                <li>
+                                    <TechnologyCard Technology="technology"
+                                                    Labels="labels"
+                                                    OnSelect="() => OpenTechnology(technology)" />
+                                </li>
+                            }
+                        </ul>
+                    </section>
+                }
+            </div>
+        }
     </div>
 
+    <TechnologyDetailsDialog SelectedTechnology="selectedTechnology"
+                             SiteLanguageId="SiteLanguageId"
+                             DefaultLanguageId="DefaultLanguageId"
+                             Labels="labels"
+                             OnClose="CloseTechnologyDetails" />
 </section>
 
 @code {
+    [Parameter] public string? SectionTitle { get; set; }
+    [Parameter] public string? LanguageCode { get; set; }
+    [Parameter] public int? SiteLanguageId { get; set; }
+    [Parameter] public int? DefaultLanguageId { get; set; }
 
-    private List<Technology> TechnologyItems = [];
-    protected override async Task OnInitializedAsync() => TechnologyItems = await Content.GetTechnologiesAsync();
+    private IReadOnlyList<PortfolioTechnologyGroup> TechnologyGroups = [];
+    private Technology? selectedTechnology;
+    private bool isLoading = true;
+    private string? loadError;
+    private TechnologySectionLabels labels = TechnologySectionLabels.ForLanguage(null);
+
+    protected override async Task OnInitializedAsync()
+    {
+        labels = TechnologySectionLabels.ForLanguage(LanguageCode);
+
+        try
+        {
+            var groups = await Content.GetPortfolioTechnologyGroupsAsync(
+                SiteLanguageId,
+                DefaultLanguageId);
+
+            TechnologyGroups = groups
+                .Select(group => new PortfolioTechnologyGroup
+                {
+                    Name = group.Name,
+                    DisplayOrder = group.DisplayOrder,
+                    Technologies = group.Technologies
+                        .Where(technology => technology.IsActive
+                            && technology.IsPortfolioTechnology
+                            && !string.IsNullOrWhiteSpace(technology.Name))
+                        .OrderBy(technology => technology.DisplayOrder)
+                        .ThenBy(technology => technology.Id)
+                        .ToList()
+                })
+                .Where(group => group.Technologies.Count > 0)
+                .OrderBy(group => group.DisplayOrder)
+                .ThenBy(group => group.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Failed to load public technology groups.");
+            loadError = labels.LoadError;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void OpenTechnology(Technology technology)
+    {
+        selectedTechnology = technology;
+    }
+
+    private Task CloseTechnologyDetails()
+    {
+        selectedTechnology = null;
+        return Task.CompletedTask;
+    }
 }

@@ -1,0 +1,60 @@
+@namespace Portfolio.Components.Admin
+@using Portfolio.Models
+
+<div class="admin-rich-text-blocks">
+    @foreach (var block in OrderedBlocks)
+    {
+        <article class="admin-rich-text-block">
+            <div class="admin-rich-text-block__heading">
+                <strong>Bloco @(block.DisplayOrder + 1)</strong>
+                <div class="row-actions">
+                    <button type="button" class="text-action" aria-label="Mover bloco para cima" disabled="@(block.DisplayOrder == 0)" @onclick="() => Move(block, -1)">↑</button>
+                    <button type="button" class="text-action" aria-label="Mover bloco para baixo" disabled="@(block.DisplayOrder == Blocks.Count - 1)" @onclick="() => Move(block, 1)">↓</button>
+                    <button type="button" class="text-action danger-action" @onclick="() => Remove(block)">Remover</button>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="field field-wide"><AdminTranslatedField Label="Título opcional" Languages="Languages" @bind-Values="block.Titles" DefaultLanguageId="SelectedLanguageId" SiteDefaultLanguageId="SiteDefaultLanguageId" MaxLength="300" /></div>
+                <div class="field field-wide"><AdminTranslatedField Label="Conteúdo" Languages="Languages" @bind-Values="block.Contents" DefaultLanguageId="SelectedLanguageId" SiteDefaultLanguageId="SiteDefaultLanguageId" Multiline="true" Rows="5" MaxLength="100000" /></div>
+            </div>
+        </article>
+    }
+    <button type="button" class="secondary-button" @onclick="Add">Adicionar bloco</button>
+</div>
+
+@code {
+    [Parameter] public List<AdminRichTextBlockModel> Blocks { get; set; } = [];
+    [Parameter] public EventCallback<List<AdminRichTextBlockModel>> BlocksChanged { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<SiteLanguage> Languages { get; set; } = [];
+    [Parameter] public int? SelectedLanguageId { get; set; }
+    [Parameter] public int? SiteDefaultLanguageId { get; set; }
+
+    private List<AdminRichTextBlockModel> OrderedBlocks => Blocks.OrderBy(x => x.DisplayOrder).ThenBy(x => x.Id).ToList();
+
+    private Task Add()
+    {
+        var next = OrderedBlocks;
+        next.Add(new AdminRichTextBlockModel
+        {
+            DisplayOrder = next.Count,
+            Titles = Languages.ToDictionary(x => x.Id, _ => (string?)null),
+            Contents = Languages.ToDictionary(x => x.Id, _ => (string?)"")
+        });
+        return BlocksChanged.InvokeAsync(next);
+    }
+
+    private Task Remove(AdminRichTextBlockModel block)
+        => BlocksChanged.InvokeAsync(OrderedBlocks.Where(x => !ReferenceEquals(x, block))
+            .Select((x, index) => { x.DisplayOrder = index; return x; }).ToList());
+
+    private Task Move(AdminRichTextBlockModel block, int offset)
+    {
+        var ordered = OrderedBlocks;
+        var index = ordered.IndexOf(block);
+        var target = index + offset;
+        if (target < 0 || target >= ordered.Count) return Task.CompletedTask;
+        (ordered[index], ordered[target]) = (ordered[target], ordered[index]);
+        for (var i = 0; i < ordered.Count; i++) ordered[i].DisplayOrder = i;
+        return BlocksChanged.InvokeAsync(ordered);
+    }
+}

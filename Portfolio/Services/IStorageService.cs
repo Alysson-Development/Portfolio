@@ -12,4 +12,8 @@ public interface IStorageService
     Task DeleteAsync(
         string? url,
         CancellationToken cancellationToken = default);
+
+    Task<Stream?> DownloadFontAsync(
+        string url,
+        CancellationToken cancellationToken = default);
 }

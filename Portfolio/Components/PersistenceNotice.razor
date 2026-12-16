@@ -1,0 +1,16 @@
+@namespace Portfolio.Components
+@inject Portfolio.Services.IPersistenceAvailability Persistence
+
+@if (Persistence.IsDemoMode)
+{
+    <div class="persistence-notice demo-mode-notice" role="status">
+        <strong>DEMO MODE — Using sample data</strong>
+    </div>
+}
+else if (!Persistence.IsAvailable)
+{
+    <div class="persistence-notice" role="status">
+        <strong>Modo Development limitado</strong>
+        <span>@Persistence.Notice</span>
+    </div>
+}

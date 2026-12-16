@@ -1,0 +1,23 @@
+@namespace Portfolio.Components.Admin
+@using Portfolio.Models
+
+<div class="admin-translation-tabs" role="tablist" aria-label="Traduções disponíveis">
+    @foreach (var language in Languages)
+    {
+        var state = GetState(language);
+        <button type="button" role="tab" class="@(language.Id == SelectedLanguageId ? "is-active" : "")" aria-selected="@(language.Id == SelectedLanguageId)" @onclick="() => Select(language.Id)">
+            @language.Code <span class="translation-state @state.ToString().ToLowerInvariant()" title="@StateLabel(state)"></span>
+        </button>
+    }
+</div>
+
+@code {
+    public enum TranslationState { Complete, Pending, Empty }
+    [Parameter, EditorRequired] public IReadOnlyList<SiteLanguage> Languages { get; set; } = [];
+    [Parameter] public int? SelectedLanguageId { get; set; }
+    [Parameter] public EventCallback<int> SelectedLanguageIdChanged { get; set; }
+    [Parameter] public Func<SiteLanguage, TranslationState>? StateResolver { get; set; }
+    private TranslationState GetState(SiteLanguage language) => StateResolver?.Invoke(language) ?? TranslationState.Empty;
+    private Task Select(int id) => SelectedLanguageIdChanged.InvokeAsync(id);
+    private static string StateLabel(TranslationState state) => state switch { TranslationState.Complete => "Tradução completa", TranslationState.Pending => "Tradução pendente", _ => "Sem conteúdo" };
+}

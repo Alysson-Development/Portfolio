@@ -1,31 +1,198 @@
 @page "/"
-
-<PageTitle>Alysson Serafim Brito</PageTitle>
+@using Microsoft.AspNetCore.WebUtilities
+@using Microsoft.JSInterop
+@using Portfolio.Services
+@inject IPublicPortfolioDataService Content
+@inject IPersistenceAvailability Persistence
+@inject NavigationManager Navigation
+@inject IJSRuntime JavaScript
+@inject ILogger<Home> Logger
+@implements IAsyncDisposable
 
 <div class="portfolio-page">
-
-    <Hero />
-
-    <Navbar />
-
-    <PageSidebar />
-
-    <SectionNextLink />
-
-    <main class="portfolio-main">
-
-        <Projects />
-
-        <Experience />
-
-        <Education />
-
-        <Technologies />
-
-        <About />
-
-        <Contact />
-
-    </main>
-
+    @if (!Persistence.IsAvailable && !Persistence.IsDemoMode)
+    {
+        <main class="portfolio-main">
+            @foreach (var section in SiteSectionCatalog.Sections)
+            {
+                <PersistenceDataBoundary UnavailableSectionId="@AnchorId(section.Key)">
+                    <DynamicComponent Type="@ComponentType(section.Key)" />
+                </PersistenceDataBoundary>
+            }
+        </main>
+    }
+    else if (isLoading)
+    {
+        <div class="persistence-content-error" role="status">@LoadingMessage</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(loadError))
+    {
+        <div class="persistence-content-error" role="alert">@loadError</div>
+    }
+    else
+    {
+        <main class="portfolio-main">
+            @for (var index = 0; index < sections.Count; index++)
+            {
+                var sectionIndex = index;
+                var section = sections[sectionIndex];
+                <PersistenceDataBoundary @key="section.Key" UnavailableSectionId="@AnchorId(section.Key)">
+                    <DynamicComponent Type="@ComponentType(section.Key)" Parameters="@ComponentParameters(sectionIndex)" />
+                </PersistenceDataBoundary>
+            }
+        </main>
+    }
 </div>
+
+@code {
+    private static readonly IReadOnlyDictionary<string, Type> Components = new Dictionary<string, Type>(StringComparer.Ordinal)
+    {
+        ["hero"] = typeof(Hero),
+        ["projects"] = typeof(Projects),
+        ["technologies"] = typeof(Technologies),
+        ["experience"] = typeof(Portfolio.Components.Sections.Experience),
+        ["about"] = typeof(Portfolio.Components.Sections.About),
+        ["contact"] = typeof(Contact)
+    };
+
+    private IReadOnlyList<PublicSiteSection> sections = [];
+    private int? selectedSiteLanguageId;
+    private int? defaultSiteLanguageId;
+    private string? selectedSiteLanguageCode;
+    private bool isLoading = true;
+    private string? loadError;
+    private IJSObjectReference? navigationModule;
+    private bool navigationInitialized;
+    private bool IsPortuguese
+        => selectedSiteLanguageCode?.StartsWith("pt", StringComparison.OrdinalIgnoreCase) == true;
+    private string LoadingMessage => IsPortuguese
+        ? "Carregando o conteúdo do portfólio…"
+        : "Loading portfolio content…";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Persistence.IsAvailable && !Persistence.IsDemoMode)
+        {
+            isLoading = false;
+            return;
+        }
+
+        try
+        {
+            var languages = (await Content.GetSiteLanguagesAsync())
+                .Where(x => x.IsEnabled)
+                .OrderBy(x => x.DisplayOrder)
+                .ToList();
+            var defaultLanguage = languages.FirstOrDefault(x => x.IsDefault) ?? languages.FirstOrDefault();
+            var requestedCode = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query)
+                .TryGetValue("lang", out var value)
+                    ? value.ToString()
+                    : null;
+            var selectedLanguage = languages.FirstOrDefault(x =>
+                string.Equals(x.Code, requestedCode, StringComparison.OrdinalIgnoreCase))
+                ?? defaultLanguage;
+
+            selectedSiteLanguageId = selectedLanguage?.Id;
+            defaultSiteLanguageId = defaultLanguage?.Id;
+            selectedSiteLanguageCode = selectedLanguage?.Code ?? defaultLanguage?.Code;
+            sections = await Content.GetPublicSectionsAsync(selectedSiteLanguageId, defaultSiteLanguageId);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Failed to load public site sections.");
+            loadError = IsPortuguese
+                ? "Não foi possível carregar as seções do portfólio."
+                : "Portfolio sections could not be loaded.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (navigationInitialized
+            || isLoading
+            || !string.IsNullOrWhiteSpace(loadError)
+            || sections.Count == 0)
+            return;
+
+        navigationModule = await JavaScript.InvokeAsync<IJSObjectReference>("import", "/js/publicNavigation.js");
+        var navigationSections = sections
+            .Select(section => new { id = AnchorId(section.Key), title = section.Title })
+            .ToArray();
+        await navigationModule.InvokeVoidAsync("initialize", (object)navigationSections);
+        navigationInitialized = true;
+    }
+
+    private IDictionary<string, object> ComponentParameters(int index)
+    {
+        var section = sections[index];
+        var parameters = new Dictionary<string, object>();
+        if (selectedSiteLanguageId is int languageId)
+            parameters["SiteLanguageId"] = languageId;
+        if (section.Key == "hero")
+        {
+            if (!string.IsNullOrWhiteSpace(selectedSiteLanguageCode))
+                parameters["LanguageCode"] = selectedSiteLanguageCode;
+            if (defaultSiteLanguageId is int defaultLanguageId)
+                parameters["DefaultLanguageId"] = defaultLanguageId;
+
+            var next = sections.Skip(index + 1).FirstOrDefault();
+            if (next is not null)
+            {
+                parameters["NextSectionHref"] = PublicNavigationRoutes.WithLanguage(
+                    next.Route,
+                    selectedSiteLanguageCode);
+                parameters["NextSectionLabel"] = next.Title;
+            }
+        }
+        else
+        {
+            parameters["SectionTitle"] = section.Title;
+            if (section.Key is "technologies" or "experience" or "about" or "contact")
+                parameters["LanguageCode"] = selectedSiteLanguageCode ?? "en";
+            if (section.Key is "technologies" or "projects"
+                && defaultSiteLanguageId is int defaultLanguageId)
+                parameters["DefaultLanguageId"] = defaultLanguageId;
+        }
+
+        return parameters;
+    }
+
+    private static Type ComponentType(string key) => Components[key];
+
+    private static string AnchorId(string key) => key switch
+    {
+        "hero" => "inicio",
+        "projects" => "projetos",
+        "technologies" => "tecnologias",
+        "experience" => "experiencia",
+        "about" => "sobre",
+        "contact" => "contato",
+        _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Unknown structural section.")
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        if (navigationModule is null)
+            return;
+
+        try
+        {
+            await navigationModule.InvokeVoidAsync("dispose");
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        try
+        {
+            await navigationModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

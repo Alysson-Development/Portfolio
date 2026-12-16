@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360">
+  <rect width="360" height="360" rx="180" fill="#e2e8f0"/><circle cx="180" cy="136" r="72" fill="#94a3b8"/>
+  <path d="M54 330q14-116 126-116t126 116" fill="#64748b"/><circle cx="180" cy="180" r="164" fill="none" stroke="#475569" stroke-width="8"/>
+  <text x="180" y="328" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="20" font-weight="700">SAMPLE</text>
+</svg>

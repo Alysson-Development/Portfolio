@@ -12,29 +12,56 @@ using Portfolio.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var storagePathSetting = builder.Configuration["Portfolio:StoragePath"] ?? ".";
-var storageRoot = Path.GetFullPath(
-    storagePathSetting,
-    builder.Environment.ContentRootPath);
-
-Directory.CreateDirectory(storageRoot);
-
 var connectionString = builder.Configuration.GetConnectionString("Portfolio");
+var databaseConfigured = !string.IsNullOrWhiteSpace(connectionString);
 
-if (string.IsNullOrWhiteSpace(connectionString))
+if (!databaseConfigured && !builder.Environment.IsDevelopment())
 {
     throw new InvalidOperationException(
         "ConnectionStrings:Portfolio não configurada.");
 }
 
+if (databaseConfigured && builder.Environment.IsProduction())
+    AzureBlobStorageService.ValidateConfiguration(builder.Configuration);
+
+var isDemoMode = builder.Environment.IsDevelopment() && !databaseConfigured;
+var persistenceAvailability = new PersistenceAvailability(databaseConfigured, isDemoMode);
+builder.Services.AddSingleton<IPersistenceAvailability>(persistenceAvailability);
+
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+builder.Services.AddHttpContextAccessor();
 
-builder.Services.AddScoped<IStorageService, AzureBlobStorageService>();
+if (databaseConfigured)
+    builder.Services.AddScoped<IStorageService, AzureBlobStorageService>();
+else
+    builder.Services.AddScoped<IStorageService, UnavailableStorageService>();
+builder.Services.AddScoped<IAssetService, AssetService>();
+builder.Services.AddScoped<ISiteLanguageService, SiteLanguageService>();
+builder.Services.AddScoped<AdminEditingLanguageState>();
+builder.Services.AddScoped<IGeneralAdminService, GeneralAdminService>();
+builder.Services.AddScoped<IAboutAdminService, AboutAdminService>();
+builder.Services.AddScoped<IContactAdminService, ContactAdminService>();
+builder.Services.AddScoped<ITechnologyAdminService, TechnologyAdminService>();
+builder.Services.AddScoped<IProjectAdminService, ProjectAdminService>();
+builder.Services.AddScoped<IExperienceAdminService, ExperienceAdminService>();
+builder.Services.AddScoped<ThemeCssService>();
+builder.Services.AddScoped<PortfolioStructureInitializer>();
 
-builder.Services.AddPooledDbContextFactory<PortfolioDbContext>(o =>
-    o.UseNpgsql(connectionString));
+if (databaseConfigured)
+{
+    builder.Services.AddPooledDbContextFactory<PortfolioDbContext>(o =>
+        o.UseNpgsql(connectionString!));
+}
+else
+{
+    builder.Services.AddSingleton<IDbContextFactory<PortfolioDbContext>, UnavailablePortfolioDbContextFactory>();
+}
 
 builder.Services.AddScoped<IPortfolioContentService, PortfolioContentService>();
+if (databaseConfigured)
+    builder.Services.AddScoped<IPublicPortfolioDataService, DatabasePublicPortfolioDataService>();
+else if (isDemoMode)
+    builder.Services.AddScoped<IPublicPortfolioDataService, DemoPortfolioDataService>();
 builder.Services.AddSingleton<IPasswordHasher<string>, PasswordHasher<string>>();
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
@@ -79,9 +106,26 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/projects"),
+    branch => branch.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
 app.UseWhen(context => !context.Request.Path.Equals("/health", StringComparison.OrdinalIgnoreCase),
     branch => branch.UseHttpsRedirection());
+
+if (!app.Environment.IsDevelopment())
+{
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.Path.StartsWithSegments(
+                "/images/demo",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        await next();
+    });
+}
 
 app.UseStaticFiles();
 app.UseRateLimiter();
@@ -118,167 +162,71 @@ app.MapPost("/admin/logout", async (HttpContext c) =>
     await c.SignOutAsync();
     return Results.Redirect("/admin/login");
 });
-app.MapPost("/admin/upload/{kind}", async (
-    string kind,
-    HttpRequest request,
-    IStorageService storage) =>
+app.MapPost("/admin/assets/upload/{assetKind}", async (string assetKind, HttpRequest request, IAssetService assets, IPersistenceAvailability persistence) =>
 {
+    if (!persistence.IsAvailable)
+        return Results.Problem(persistence.UnavailableMessage, statusCode: StatusCodes.Status503ServiceUnavailable);
+
+    if (!Enum.TryParse<Portfolio.Models.AssetKind>(assetKind, true, out var kind))
+        return Results.BadRequest("Tipo de ativo inválido.");
     var form = await request.ReadFormAsync();
-
     var file = form.Files.GetFile("file");
-
-    if (file is null)
-        return Results.BadRequest("Arquivo ausente.");
-
-    var imageKinds = new HashSet<string>(
-        StringComparer.OrdinalIgnoreCase)
-    {
-        "projects",
-        "education", 
-        "profile",
-        "technologies"
-    };
-
-    var isCv = string.Equals(
-        kind,
-        "cv",
-        StringComparison.OrdinalIgnoreCase);
-
-    if (!isCv && !imageKinds.Contains(kind))
-        return Results.BadRequest("Tipo de arquivo inválido.");
-
-    const long maxImageSize = 5_242_880;
-    const long maxCvSize = 10_485_760;
-    
-    var maxSize = isCv
-        ? maxCvSize
-        : maxImageSize;
-
-    
-    if (file.Length < 1 || file.Length > maxSize)
-    {
-        return Results.BadRequest(
-            isCv
-                ? "O currículo deve ser um PDF de até 10 MB."
-                : "A imagem deve ter no máximo 5 MB.");
-    }
-
-    var extension = Path
-        .GetExtension(file.FileName)
-        .ToLowerInvariant();
-
-    await using var input = file.OpenReadStream();
-
-    using var memory = new MemoryStream();
-
-    await input.CopyToAsync(memory);
-
-    var bytes = memory.ToArray();
-
-    string mime;
-
-    if (isCv)
-    {
-        if (extension != ".pdf" ||
-            !string.Equals(
-                file.ContentType,
-                "application/pdf",
-                StringComparison.OrdinalIgnoreCase))
-        {
-            return Results.BadRequest(
-                "O currículo deve estar no formato PDF.");
-        }
-
-        var validPdf =
-            bytes.Length >= 4 &&
-            bytes[0] == 0x25 &&
-            bytes[1] == 0x50 &&
-            bytes[2] == 0x44 &&
-            bytes[3] == 0x46;
-
-        if (!validPdf)
-        {
-            return Results.BadRequest(
-                "O conteúdo do arquivo não corresponde a um PDF válido.");
-        }
-
-        mime = "application/pdf";
-    }
-    else
-    {
-        var allowed = new Dictionary<string, string>(
-            StringComparer.OrdinalIgnoreCase)
-        {
-            [".png"] = "image/png",
-            [".jpg"] = "image/jpeg",
-            [".jpeg"] = "image/jpeg",
-            [".webp"] = "image/webp"
-        };
-
-        if (!allowed.TryGetValue(extension, out mime!) ||
-            !string.Equals(
-                file.ContentType,
-                mime,
-                StringComparison.OrdinalIgnoreCase))
-        {
-            return Results.BadRequest(
-                "Formato de imagem inválido.");
-        }
-
-        var valid = extension == ".png"
-            ? bytes.Length >= 8 &&
-              bytes.AsSpan().StartsWith(
-                  new byte[]
-                  {
-                      137, 80, 78, 71,
-                      13, 10, 26, 10
-                  })
-
-            : extension == ".webp"
-                ? bytes.Length >= 12 &&
-                  System.Text.Encoding.ASCII.GetString(
-                      bytes,
-                      0,
-                      4) == "RIFF" &&
-                  System.Text.Encoding.ASCII.GetString(
-                      bytes,
-                      8,
-                      4) == "WEBP"
-
-                : bytes.Length >= 4 &&
-                  bytes[0] == 255 &&
-                  bytes[1] == 216 &&
-                  bytes[^2] == 255 &&
-                  bytes[^1] == 217;
-
-        if (!valid)
-        {
-            return Results.BadRequest(
-                "O conteúdo não corresponde a uma imagem válida.");
-        }
-    }
-
-    await using var uploadStream =
-        new MemoryStream(bytes);
-
-    var url = await storage.UploadAsync(
-        uploadStream,
-        file.FileName,
-        mime,
-        kind,
-        request.HttpContext.RequestAborted);
-
-    return Results.Ok(new { url });
+    if (file is null) return Results.BadRequest("Arquivo ausente.");
+    await using var content = file.OpenReadStream();
+    var asset = await assets.UploadAsync(new Portfolio.Services.AssetUpload(content, file.FileName, file.ContentType, kind, file.Length), request.HttpContext.RequestAborted);
+    return Results.Ok(new { asset.Id, url = asset.BlobUrl, asset.ContentType, asset.Kind });
 }).RequireAuthorization();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
-using (var scope = app.Services.CreateScope())
+app.MapGet("/assets/fonts/{assetId:int}", async (int assetId, IAssetService assets, IPersistenceAvailability persistence, HttpContext context) =>
 {
+    if (!persistence.IsAvailable)
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+
+    var font = await assets.GetFontStreamAsync(assetId, context.RequestAborted);
+    if (font is null)
+        return Results.NotFound();
+
+    context.Response.Headers.CacheControl = "public, max-age=3600";
+    return Results.Stream(font, "font/woff2");
+});
+app.MapGet("/theme.css", async (ThemeCssService themes, HttpContext context) =>
+{
+    context.Response.Headers.CacheControl = "no-cache, no-store";
+    if (!persistenceAvailability.IsAvailable)
+        return Results.Content(":root{}", "text/css");
+
+    var css = await themes.GetCssAsync(context.RequestAborted);
+    return Results.Content(css, "text/css");
+});
+var applyMigrationsOnStartup = builder.Configuration.GetValue<bool?>("Database:ApplyMigrationsOnStartup")
+    ?? app.Environment.IsDevelopment();
+
+if (persistenceAvailability.IsAvailable)
+{
+    await using var scope = app.Services.CreateAsyncScope();
     var factory = scope.ServiceProvider
         .GetRequiredService<IDbContextFactory<PortfolioDbContext>>();
 
     await using var db = await factory.CreateDbContextAsync();
 
-    await db.Database.MigrateAsync();
+    if (applyMigrationsOnStartup)
+        await db.Database.MigrateAsync();
+
+    var appliedMigrations = await db.Database.GetAppliedMigrationsAsync();
+    if (appliedMigrations.Contains(
+            PortfolioStructureInitializer.ContentArchitectureMigrationId,
+            StringComparer.Ordinal))
+    {
+        await scope.ServiceProvider
+            .GetRequiredService<PortfolioStructureInitializer>()
+            .InitializeAsync();
+    }
+    else
+    {
+        app.Logger.LogWarning(
+            "Portfolio structural initialization skipped because migration {MigrationId} is not applied.",
+            PortfolioStructureInitializer.ContentArchitectureMigrationId);
+    }
 }
 
 app.MapStaticAssets();

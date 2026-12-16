@@ -1,0 +1,122 @@
+@namespace Portfolio.Components.Sections
+@using Portfolio.Services
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JavaScript
+
+<dialog @ref="dialog"
+    class="language-dialog"
+    aria-modal="true"
+    aria-labelledby="language-dialog-title"
+    @onclick="RequestClose"
+    @onclose="HandleDialogClosed">
+@if (Language is { } language)
+{
+    <div class="language-dialog-content" @onclick:stopPropagation="true">
+        <header>
+            <div>
+                <p>@Labels.Proficiency</p>
+                <h2 id="language-dialog-title" class="public-heading">@language.Name</h2>
+            </div>
+            <button type="button"
+                    class="language-dialog-close"
+                    aria-label="@Labels.CloseDialog"
+                    autofocus
+                    @onclick="RequestClose">×</button>
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(language.GeneralLevel))
+            {
+            <p class="language-dialog-general">
+                @Labels.GeneralLevel:
+                <strong>@Labels.FormatLevel(language.GeneralLevel)</strong>
+            </p>
+            }
+
+        <dl class="language-dialog-levels">
+            @if (!string.IsNullOrWhiteSpace(language.Listening))
+            {
+                <div><dt>@Labels.Listening</dt><dd>@Labels.FormatLevel(language.Listening)</dd></div>
+            }
+            @if (!string.IsNullOrWhiteSpace(language.Reading))
+            {
+                <div><dt>@Labels.Reading</dt><dd>@Labels.FormatLevel(language.Reading)</dd></div>
+            }
+            @if (!string.IsNullOrWhiteSpace(language.Writing))
+            {
+                <div><dt>@Labels.Writing</dt><dd>@Labels.FormatLevel(language.Writing)</dd></div>
+            }
+            @if (!string.IsNullOrWhiteSpace(language.Speaking))
+            {
+                <div><dt>@Labels.Speaking</dt><dd>@Labels.FormatLevel(language.Speaking)</dd></div>
+            }
+        </dl>
+
+        @if (!string.IsNullOrWhiteSpace(language.CertificateUrl))
+            {
+            <a class="language-dialog-certificate"
+               href="@language.CertificateUrl"
+               target="_blank"
+               rel="noopener noreferrer">@Labels.ViewCertificate</a>
+            <p class="language-dialog-note">@Labels.CertificateAvailable</p>
+            }
+        else
+        {
+            <p class="language-dialog-note">@Labels.NoCertificate</p>
+        }
+    </div>
+}
+</dialog>
+
+@code {
+    [Parameter] public PersonalLanguageView? Language { get; set; }
+[Parameter] public AboutSectionLabels Labels { get; set; } = AboutSectionLabels.ForLanguage(null);
+    [Parameter] public EventCallback OnClose { get; set; }
+
+private ElementReference dialog;
+private IJSObjectReference? dialogModule;
+private bool isOpen;
+
+protected override async Task OnAfterRenderAsync(bool firstRender)
+{
+    if (firstRender)
+        dialogModule = await JavaScript.InvokeAsync<IJSObjectReference>("import", "./js/technologyDialog.js");
+
+    if (dialogModule is null)
+        return;
+
+    if (Language is not null && !isOpen)
+    {
+        await dialogModule.InvokeVoidAsync("showModal", dialog);
+        isOpen = true;
+    }
+    else if (Language is null && isOpen)
+    {
+        await dialogModule.InvokeVoidAsync("close", dialog);
+        isOpen = false;
+    }
+}
+
+private Task RequestClose() => OnClose.InvokeAsync();
+
+private async Task HandleDialogClosed()
+{
+    isOpen = false;
+    if (Language is not null)
+        await OnClose.InvokeAsync();
+}
+
+public async ValueTask DisposeAsync()
+{
+    if (dialogModule is null)
+        return;
+
+    try
+    {
+        await dialogModule.DisposeAsync();
+    }
+    catch (JSDisconnectedException)
+    {
+    }
+}
+}

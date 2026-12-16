@@ -1,42 +1,80 @@
-@inject Portfolio.Services.IPortfolioContentService Content
+@inject IPublicPortfolioDataService Content
 
-<section id="inicio" class="hero-section">
+@if (!string.IsNullOrWhiteSpace(hero?.SiteName))
+{
+    <PageTitle>@hero.SiteName</PageTitle>
+}
 
+<section id="inicio" class="hero-section portfolio-section" data-site-name="@hero?.SiteName">
     <div class="hero-background" aria-hidden="true"></div>
 
-    <div class="hero-container portfolio-container">
-
+    <div class="hero-container">
         <div class="hero-content">
+            @if (!string.IsNullOrWhiteSpace(hero?.DisplayName ?? hero?.SiteName))
+            {
+                <h1 class="hero-title public-heading">@((hero?.DisplayName) ?? hero?.SiteName)</h1>
+            }
 
-            <h1 class="hero-title">
-                @NameFirst<br />
-                @NameMiddle<br />
-                @NameLast
-            </h1>
+            @if (!string.IsNullOrWhiteSpace(hero?.HeroTitle))
+            {
+                <p class="hero-subtitle">@hero.HeroTitle</p>
+            }
 
-            <p class="hero-subtitle">
-                @TitleFirst<br />
-                @TitleSecond
-            </p>
+            @if (!string.IsNullOrWhiteSpace(hero?.HeroDescription))
+            {
+                <p class="hero-description">@hero.HeroDescription</p>
+            }
 
-            <a href="@CvUrl" class="hero-cv-button">
-                Baixar CV
-            </a>
-
+            @if (!string.IsNullOrWhiteSpace(hero?.ResumeUrl))
+            {
+                <a href="@hero.ResumeUrl" class="hero-cv-button" download>
+                    @ResumeLabel
+                </a>
+            }
         </div>
 
-        <div class="hero-art" aria-hidden="true">
-            <img
-                src="/images/Watermark.png"
-                alt="" />
+        <div class="hero-art">
+            @if (PublicProjectUrls.NormalizeResourceUrl(hero?.ProfileImageUrl) is { } profileImageUrl)
+            {
+                <img src="@profileImageUrl"
+                     alt="@HeroImageAlt"
+                     fetchpriority="high"
+                     decoding="async"
+                     data-portfolio-image="true" />
+            }
+            else
+            {
+                <span class="hero-art-placeholder portfolio-image-placeholder" aria-hidden="true"></span>
+            }
         </div>
-
     </div>
 
-
+    @if (!string.IsNullOrWhiteSpace(NextSectionHref))
+    {
+        <a class="hero-scroll-indicator"
+           href="@NextSectionHref"
+           aria-label="@NextSectionAriaLabel">
+            <span aria-hidden="true"></span>
+        </a>
+    }
 </section>
+
 @code {
- private string NameFirst="Alysson", NameMiddle="Serafim", NameLast="Brito", TitleFirst="Desenvolvedor de Jogos", TitleSecond="e Softwares", CvUrl="#projetos";
- private void SetTitle(string value){var parts=value.Split(" e ",2,StringSplitOptions.None);if(parts.Length==2){TitleFirst=parts[0];TitleSecond="e "+parts[1];}else{var lines=value.Split('\n',2,StringSplitOptions.None);TitleFirst=lines[0];TitleSecond=lines.Length>1?lines[1]:string.Empty;}}
- protected override async Task OnInitializedAsync(){var settings=await Content.GetSettingsAsync(); if(settings is null)return; var parts=settings.Name.Split(' ',StringSplitOptions.RemoveEmptyEntries); if(parts.Length>0)NameFirst=parts[0]; if(parts.Length>1)NameMiddle=parts[1]; if(parts.Length>2)NameLast=string.Join(' ',parts.Skip(2)); SetTitle(settings.ProfessionalTitle); CvUrl=string.IsNullOrWhiteSpace(settings.CvUrl)?"#projetos":settings.CvUrl; }
+    private PublicHeroContent? hero;
+    [Parameter] public int? SiteLanguageId { get; set; }
+    [Parameter] public int? DefaultLanguageId { get; set; }
+    [Parameter] public string? NextSectionHref { get; set; }
+    [Parameter] public string? NextSectionLabel { get; set; }
+    [Parameter] public string? LanguageCode { get; set; }
+
+    private bool IsPortuguese
+        => LanguageCode?.StartsWith("pt", StringComparison.OrdinalIgnoreCase) == true;
+    private string ResumeLabel => IsPortuguese ? "Baixar currículo" : "Download résumé";
+    private string HeroImageAlt => IsPortuguese ? "Imagem de perfil" : "Profile image";
+    private string NextSectionAriaLabel => IsPortuguese
+        ? $"Ir para {NextSectionLabel}"
+        : $"Scroll to {NextSectionLabel}";
+
+    protected override async Task OnInitializedAsync()
+        => hero = await Content.GetPublicHeroContentAsync(SiteLanguageId, DefaultLanguageId);
 }

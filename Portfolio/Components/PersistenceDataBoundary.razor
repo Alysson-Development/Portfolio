@@ -1,0 +1,25 @@
+@namespace Portfolio.Components
+@inject Portfolio.Services.IPersistenceAvailability Persistence
+
+@if (!Persistence.IsAvailable && !Persistence.IsDemoMode)
+{
+    <div id="@UnavailableSectionId" class="persistence-content-error" role="status">
+        Este conteúdo depende do banco de dados e está indisponível neste modo de execução.
+    </div>
+}
+else
+{
+    <ErrorBoundary>
+        <ChildContent>@ChildContent</ChildContent>
+        <ErrorContent>
+            <div class="persistence-content-error" role="status">
+                Este conteúdo não pôde ser carregado no momento.
+            </div>
+        </ErrorContent>
+    </ErrorBoundary>
+}
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+    [Parameter] public string? UnavailableSectionId { get; set; }
+}

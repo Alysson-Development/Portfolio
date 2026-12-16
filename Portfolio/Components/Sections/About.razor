@@ -1,69 +1,187 @@
-@inject Portfolio.Services.IPortfolioContentService Content
+@using Portfolio.Services
+@inject IPublicPortfolioDataService Content
+@inject ILogger<About> Logger
 
 <section
     id="sobre"
-    class="about-section portfolio-section">
-
+    class="about-section portfolio-section"
+    aria-labelledby="about-title">
     <div class="about-container portfolio-container">
-
         <header class="about-header">
-
-            <h2 class="about-title">
-                @(about?.Title ?? "Sobre")
-            </h2>
-            
-
+            <h2 id="about-title" class="about-title public-heading">@(SectionTitle ?? about?.Title ?? "About")</h2>
         </header>
 
-        <div class="about-content">
-
-            <div class="about-role" aria-hidden="true">
-
-                @if (!string.IsNullOrWhiteSpace(about?.Description))
-                {
-                    <p class="about-role">@about.Description</p>
-                }
-
-            </div>
-
-            <div class="about-side">
-
-                <div class="about-image">
-
-                    <img
-                        src="@(about?.Image ?? "/images/Image.png")"
-                        alt="Imagem de apresentação" />
-
-                </div>
-
-                <div class="about-languages">
-
-                    <h3>
-                        Idiomas
-                    </h3>
-
-                    @foreach (var language in languages)
+        @if (isLoading)
+        {
+            <p class="about-state" role="status">@labels.Loading</p>
+        }
+        else if (!string.IsNullOrWhiteSpace(loadError))
+        {
+            <p class="about-state" role="alert">@loadError</p>
+        }
+        else if (about is { } content && HasPublicContent(content))
+        {
+            var profileImageUrl = PublicProjectUrls.NormalizeResourceUrl(content.ProfileImageUrl);
+            <div class="about-content">
+                <div class="about-copy">
+                    @if (!string.IsNullOrWhiteSpace(content.Summary))
                     {
-                        <div class="language-item">
-                            <span class="language-name">@language.Name</span>
-                            <div class="language-bar">
-                                <span class="language-progress" style="width: @(Math.Clamp(language.Proficiency, 0, 100))%"></span>
-                            </div>
-                        </div>
+                        <section class="about-introduction">
+                            @if (!string.IsNullOrWhiteSpace(content.SummaryTitle))
+                            {
+                                <h3 class="about-summary-title public-heading">@content.SummaryTitle</h3>
+                            }
+                            <p class="about-role">@content.Summary</p>
+                        </section>
                     }
 
+                    @foreach (var block in content.ContentBlocks.Where(HasText))
+                    {
+                        <article class="about-detail-block">
+                            @if (!string.IsNullOrWhiteSpace(block.Title))
+                            {
+                                <h3 class="public-heading">@block.Title</h3>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(block.Content))
+                            {
+                                <p>@block.Content</p>
+                            }
+                        </article>
+                    }
+
+                    @if (content.SoftSkills.Any(skill => !string.IsNullOrWhiteSpace(skill.Name)))
+                    {
+                        <section class="about-soft-skills" aria-labelledby="about-soft-skills-title">
+                            <h3 id="about-soft-skills-title" class="public-heading">@labels.SoftSkillsHeading</h3>
+                            <ul>
+                                @foreach (var skill in content.SoftSkills.Where(skill => !string.IsNullOrWhiteSpace(skill.Name)))
+                                {
+                                    <li>
+                                        <strong>@skill.Name</strong>
+                                        @if (!string.IsNullOrWhiteSpace(skill.Description))
+                                        {
+                                            <span>@skill.Description</span>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </section>
+                    }
                 </div>
 
+                <aside class="about-side">
+                    <figure class="about-image @(profileImageUrl is null ? "portfolio-image-placeholder" : "")">
+                        @if (profileImageUrl is not null)
+                        {
+                            <img src="@profileImageUrl"
+                                 alt="@labels.ProfileImageAlt"
+                                 loading="lazy"
+                                 decoding="async"
+                                 data-portfolio-image="true" />
+                        }
+                    </figure>
+
+                    @if (content.Languages.Any(language => !string.IsNullOrWhiteSpace(language.Name)))
+                    {
+                        <section class="about-languages" aria-labelledby="about-languages-title">
+                            <h3 id="about-languages-title" class="public-heading">@labels.PersonalLanguagesHeading</h3>
+                            <ul>
+                                @foreach (var language in content.Languages.Where(language => !string.IsNullOrWhiteSpace(language.Name)))
+                                {
+                                    var level = labels.FormatLevel(language.GeneralLevel);
+                                    var proficiency = Math.Clamp(language.Proficiency, 0, 100);
+                                    <li>
+                                        <button type="button"
+                                                class="language-item"
+                                                aria-haspopup="dialog"
+                                                aria-label="@($"{labels.ViewLanguageDetails}: {language.Name}. {labels.GeneralLevel}: {level}")"
+                                                @onclick="() => selectedLanguage = language">
+                                            <span class="language-name">@language.Name</span>
+                                            <span class="language-level"
+                                                  role="progressbar"
+                                                  aria-label="@($"{language.Name}: {labels.GeneralLevel} — {level}")"
+                                                  aria-valuemin="0"
+                                                  aria-valuemax="100"
+                                                  aria-valuenow="@proficiency">
+                                                <span class="language-progress" style="@($"width: {proficiency}%")"></span>
+                                            </span>
+                                            @if (!string.IsNullOrWhiteSpace(level))
+                                            {
+                                                <span class="language-level-label">@level</span>
+                                            }
+                                        </button>
+                                    </li>
+                                }
+                            </ul>
+                        </section>
+                    }
+                </aside>
             </div>
-
-        </div>
-
+        }
+        else
+        {
+            <p class="about-state">@labels.EmptyState</p>
+        }
     </div>
-    
 </section>
 
+<LanguageProficiencyDialog Language="selectedLanguage" Labels="labels" OnClose="CloseLanguageDialog" />
+
 @code {
-    private Portfolio.Models.About? about;
-    private List<Portfolio.Models.Language> languages = [];
-    protected override async Task OnInitializedAsync() { about = await Content.GetAboutAsync(); languages = await Content.GetLanguagesAsync(); }
+    [Parameter] public string? SectionTitle { get; set; }
+    [Parameter] public int? SiteLanguageId { get; set; }
+    [Parameter] public string? LanguageCode { get; set; }
+
+    private AboutSectionView? about;
+    private PersonalLanguageView? selectedLanguage;
+    private AboutSectionLabels labels = AboutSectionLabels.ForLanguage(null);
+    private int? loadedSiteLanguageId;
+    private bool hasLoaded;
+    private bool isLoading = true;
+    private string? loadError;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        labels = AboutSectionLabels.ForLanguage(LanguageCode);
+        if (hasLoaded && loadedSiteLanguageId == SiteLanguageId)
+            return;
+
+        hasLoaded = true;
+        loadedSiteLanguageId = SiteLanguageId;
+        selectedLanguage = null;
+        isLoading = true;
+        loadError = null;
+        about = null;
+
+        try
+        {
+            about = await Content.GetAboutSectionAsync(SiteLanguageId);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Failed to load public About content.");
+            loadError = labels.LoadError;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private static bool HasPublicContent(AboutSectionView content)
+        => !string.IsNullOrWhiteSpace(content.Summary)
+            || content.ContentBlocks.Any(HasText)
+            || content.SoftSkills.Any(skill => !string.IsNullOrWhiteSpace(skill.Name))
+            || content.Languages.Any(language => !string.IsNullOrWhiteSpace(language.Name))
+            || !string.IsNullOrWhiteSpace(content.ProfileImageUrl);
+
+    private static bool HasText(AboutContentBlockView block)
+        => !string.IsNullOrWhiteSpace(block.Title)
+            || !string.IsNullOrWhiteSpace(block.Content);
+
+    private Task CloseLanguageDialog()
+    {
+        selectedLanguage = null;
+        return Task.CompletedTask;
+    }
 }

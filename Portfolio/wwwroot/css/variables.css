@@ -1,47 +1,64 @@
 :root {
 
-    /* =========================================
-       CORES
-    ========================================= */
+    --theme-primary-1: #6B7280;
+    --theme-primary-2: #F3F4F6;
+    --theme-primary-3: #111111;
 
-    --color-background: #0c041e;
-    --color-background-dark: #090315;
-    --color-background-secondary: #100626;
+    --color-background: var(--theme-primary-2);
+    --color-background-dark: var(--theme-primary-3);
+    --color-background-secondary: color-mix(in srgb, var(--color-background) 88%, var(--theme-primary-1));
+    --color-surface: var(--color-background);
+    --color-surface-hover: color-mix(in srgb, var(--color-background) 84%, var(--theme-primary-1));
 
-    --color-surface: #121212;
-    --color-surface-hover: #181818;
+    --color-text: #000000;
+    --color-text-secondary: #1F2937;
+    --color-text-muted: #374151;
+    --color-text-subtle: #4B5563;
 
-    --color-text: #f8f7fa;
-    --color-text-secondary: #e1dce5;
-    --color-text-muted: #aaa4b0;
-    --color-text-subtle: #817b87;
+    --color-primary: var(--theme-primary-1);
+    --color-primary-light: var(--theme-primary-2);
+    --color-accent: var(--theme-primary-3);
+    --color-on-primary: #FFFFFF;
+    --color-on-accent: #FFFFFF;
+    --color-accent-text: var(--color-text);
 
-    --color-primary: #3b15a3;
-    --color-primary-light: #5d2bd3;
+    --color-admin-panel: color-mix(in srgb, var(--color-background-dark) 90%, var(--color-primary));
+    --color-admin-panel-raised: color-mix(in srgb, var(--color-background-dark) 82%, var(--color-primary));
+    --color-admin-surface: color-mix(in srgb, var(--color-background-dark) 76%, var(--color-primary));
+    --color-admin-text: #FFFFFF;
+    --color-admin-text-secondary: #E5E7EB;
+    --color-admin-text-muted: #9CA3AF;
+    --color-admin-accent-text: var(--color-admin-text);
 
-    /* =========================================
-       BORDAS / OPACIDADES
-    ========================================= */
+    --color-image-placeholder: #E5E7EB;
+    --color-image-placeholder-mark: #6B7280;
+    --color-backdrop: color-mix(in srgb, var(--fixed-black) 76%, transparent);
 
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-default: rgba(255, 255, 255, 0.1);
-    --border-strong: rgba(255, 255, 255, 0.35);
+    --fixed-black: #000000;
+    --fixed-white: #FFFFFF;
 
-    --surface-overlay: rgba(12, 4, 30, 0.9);
+    --border-subtle: color-mix(in srgb, var(--color-text) 12%, transparent);
+    --border-default: color-mix(in srgb, var(--color-text) 22%, transparent);
+    --border-strong: color-mix(in srgb, var(--color-text) 42%, transparent);
 
-    /* =========================================
-       EFEITOS / GLOW
-    ========================================= */
+    --surface-overlay: color-mix(in srgb, var(--color-background) 94%, transparent);
 
-    --glow-primary-subtle: rgba(65, 25, 130, 0.14);
-    --glow-primary-medium: rgba(65, 25, 130, 0.18);
-    --glow-primary-strong: rgba(65, 25, 130, 0.28);
+    --glow-primary-subtle: rgba(107, 114, 128, 0.14);
+    --glow-primary-medium: rgba(243, 244, 246, 0.18);
+    --glow-primary-strong: rgba(17, 17, 17, 0.28);
+    --portfolio-page-background: var(--color-background);
+    --portfolio-ink: var(--color-text);
+    --portfolio-accent: var(--color-primary);
+    --portfolio-control-radius: 0.2rem;
+    --portfolio-control-shadow: 0 0.25rem 0 var(--color-accent);
+    --portfolio-transition: var(--transition-normal, 250ms ease);
 
     /* =========================================
        TIPOGRAFIA
     ========================================= */
 
-    --font-family-base: "Open Sans", sans-serif;
+    --font-family-base: "Jockey One", "Arial Narrow", "Open Sans", sans-serif;
+    --font-family-heading: "Adumu", Impact, "Open Sans", sans-serif;
 
     --font-size-xs: 0.75rem;
     --font-size-sm: 0.875rem;
@@ -71,12 +88,12 @@
     --content-max-width: 1400px;
 
     --page-padding-navbar: clamp(1.5rem, 2vw, 6rem);
-    
+
     --page-padding-inline: clamp(1.5rem, 4vw, 6rem);
 
     --section-padding-block: clamp(4rem, 8vh, 8rem);
 
-    --navbar-height: 4.5rem;
+    --navbar-height: 6.25rem;
 
     /* =========================================
        RAIO / FORMAS

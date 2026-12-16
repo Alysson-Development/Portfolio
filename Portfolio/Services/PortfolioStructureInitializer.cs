@@ -1,0 +1,147 @@
+using Microsoft.EntityFrameworkCore;
+using Portfolio.Data;
+using Portfolio.Models;
+
+namespace Portfolio.Services;
+
+public sealed class PortfolioStructureInitializer(
+    IDbContextFactory<PortfolioDbContext> contextFactory,
+    ILogger<PortfolioStructureInitializer> logger)
+{
+    public const string ContentArchitectureMigrationId = "20261213200218_AddContentArchitecture";
+    public async Task InitializeAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(
+            "SELECT pg_advisory_xact_lock(612190392714)",
+            cancellationToken);
+
+        var languages = await db.SiteLanguages.ToListAsync(cancellationToken);
+        var defaultLanguage = languages.SingleOrDefault(x => x.IsDefault);
+        var english = languages.SingleOrDefault(x => x.Code == "en");
+        if (english is null)
+        {
+            foreach (var language in languages.Where(x => x.IsDefault))
+                language.IsDefault = false;
+            english = new SiteLanguage
+            {
+                Code = "en",
+                Name = "English",
+                NativeName = "English",
+                IsDefault = true,
+                IsEnabled = true,
+                DisplayOrder = languages.Count == 0 ? 0 : languages.Max(x => x.DisplayOrder) + 1
+            };
+            db.SiteLanguages.Add(english);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        else if (!english.IsDefault || !english.IsEnabled || defaultLanguage?.Id != english.Id)
+        {
+            foreach (var language in languages.Where(x => x.Id != english.Id && x.IsDefault))
+                language.IsDefault = false;
+            english.IsDefault = true;
+            english.IsEnabled = true;
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        var sections = await db.SiteSections
+            .Include(x => x.Translations)
+            .ToListAsync(cancellationToken);
+        var hero = sections.SingleOrDefault(x => x.Key == "hero");
+        var formerHome = sections.SingleOrDefault(x => x.Key == "home");
+        var oldInitialOrder = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["home"] = 1,
+            ["about"] = 2,
+            ["technologies"] = 3,
+            ["projects"] = 4,
+            ["experience"] = 5,
+            ["contact"] = 6
+        };
+        var sectionsWereInPreviousInitialOrder = formerHome is not null
+            && sections.Count == oldInitialOrder.Count
+            && sections.All(x => oldInitialOrder.TryGetValue(x.Key, out var order) && x.DisplayOrder == order);
+        if (hero is null && formerHome is not null)
+        {
+            formerHome.Key = "hero";
+            hero = formerHome;
+        }
+
+        foreach (var definition in SiteSectionCatalog.Sections)
+        {
+            var section = sections.SingleOrDefault(x => x.Key == definition.Key);
+            if (section is null)
+            {
+                section = new SiteSection
+                {
+                    Key = definition.Key,
+                    Route = definition.Route,
+                    DisplayOrder = sections.Count == 0
+                        ? definition.DisplayOrder
+                        : sections.Max(x => x.DisplayOrder) + 1,
+                    IsVisible = true,
+                    ShowInNavigation = true,
+                    IsProtected = true
+                };
+                sections.Add(section);
+                db.SiteSections.Add(section);
+            }
+            else
+            {
+                section.Route = definition.Route;
+                section.IsProtected = true;
+            }
+
+            if (sectionsWereInPreviousInitialOrder)
+                section.DisplayOrder = definition.DisplayOrder;
+
+            if (section.Translations.All(x => x.SiteLanguageId != english.Id))
+            {
+                section.Translations.Add(new SiteSectionTranslation
+                {
+                    SiteLanguageId = english.Id,
+                    Title = definition.Title,
+                    NavigationLabel = definition.NavigationLabel
+                });
+            }
+        }
+
+        var settings = await db.SiteSettings
+            .Include(x => x.Translations)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (settings is null)
+        {
+            settings = new SiteSettings();
+            db.SiteSettings.Add(settings);
+        }
+
+        if (settings.Translations.All(x => x.SiteLanguageId != english.Id))
+        {
+            settings.Translations.Add(new SiteSettingsTranslation
+            {
+                SiteLanguageId = english.Id,
+                SiteName = ""
+            });
+        }
+
+        if (!await db.ThemeSettings.AnyAsync(cancellationToken))
+        {
+            db.ThemeSettings.Add(new ThemeSettings
+            {
+                PrimaryColor1 = "#6B7280",
+                PrimaryColor2 = "#F3F4F6",
+                PrimaryColor3 = "#111111",
+                FixedBlack = "#000000",
+                FixedWhite = "#FFFFFF"
+            });
+        }
+
+        if (!await db.FontSettings.AnyAsync(cancellationToken))
+            db.FontSettings.Add(new FontSettings());
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        logger.LogInformation("Portfolio structural records initialized.");
+    }
+}

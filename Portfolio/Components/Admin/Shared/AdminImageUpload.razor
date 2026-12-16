@@ -1,8 +1,8 @@
 @namespace Portfolio.Components.Admin
 <div class="image-upload">
     <div class="image-preview @(string.IsNullOrWhiteSpace(Value) ? "empty" : "")">
-        @if (!string.IsNullOrWhiteSpace(Preview)) { <img src="@Preview" alt="Prévia da imagem" /> }
-        else { <span>Prévia da imagem</span> }
+        @if (!string.IsNullOrWhiteSpace(Preview)) { <img src="@Preview" alt="Prévia da imagem" data-portfolio-image="true" /> }
+        else { <span class="portfolio-image-placeholder" aria-hidden="true"></span> }
     </div>
     <div class="image-upload-controls">
         <label class="upload-picker">Selecionar imagem<input type="file" accept=".png,.jpg,.jpeg,.webp" @ref="fileInput" @onchange="FileSelected" /></label>
@@ -14,6 +14,8 @@
 @code {
     [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public int? AssetId { get; set; }
+    [Parameter] public EventCallback<int?> AssetIdChanged { get; set; }
     [Parameter, EditorRequired] public string Kind { get; set; } = "projects";
     private ElementReference fileInput;
     private IJSObjectReference? _module;
@@ -41,7 +43,9 @@
         try
         {
             var module = _module ?? throw new InvalidOperationException("O módulo de imagens ainda está carregando.");
-            var url = await module.InvokeAsync<string>("uploadInput", fileInput, Kind);
+            var result = await module.InvokeAsync<AssetUploadResult>("uploadAssetInput", fileInput, "Image");
+            var url = result.Url;
+            await AssetIdChanged.InvokeAsync(result.Id);
             Preview = url;
             _selected = false;
             _selectedName = null;
@@ -52,4 +56,5 @@
     }
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private ILogger<AdminImageUpload> Logger { get; set; } = default!;
+    private sealed class AssetUploadResult { public int Id { get; set; } public string Url { get; set; } = ""; }
 }

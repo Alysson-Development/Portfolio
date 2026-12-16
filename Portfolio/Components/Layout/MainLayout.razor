@@ -1,3 +1,48 @@
 ﻿@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Routing
+@inject NavigationManager Navigation
+@implements IDisposable
 
-@Body
+<div class="public-site-shell">
+    @if (!IsProjectDetailsRoute)
+    {
+        <ErrorBoundary>
+            <ChildContent>
+                <Navbar />
+            </ChildContent>
+            <ErrorContent>
+                <div class="persistence-content-error" role="status">
+                    A navegação não pôde ser carregada no momento.
+                </div>
+            </ErrorContent>
+        </ErrorBoundary>
+    }
+    <div class="public-route-content">
+        @Body
+    </div>
+    <PublicFooter />
+</div>
+
+@code {
+    private bool IsProjectDetailsRoute
+    {
+        get
+        {
+            var relativePath = Navigation.ToBaseRelativePath(Navigation.Uri);
+            var suffixIndex = relativePath.IndexOfAny(['?', '#']);
+            if (suffixIndex >= 0)
+                relativePath = relativePath[..suffixIndex];
+
+            return relativePath.StartsWith("projects/", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    protected override void OnInitialized()
+        => Navigation.LocationChanged += OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+        => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+        => Navigation.LocationChanged -= OnLocationChanged;
+}

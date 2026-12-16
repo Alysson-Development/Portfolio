@@ -1,19 +1,607 @@
 @namespace Portfolio.Components.Admin
 @page "/admin/about"
 @layout AdminLayout
-@using Portfolio.Components.Admin.FormModels
-@inject IPortfolioContentService Content
+@using Portfolio.Models
+@using Portfolio.Services
+@implements IAsyncDisposable
+@inject IAboutAdminService Admin
+@inject ISiteLanguageService SiteLanguages
+@inject AdminEditingLanguageState EditingLanguage
+@inject IAssetService AssetManager
 @inject ILogger<AdminAbout> Logger
-<AdminPageHeader Title="Sobre" Description="Edite o título, texto e imagem da seção Sobre do portfólio." />
-@if(!string.IsNullOrWhiteSpace(message)){<AdminAlert Message="@message" Kind="@messageKind" OnDismiss="DismissMessage"/>}
-<section class="admin-panel editor-panel"><div class="panel-heading"><div><h2>Conteúdo da seção</h2><p>O texto pode ser atualizado aqui sem alterar o restante do layout público.</p></div></div>
-@if(loading){<div class="loading-state">Carregando conteúdo…</div>}
-else{<EditForm Model="form" FormName="about-form" OnValidSubmit="Save"><DataAnnotationsValidator/><ValidationSummary class="validation-summary"/><div class="form-grid"><div class="field field-wide"><label>Título <span>*</span></label><InputText @bind-Value="form.Title"/><ValidationMessage For="@(()=>form.Title)"/></div><div class="field field-wide"><label>Descrição</label><InputTextArea @bind-Value="form.Description" rows="6" placeholder="Escreva um texto de apresentação"/></div><div class="field field-wide"><label>Imagem</label><AdminImageUpload Kind="profile" @bind-Value="form.Image"/></div></div><div class="form-actions"><button class="admin-primary-button" type="submit">Salvar seção</button></div></EditForm>}
-</section>
-@code{
-private AboutForm form=new();private Portfolio.Models.About? target;private bool loading=true;private string message="",messageKind="success";
-protected override async Task OnInitializedAsync(){try{await Reload();}catch(Exception ex){Logger.LogError(ex,"Failed to load Admin About content");SetMessage("Não foi possível carregar a seção Sobre. Tente novamente.","error");}finally{loading=false;}}
-private async Task Reload(){target=await Content.GetAboutAsync();if(target is not null)form=new(){Id=target.Id,Title=target.Title,Description=target.Description,Image=target.Image};}
-private async Task Save(){try{var value=new Portfolio.Models.About{Id=form.Id,Title=form.Title.Trim(),Description=form.Description.Trim(),Image=form.Image};await Content.SaveAboutAsync(value);await Reload();SetMessage("Seção Sobre salva com sucesso.");}catch(Exception ex){Logger.LogError(ex,"Failed to save Admin About content");SetMessage("Não foi possível salvar a seção Sobre. Tente novamente.","error");}}
-private void SetMessage(string text,string kind="success"){message=text;messageKind=kind;}private Task DismissMessage(){message="";return Task.CompletedTask;}
+
+<AdminPageHeader Title="Sobre" Description="Gerencie sua apresentação, habilidades e idiomas pessoais.">
+    <a class="secondary-button" href="/admin/settings">Configurações gerais</a>
+</AdminPageHeader>
+
+@if (!string.IsNullOrWhiteSpace(message))
+{
+    <AdminAlert Message="@message" Kind="@messageKind" OnDismiss="DismissMessage" />
+}
+
+@if (loading)
+{
+    <section class="admin-panel"><div class="loading-state">Carregando seção Sobre…</div></section>
+}
+else
+{
+    <section class="admin-panel editor-panel">
+        <div class="panel-heading">
+            <div><h2>Informações principais</h2><p>Nome e identificação profissional são gerenciados em Configurações gerais.</p></div>
+        </div>
+        <EditForm Model="aboutForm" FormName="admin-about-form">
+            <div class="form-grid">
+                <div class="field field-wide">
+                    <AdminTranslatedField Label="Título da descrição pessoal (opcional)" Languages="languages" @bind-Values="summaryTitleValues" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="300" />
+                </div>
+                <div class="field field-wide">
+                    <AdminTranslatedField Label="Descrição pessoal" Languages="languages" @bind-Values="summaryValues" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="5" MaxLength="100000" />
+                </div>
+                <div class="field field-wide">
+                    <label>Foto de perfil</label>
+                    <AdminImageUpload Kind="Image" Value="aboutForm.ProfileImageUrl" ValueChanged="SetProfileImageUrl" AssetId="aboutForm.ProfileAssetId" AssetIdChanged="SetProfileAssetId" />
+                    @if (!string.IsNullOrWhiteSpace(aboutForm.ProfileImageUrl))
+                    {
+                        <button class="text-action danger-action" type="button" @onclick="RemoveProfileImage">Remover foto</button>
+                    }
+                </div>
+                <div class="field field-wide">
+                    <label>Descrição completa</label>
+                    <AdminRichTextBlocks @bind-Blocks="contentBlockModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" />
+                </div>
+            </div>
+            <div class="form-actions">
+                <button class="admin-primary-button" type="button" disabled="@savingAbout" @onclick="SaveAbout">@(savingAbout ? "Salvando…" : "Salvar seção")</button>
+                <button class="secondary-button" type="button" disabled="@savingAbout" @onclick="DiscardAboutChanges">Descartar alterações</button>
+            </div>
+        </EditForm>
+    </section>
+
+    <section class="admin-panel list-panel">
+        <div class="panel-heading">
+            <div><h2>Soft skills</h2><p>Habilidades ativas são exibidas no portfólio, na ordem cadastrada.</p></div>
+            <button type="button" class="admin-primary-button" @onclick="NewSoftSkill">＋ Nova habilidade</button>
+        </div>
+        <AdminDataTable Items="softSkills" ColumnCount="5" EmptyMessage="Nenhuma habilidade cadastrada.">
+            <Header><tr><th>Habilidade</th><th>Descrição</th><th>Ordem</th><th>Status</th><th class="actions-column">Ações</th></tr></Header>
+            <Row Context="skill">
+                <tr>
+                    <td><strong>@NameFor(skill.Translations)</strong></td>
+                    <td>@DescriptionFor(skill.Translations)</td>
+                    <td>@skill.DisplayOrder</td>
+                    <td><span class="status-pill">@(skill.IsActive ? "Ativa" : "Inativa")</span></td>
+                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => EditSoftSkill(skill)">Editar</button><button type="button" class="text-action danger-action" @onclick="() => AskDeleteSoftSkill(skill)">Excluir</button></div></td>
+                </tr>
+            </Row>
+        </AdminDataTable>
+    </section>
+
+    <section class="admin-panel list-panel">
+        <div class="panel-heading">
+            <div><h2>Idiomas pessoais</h2><p>Estes idiomas são independentes dos idiomas de tradução do site.</p></div>
+            <button type="button" class="admin-primary-button" @onclick="NewPersonalLanguage">＋ Novo idioma</button>
+        </div>
+        <AdminDataTable Items="personalLanguages" ColumnCount="8" EmptyMessage="Nenhum idioma pessoal cadastrado.">
+            <Header><tr><th>Idioma</th><th>Nível geral</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Speaking</th><th>Certificado</th><th class="actions-column">Ações</th></tr></Header>
+            <Row Context="personalLanguage">
+                <tr>
+                    <td>@NameFor(personalLanguage.Translations)</td>
+                    <td>@personalLanguage.GeneralLevel</td>
+                    <td>@personalLanguage.Listening</td>
+                    <td>@personalLanguage.Reading</td>
+                    <td>@personalLanguage.Writing</td>
+                    <td>@personalLanguage.Speaking</td>
+                    <td>@(personalLanguage.CertificateAssetId is null ? "Autoavaliado" : "Certificado")</td>
+                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => EditPersonalLanguage(personalLanguage)">Editar</button><button type="button" class="text-action danger-action" @onclick="() => AskDeletePersonalLanguage(personalLanguage)">Excluir</button></div></td>
+                </tr>
+            </Row>
+        </AdminDataTable>
+    </section>
+}
+
+<AdminModal IsOpen="showSoftSkillForm" IsOpenChanged="SetSoftSkillFormOpen" Title="@(softSkillForm.Id == 0 ? "Nova soft skill" : "Editar soft skill")">
+    <ChildContent>
+        <div class="form-grid">
+            <div class="field field-wide"><AdminTranslatedField Label="Nome" Languages="languages" @bind-Values="softSkillNames" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="200" /></div>
+            <div class="field field-wide"><AdminTranslatedField Label="Descrição opcional" Languages="languages" @bind-Values="softSkillDescriptions" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="2000" /></div>
+            <div class="field"><label>Ordem</label><InputNumber class="form-control" @bind-Value="softSkillForm.DisplayOrder" min="0" /></div>
+            <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="softSkillForm.IsActive" /> Habilidade ativa</label></div>
+        </div>
+    </ChildContent>
+    <Footer>
+        <button type="button" class="secondary-button" @onclick="CancelSoftSkillForm">Cancelar</button>
+        <button type="button" class="admin-primary-button" disabled="@savingSoftSkill" @onclick="SaveSoftSkill">@(savingSoftSkill ? "Salvando…" : "Salvar habilidade")</button>
+    </Footer>
+</AdminModal>
+
+<AdminConfirmDialog IsOpen="confirmSoftSkillDelete" IsOpenChanged="SetConfirmSoftSkillDelete" Title="Excluir soft skill" Message="@softSkillDeleteMessage" ConfirmLabel="Excluir" OnConfirm="DeleteSoftSkill" />
+
+<AdminModal IsOpen="showPersonalLanguageForm" IsOpenChanged="SetPersonalLanguageFormOpen" Title="@(personalLanguageForm.Id == 0 ? "Novo idioma pessoal" : "Editar idioma pessoal")">
+    <ChildContent>
+        <div class="form-grid">
+            <div class="field field-wide"><AdminTranslatedField Label="Nome do idioma" Languages="languages" @bind-Values="personalLanguageNames" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="100" /></div>
+            <div class="field"><label>Nível geral</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.GeneralLevel">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
+            <div class="field"><label>Listening</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.Listening">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
+            <div class="field"><label>Reading</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.Reading">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
+            <div class="field"><label>Writing</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.Writing">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
+            <div class="field"><label>Speaking</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.Speaking">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
+            <div class="field"><label>Ordem de exibição</label><InputNumber class="form-control" @bind-Value="personalLanguageForm.DisplayOrder" min="0" /></div>
+            <div class="field field-wide">
+                <label>Certificado opcional</label>
+                <AdminFileUpload Kind="Document" Accept=".pdf" Label="Selecionar certificado PDF" Value="personalLanguageForm.CertificateUrl" ValueChanged="SetCertificateUrl" AssetId="personalLanguageForm.CertificateAssetId" AssetIdChanged="SetCertificateAssetId" />
+                @if (personalLanguageForm.CertificateAssetId is not null)
+                {
+                    <button class="text-action danger-action" type="button" @onclick="RemoveCertificate">Remover certificado</button>
+                }
+            </div>
+        </div>
+    </ChildContent>
+    <Footer>
+        <button type="button" class="secondary-button" @onclick="CancelPersonalLanguageForm">Cancelar</button>
+        <button type="button" class="admin-primary-button" disabled="@savingPersonalLanguage" @onclick="SavePersonalLanguage">@(savingPersonalLanguage ? "Salvando…" : "Salvar idioma")</button>
+    </Footer>
+</AdminModal>
+
+<AdminConfirmDialog IsOpen="confirmPersonalLanguageDelete" IsOpenChanged="SetConfirmPersonalLanguageDelete" Title="Excluir idioma pessoal" Message="@personalLanguageDeleteMessage" ConfirmLabel="Excluir" OnConfirm="DeletePersonalLanguage" />
+
+@code {
+    private static readonly string[] proficiencyLevels = ["Basic", "Intermediate", "Advanced"];
+    private IReadOnlyList<SiteLanguage> languages = [];
+    private List<SoftSkillEdit> softSkills = [];
+    private List<PersonalLanguageEdit> personalLanguages = [];
+    private AboutEdit aboutForm = new();
+    private SoftSkillEdit softSkillForm = new();
+    private PersonalLanguageEdit personalLanguageForm = new();
+    private List<AdminRichTextBlockModel> contentBlockModels = [];
+    private Dictionary<int, string?> summaryValues = [];
+    private Dictionary<int, string?> summaryTitleValues = [];
+    private Dictionary<int, string?> softSkillNames = [];
+    private Dictionary<int, string?> softSkillDescriptions = [];
+    private Dictionary<int, string?> personalLanguageNames = [];
+    private readonly HashSet<int> pendingProfileAssets = [];
+    private readonly HashSet<int> pendingCertificateAssets = [];
+    private SoftSkillEdit? softSkillDeleteTarget;
+    private PersonalLanguageEdit? personalLanguageDeleteTarget;
+    private int? globalLanguageId;
+    private int? siteDefaultLanguageId;
+    private bool loading = true;
+    private bool savingAbout;
+    private bool savingSoftSkill;
+    private bool savingPersonalLanguage;
+    private bool showSoftSkillForm;
+    private bool showPersonalLanguageForm;
+    private bool confirmSoftSkillDelete;
+    private bool confirmPersonalLanguageDelete;
+    private string message = "";
+    private string messageKind = "success";
+    private string softSkillDeleteMessage = "";
+    private string personalLanguageDeleteMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        EditingLanguage.Changed += OnEditingLanguageChanged;
+        try
+        {
+            languages = await SiteLanguages.GetAllAsync();
+            siteDefaultLanguageId = languages.SingleOrDefault(x => x.IsDefault)?.Id;
+            globalLanguageId = EditingLanguage.SiteLanguageId ?? siteDefaultLanguageId ?? languages.FirstOrDefault()?.Id;
+            if (EditingLanguage.SiteLanguageId != globalLanguageId) EditingLanguage.Set(globalLanguageId);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to initialize About administration.");
+            SetMessage("Não foi possível carregar a seção Sobre. Verifique a disponibilidade do banco e tente novamente.", "error");
+        }
+        finally { loading = false; }
+    }
+
+    private async Task LoadAsync()
+    {
+        aboutForm = await Admin.GetAboutAsync();
+        summaryValues = new Dictionary<int, string?>(aboutForm.SummaryTranslations);
+        summaryTitleValues = new Dictionary<int, string?>(aboutForm.SummaryTitleTranslations);
+        contentBlockModels = aboutForm.ContentBlocks.Select(block => new AdminRichTextBlockModel
+        {
+            Id = block.Id,
+            DisplayOrder = block.DisplayOrder,
+            Titles = languages.ToDictionary(
+                language => language.Id,
+                language => block.Translations.TryGetValue(language.Id, out var translation) ? translation.Title : null),
+            Contents = languages.ToDictionary(
+                language => language.Id,
+                language => block.Translations.TryGetValue(language.Id, out var translation) ? (string?)translation.Content : "")
+        }).ToList();
+        softSkills = (await Admin.GetSoftSkillsAsync()).ToList();
+        personalLanguages = (await Admin.GetPersonalLanguagesAsync()).ToList();
+    }
+
+    private async Task SaveAbout()
+    {
+        savingAbout = true;
+        try
+        {
+            aboutForm.SummaryTranslations = new Dictionary<int, string?>(summaryValues);
+            aboutForm.SummaryTitleTranslations = new Dictionary<int, string?>(summaryTitleValues);
+            aboutForm.ContentBlocks = contentBlockModels.Select(block => new AboutContentBlockEdit
+            {
+                Id = block.Id,
+                DisplayOrder = block.DisplayOrder,
+                Translations = languages.ToDictionary(
+                    language => language.Id,
+                    language => new AboutContentBlockTranslationEdit
+                    {
+                        Title = ValueFor(block.Titles, language.Id),
+                        Content = ValueFor(block.Contents, language.Id)
+                    })
+            }).ToList();
+            var warnings = await Admin.SaveAboutAsync(aboutForm);
+            foreach (var assetId in pendingProfileAssets.Where(id => id != aboutForm.ProfileAssetId).ToArray())
+                await DeleteTemporaryAssetAsync(assetId, pendingProfileAssets);
+            pendingProfileAssets.Clear();
+            try
+            {
+                await LoadAsync();
+                SetMessage(warnings.Count > 0 ? string.Join(" ", warnings) : "Seção Sobre salva com sucesso.", warnings.Count > 0 ? "warning" : "success");
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "About content was saved, but the page could not be refreshed.");
+                SetMessage("A seção Sobre foi salva, mas a página não pôde ser atualizada.", "warning");
+            }
+        }
+        catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save About content.");
+            SetMessage("Não foi possível salvar a seção Sobre. Os dados enviados foram mantidos para nova tentativa.", "error");
+        }
+        finally { savingAbout = false; }
+    }
+
+    private async Task DiscardAboutChanges()
+    {
+        foreach (var assetId in pendingProfileAssets.ToArray())
+            await DeleteTemporaryAssetAsync(assetId, pendingProfileAssets);
+        try
+        {
+            aboutForm = await Admin.GetAboutAsync();
+            summaryValues = new Dictionary<int, string?>(aboutForm.SummaryTranslations);
+            summaryTitleValues = new Dictionary<int, string?>(aboutForm.SummaryTitleTranslations);
+            contentBlockModels = aboutForm.ContentBlocks.Select(block => new AdminRichTextBlockModel
+            {
+                Id = block.Id,
+                DisplayOrder = block.DisplayOrder,
+                Titles = languages.ToDictionary(language => language.Id, language => block.Translations.TryGetValue(language.Id, out var translation) ? translation.Title : null),
+                Contents = languages.ToDictionary(language => language.Id, language => block.Translations.TryGetValue(language.Id, out var translation) ? (string?)translation.Content : "")
+            }).ToList();
+            ClearMessage();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to discard About edits.");
+            SetMessage("Não foi possível recarregar a seção Sobre.", "error");
+        }
+    }
+
+    private async Task SetProfileAssetId(int? assetId)
+    {
+        var previousId = aboutForm.ProfileAssetId;
+        aboutForm.ProfileAssetId = assetId;
+        if (assetId is int newId) pendingProfileAssets.Add(newId);
+        if (previousId is int oldId && oldId != assetId && pendingProfileAssets.Contains(oldId))
+            await DeleteTemporaryAssetAsync(oldId, pendingProfileAssets);
+    }
+
+    private Task SetProfileImageUrl(string? url)
+    {
+        aboutForm.ProfileImageUrl = url;
+        return Task.CompletedTask;
+    }
+
+    private async Task RemoveProfileImage()
+    {
+        var oldId = aboutForm.ProfileAssetId;
+        aboutForm.ProfileAssetId = null;
+        aboutForm.ProfileImageUrl = null;
+        if (oldId is int assetId && pendingProfileAssets.Contains(assetId))
+            await DeleteTemporaryAssetAsync(assetId, pendingProfileAssets);
+    }
+
+    private void NewSoftSkill()
+    {
+        softSkillForm = new SoftSkillEdit
+        {
+            DisplayOrder = softSkills.Count == 0 ? 0 : softSkills.Max(x => x.DisplayOrder) + 1,
+            IsActive = true
+        };
+        softSkillNames = languages.ToDictionary(x => x.Id, _ => (string?)null);
+        softSkillDescriptions = languages.ToDictionary(x => x.Id, _ => (string?)null);
+        showSoftSkillForm = true;
+        ClearMessage();
+    }
+
+    private void EditSoftSkill(SoftSkillEdit skill)
+    {
+        softSkillForm = new SoftSkillEdit { Id = skill.Id, DisplayOrder = skill.DisplayOrder, IsActive = skill.IsActive };
+        softSkillNames = languages.ToDictionary(
+            language => language.Id,
+            language => skill.Translations.TryGetValue(language.Id, out var value) ? value.Name : null);
+        softSkillDescriptions = languages.ToDictionary(
+            language => language.Id,
+            language => skill.Translations.TryGetValue(language.Id, out var value) ? value.Description : null);
+        showSoftSkillForm = true;
+        ClearMessage();
+    }
+
+    private async Task SaveSoftSkill()
+    {
+        savingSoftSkill = true;
+        try
+        {
+            softSkillForm.Translations = languages.ToDictionary(
+                language => language.Id,
+                language => new LocalizedTextEdit
+                {
+                    Name = ValueFor(softSkillNames, language.Id),
+                    Description = ValueFor(softSkillDescriptions, language.Id)
+                });
+            await Admin.SaveSoftSkillAsync(softSkillForm);
+            showSoftSkillForm = false;
+            await RefreshSoftSkills();
+            SetMessage("Soft skill salva com sucesso.");
+        }
+        catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save soft skill {SoftSkillId}.", softSkillForm.Id);
+            SetMessage("Não foi possível salvar a habilidade. Tente novamente.", "error");
+        }
+        finally { savingSoftSkill = false; }
+    }
+
+    private Task CancelSoftSkillForm()
+    {
+        showSoftSkillForm = false;
+        return Task.CompletedTask;
+    }
+
+    private Task SetSoftSkillFormOpen(bool value)
+    {
+        showSoftSkillForm = value;
+        return Task.CompletedTask;
+    }
+
+    private void AskDeleteSoftSkill(SoftSkillEdit skill)
+    {
+        softSkillDeleteTarget = skill;
+        softSkillDeleteMessage = $"Excluir “{NameFor(skill.Translations)}”?";
+        confirmSoftSkillDelete = true;
+    }
+
+    private async Task DeleteSoftSkill()
+    {
+        if (softSkillDeleteTarget is null) return;
+        try
+        {
+            await Admin.DeleteSoftSkillAsync(softSkillDeleteTarget.Id);
+            await RefreshSoftSkills();
+            SetMessage("Soft skill excluída com sucesso.");
+        }
+        catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to delete soft skill {SoftSkillId}.", softSkillDeleteTarget.Id);
+            SetMessage("Não foi possível excluir a habilidade. Tente novamente.", "error");
+        }
+        finally { softSkillDeleteTarget = null; }
+    }
+
+    private async Task RefreshSoftSkills()
+    {
+        softSkills = (await Admin.GetSoftSkillsAsync()).ToList();
+    }
+
+    private void NewPersonalLanguage()
+    {
+        personalLanguageForm = new PersonalLanguageEdit
+        {
+            DisplayOrder = personalLanguages.Count == 0 ? 0 : personalLanguages.Max(x => x.DisplayOrder) + 1,
+            Translations = languages.ToDictionary(x => x.Id, _ => new PersonalLanguageTranslationEdit())
+        };
+        personalLanguageNames = languages.ToDictionary(x => x.Id, _ => (string?)null);
+        showPersonalLanguageForm = true;
+        ClearMessage();
+    }
+
+    private void EditPersonalLanguage(PersonalLanguageEdit language)
+    {
+        personalLanguageForm = new PersonalLanguageEdit
+        {
+            Id = language.Id,
+            GeneralLevel = language.GeneralLevel,
+            Listening = language.Listening,
+            Reading = language.Reading,
+            Writing = language.Writing,
+            Speaking = language.Speaking,
+            CertificateAssetId = language.CertificateAssetId,
+            CertificateUrl = language.CertificateUrl,
+            DisplayOrder = language.DisplayOrder,
+            Translations = language.Translations.ToDictionary(
+                x => x.Key,
+                x => new PersonalLanguageTranslationEdit { Name = x.Value.Name, GeneralLevel = x.Value.GeneralLevel })
+        };
+        personalLanguageNames = languages.ToDictionary(
+            siteLanguage => siteLanguage.Id,
+            siteLanguage => language.Translations.TryGetValue(siteLanguage.Id, out var translation) ? translation.Name : null);
+        showPersonalLanguageForm = true;
+        ClearMessage();
+    }
+
+    private async Task SavePersonalLanguage()
+    {
+        savingPersonalLanguage = true;
+        try
+        {
+            personalLanguageForm.Translations = languages.ToDictionary(
+                language => language.Id,
+                language => new PersonalLanguageTranslationEdit { Name = ValueFor(personalLanguageNames, language.Id) });
+            var warnings = await Admin.SavePersonalLanguageAsync(personalLanguageForm);
+            foreach (var assetId in pendingCertificateAssets.Where(id => id != personalLanguageForm.CertificateAssetId).ToArray())
+                await DeleteTemporaryAssetAsync(assetId, pendingCertificateAssets);
+            pendingCertificateAssets.Clear();
+            showPersonalLanguageForm = false;
+            await RefreshPersonalLanguages();
+            SetMessage(warnings.Count > 0 ? string.Join(" ", warnings) : "Idioma pessoal salvo com sucesso.", warnings.Count > 0 ? "warning" : "success");
+        }
+        catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save personal language {LanguageId}.", personalLanguageForm.Id);
+            SetMessage("Não foi possível salvar o idioma pessoal. Tente novamente.", "error");
+        }
+        finally { savingPersonalLanguage = false; }
+    }
+
+    private async Task SetCertificateAssetId(int? assetId)
+    {
+        var previousId = personalLanguageForm.CertificateAssetId;
+        personalLanguageForm.CertificateAssetId = assetId;
+        if (assetId is int newId) pendingCertificateAssets.Add(newId);
+        if (previousId is int oldId && oldId != assetId && pendingCertificateAssets.Contains(oldId))
+            await DeleteTemporaryAssetAsync(oldId, pendingCertificateAssets);
+    }
+
+    private Task SetCertificateUrl(string? url)
+    {
+        personalLanguageForm.CertificateUrl = url;
+        return Task.CompletedTask;
+    }
+
+    private async Task RemoveCertificate()
+    {
+        var oldId = personalLanguageForm.CertificateAssetId;
+        personalLanguageForm.CertificateAssetId = null;
+        personalLanguageForm.CertificateUrl = null;
+        if (oldId is int assetId && pendingCertificateAssets.Contains(assetId))
+            await DeleteTemporaryAssetAsync(assetId, pendingCertificateAssets);
+    }
+
+    private async Task CancelPersonalLanguageForm()
+    {
+        showPersonalLanguageForm = false;
+        foreach (var assetId in pendingCertificateAssets.ToArray())
+            await DeleteTemporaryAssetAsync(assetId, pendingCertificateAssets);
+    }
+
+    private async Task SetPersonalLanguageFormOpen(bool value)
+    {
+        if (value) showPersonalLanguageForm = true;
+        else await CancelPersonalLanguageForm();
+    }
+
+    private void AskDeletePersonalLanguage(PersonalLanguageEdit language)
+    {
+        personalLanguageDeleteTarget = language;
+        personalLanguageDeleteMessage = $"Excluir “{NameFor(language.Translations)}” e o vínculo do certificado?";
+        confirmPersonalLanguageDelete = true;
+    }
+
+    private async Task DeletePersonalLanguage()
+    {
+        if (personalLanguageDeleteTarget is null) return;
+        var target = personalLanguageDeleteTarget;
+        try
+        {
+            var warnings = await Admin.DeletePersonalLanguageAsync(target.Id);
+            await RefreshPersonalLanguages();
+            SetMessage(warnings.Count > 0 ? string.Join(" ", warnings) : "Idioma pessoal excluído com sucesso.", warnings.Count > 0 ? "warning" : "success");
+        }
+        catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to delete personal language {LanguageId}.", target.Id);
+            SetMessage("Não foi possível excluir o idioma pessoal. Tente novamente.", "error");
+        }
+        finally { personalLanguageDeleteTarget = null; }
+    }
+
+    private async Task RefreshPersonalLanguages()
+    {
+        personalLanguages = (await Admin.GetPersonalLanguagesAsync()).ToList();
+    }
+
+    private async Task DeleteTemporaryAssetAsync(int assetId, HashSet<int> pending)
+    {
+        pending.Remove(assetId);
+        try
+        {
+            var result = await AssetManager.RequestDeletionAsync(assetId);
+            if (result.RetryScheduled)
+                Logger.LogWarning("Temporary About asset {AssetId} will be retried for deletion.", assetId);
+        }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to discard temporary About asset {AssetId}.", assetId); }
+    }
+
+    private void OnEditingLanguageChanged()
+    {
+        globalLanguageId = EditingLanguage.SiteLanguageId;
+        _ = InvokeAsync(async () =>
+        {
+            try { await RefreshSoftSkills(); await RefreshPersonalLanguages(); StateHasChanged(); }
+            catch (Exception ex) { Logger.LogError(ex, "Failed to refresh About translations for the selected language."); }
+        });
+    }
+
+    private string NameFor(Dictionary<int, LocalizedTextEdit> translations)
+    {
+        if (globalLanguageId is int selected && translations.TryGetValue(selected, out var current) && !string.IsNullOrWhiteSpace(current.Name))
+            return current.Name;
+        if (siteDefaultLanguageId is int fallback && translations.TryGetValue(fallback, out var defaultValue))
+            return defaultValue.Name;
+        return translations.Values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Name))?.Name ?? "(sem nome)";
+    }
+
+    private string NameFor(Dictionary<int, PersonalLanguageTranslationEdit> translations)
+    {
+        if (globalLanguageId is int selected && translations.TryGetValue(selected, out var current) && !string.IsNullOrWhiteSpace(current.Name))
+            return current.Name;
+        if (siteDefaultLanguageId is int fallback && translations.TryGetValue(fallback, out var defaultValue))
+            return defaultValue.Name ?? "(sem nome)";
+        return translations.Values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Name))?.Name ?? "(sem nome)";
+    }
+
+    private string DescriptionFor(Dictionary<int, LocalizedTextEdit> translations)
+    {
+        if (globalLanguageId is int selected && translations.TryGetValue(selected, out var current) && !string.IsNullOrWhiteSpace(current.Description))
+            return current.Description;
+        if (siteDefaultLanguageId is int fallback && translations.TryGetValue(fallback, out var defaultValue))
+            return defaultValue.Description ?? "";
+        return "";
+    }
+
+    private static string LevelLabel(string level) => level switch
+    {
+        "Basic" => "Basic",
+        "Intermediate" => "Intermediate",
+        "Advanced" => "Advanced",
+        _ => level
+    };
+
+    private static string ValueFor(IReadOnlyDictionary<int, string?> values, int id)
+        => values.TryGetValue(id, out var value) ? value?.Trim() ?? "" : "";
+    private void SetMessage(string text, string kind = "success") { message = text; messageKind = kind; }
+    private void ClearMessage() { message = ""; messageKind = "success"; }
+    private Task DismissMessage() { message = ""; return Task.CompletedTask; }
+    private Task SetConfirmSoftSkillDelete(bool value) { confirmSoftSkillDelete = value; return Task.CompletedTask; }
+    private Task SetConfirmPersonalLanguageDelete(bool value) { confirmPersonalLanguageDelete = value; return Task.CompletedTask; }
+
+    public async ValueTask DisposeAsync()
+    {
+        EditingLanguage.Changed -= OnEditingLanguageChanged;
+        foreach (var assetId in pendingProfileAssets.ToArray())
+            await DeleteTemporaryAssetAsync(assetId, pendingProfileAssets);
+        foreach (var assetId in pendingCertificateAssets.ToArray())
+            await DeleteTemporaryAssetAsync(assetId, pendingCertificateAssets);
+    }
 }

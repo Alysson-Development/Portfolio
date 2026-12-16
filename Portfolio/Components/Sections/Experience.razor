@@ -1,45 +1,131 @@
-@using Portfolio.Models
-@inject Portfolio.Services.IPortfolioContentService Content
+@using Portfolio.Services
+@inject IPublicPortfolioDataService Content
+@inject ILogger<Experience> Logger
 
 <section id="experiencia" class="experience-section portfolio-section">
-
     <div class="experience-container portfolio-container">
-
         <header class="experience-header">
-
-            <h2 class="experience-title">
-                Experiência Profissional
-            </h2>
-
-            <p class="experience-description">
-                Conheça minha trajetória profissional, da atuação mais recente
-                aos primeiros projetos.
-            </p>
-
+            <h2 class="experience-title public-heading">@(SectionTitle ?? "Experience")</h2>
+            <p class="experience-description">@labels.SectionDescription</p>
         </header>
 
-        <div class="experience-screen">
-
-            <div class="experience-timeline">
-
-                @for (var i = 0; i < ExperienceItems.Count; i++)
+        @if (isLoading)
+        {
+            <p class="experience-state" role="status">@labels.Loading</p>
+        }
+        else if (!string.IsNullOrWhiteSpace(loadError))
+        {
+            <p class="experience-state" role="alert">@loadError</p>
+        }
+        else if (ExperienceItems.Count == 0)
+        {
+            <p class="experience-state">@labels.EmptyState</p>
+        }
+        else
+        {
+            <div class="experience-filters public-filters" role="group" aria-label="@labels.CategoryFilters">
+                <button type="button"
+                        class="experience-filter public-filter"
+                        aria-pressed="@AriaPressed(_selectedCategoryId is null)"
+                        @onclick="() => SelectCategory(null)">
+                    @labels.AllCategories
+                </button>
+                @foreach (var category in ExperienceCategories)
                 {
-                    <ExperienceItem
-                        Experience="ExperienceItems[i]"
-                        IsRight="@(i % 2 == 0)" />
+                    <button @key="category.Id"
+                            type="button"
+                            class="experience-filter public-filter"
+                            aria-pressed="@AriaPressed(_selectedCategoryId == category.Id)"
+                            @onclick="() => SelectCategory(category.Id)">
+                        @category.Name
+                    </button>
                 }
-
             </div>
 
-        </div>
-
+            <div class="experience-grid">
+                @foreach (var experience in FilteredExperienceItems)
+                {
+                    <ExperienceItem @key="experience.Id"
+                                    Experience="experience"
+                                    Labels="labels"
+                                    OnDetails="OpenDetailsAsync" />
+                }
+            </div>
+        }
     </div>
 
+    <ExperienceDetailsDialog Experience="selectedExperience"
+                             LanguageCode="@LanguageCode"
+                             Labels="labels"
+                             OnClose="CloseDetails" />
 </section>
 
 @code {
+    [Parameter] public string? SectionTitle { get; set; }
+    [Parameter] public int? SiteLanguageId { get; set; }
+    [Parameter] public string? LanguageCode { get; set; }
 
-    private List<WorkExperience> ExperienceItems = [];
-    protected override async Task OnInitializedAsync() => ExperienceItems = await Content.GetExperiencesAsync();
+    private List<PublicExperienceView> ExperienceItems = [];
+    private IReadOnlyList<(int Id, string Name)> ExperienceCategories = [];
+    private PublicExperienceView? selectedExperience;
+    private int? _selectedCategoryId;
+    private bool isLoading = true;
+    private string? loadError;
+    private ExperienceSectionLabels labels = ExperienceSectionLabels.ForLanguage(null);
 
+    private IEnumerable<PublicExperienceView> FilteredExperienceItems
+        => _selectedCategoryId is int categoryId
+            ? ExperienceItems.Where(experience => experience.CategoryId == categoryId)
+            : ExperienceItems;
+
+    private static string AriaPressed(bool pressed) => pressed ? "true" : "false";
+
+    protected override async Task OnInitializedAsync()
+    {
+        labels = ExperienceSectionLabels.ForLanguage(LanguageCode);
+
+        try
+        {
+            ExperienceItems = (await Content.GetExperiencesAsync(SiteLanguageId))
+                .Where(experience => !string.IsNullOrWhiteSpace(experience.Position))
+                .OrderBy(experience => experience.DisplayOrder)
+                .ThenBy(experience => experience.Id)
+                .ToList();
+            ExperienceCategories = ExperienceItems
+                .Where(experience => experience.CategoryId is not null
+                    && !string.IsNullOrWhiteSpace(experience.CategoryName))
+                .GroupBy(experience => experience.CategoryId!.Value)
+                .Select(group => (
+                    Id: group.Key,
+                    Name: group.OrderBy(experience => experience.DisplayOrder)
+                        .Select(experience => experience.CategoryName!)
+                        .First()))
+                .OrderBy(category => category.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Failed to load public experiences.");
+            loadError = labels.LoadError;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void SelectCategory(int? categoryId)
+        => _selectedCategoryId = categoryId;
+
+    private Task OpenDetailsAsync(PublicExperienceView experience)
+    {
+        selectedExperience = experience;
+        return Task.CompletedTask;
+    }
+
+    private Task CloseDetails()
+    {
+        selectedExperience = null;
+        return Task.CompletedTask;
+    }
 }

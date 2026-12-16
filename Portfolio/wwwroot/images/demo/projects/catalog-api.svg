@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440">
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#334155"/><stop offset="1" stop-color="#0f172a"/></linearGradient></defs>
+  <rect width="640" height="440" fill="url(#bg)"/><rect x="66" y="58" width="508" height="320" rx="24" fill="#f8fafc"/>
+  <rect x="102" y="94" width="436" height="48" rx="12" fill="#e2e8f0"/><text x="126" y="125" fill="#334155" font-family="monospace" font-size="20">GET /sample/items</text>
+  <rect x="102" y="164" width="436" height="48" rx="12" fill="#dbeafe"/><text x="126" y="195" fill="#1e40af" font-family="monospace" font-size="20">200 · DEMO RESPONSE</text>
+  <rect x="102" y="234" width="436" height="104" rx="12" fill="#f1f5f9"/><path d="M128 264h210m-210 28h286m-286 28h166" stroke="#94a3b8" stroke-width="10" stroke-linecap="round"/>
+  <text x="92" y="412" fill="#fff" font-family="system-ui,sans-serif" font-size="24" font-weight="700">DEMO · API</text>
+</svg>

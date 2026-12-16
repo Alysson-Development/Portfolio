@@ -1,0 +1,301 @@
+.experience-dialog {
+    width: min(52rem, calc(100vw - 2rem));
+    max-width: none;
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: 0 2rem 6rem rgba(0, 0, 0, 0.35);
+    font-family: var(--font-family-base);
+}
+
+.experience-dialog::backdrop {
+    background: var(--color-backdrop);
+    backdrop-filter: blur(0.2rem);
+}
+
+.experience-dialog-content {
+    padding: clamp(1.1rem, 4vw, 2rem);
+}
+
+.experience-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.experience-dialog-heading {
+    min-width: 0;
+}
+
+.experience-dialog-category {
+    display: inline-flex;
+    margin: 0 0 0.5rem;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--border-default);
+    border-radius: 999px;
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.experience-dialog h2 {
+    margin: 0;
+    font-size: clamp(1.5rem, 4vw, 2.25rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.experience-dialog-company {
+    margin: 0.5rem 0 0;
+    color: var(--color-text-secondary);
+    font-size: 1.05rem;
+}
+
+.experience-dialog-period {
+    margin: 0.55rem 0 0;
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+}
+
+.experience-dialog-close {
+    flex: 0 0 auto;
+    width: 2.75rem;
+    height: 2.75rem;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border-default);
+    border-radius: 50%;
+    background: var(--color-surface-hover);
+    color: inherit;
+    font: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.experience-dialog-close:focus-visible,
+.experience-dialog a:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+}
+
+.experience-dialog-gallery {
+    margin-top: 1.5rem;
+}
+
+.experience-dialog-gallery-stage {
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-hover);
+}
+
+.experience-dialog-image {
+    display: block;
+    width: 100%;
+    max-height: min(60dvh, 38rem);
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+}
+
+.experience-dialog-gallery-button {
+    position: absolute;
+    top: 50%;
+    width: 2.75rem;
+    height: 2.75rem;
+    display: grid;
+    place-items: center;
+    transform: translateY(-50%);
+    border: 1px solid var(--border-default);
+    border-radius: 50%;
+    background: var(--surface-overlay);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+}
+
+.experience-dialog-gallery-button:hover {
+    background: var(--color-surface);
+}
+
+.experience-dialog-gallery-button.is-previous {
+    left: 0.75rem;
+}
+
+.experience-dialog-gallery-button.is-next {
+    right: 0.75rem;
+}
+
+.experience-dialog-gallery-caption,
+.experience-dialog-gallery-count {
+    margin: 0.5rem 0 0;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    line-height: 1.4;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.experience-dialog-post {
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1.25rem;
+    padding: 0.65rem 1rem;
+    border: 2px solid var(--color-accent);
+    border-radius: 0.12rem;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    text-decoration: none;
+    transition:
+        color var(--transition-fast),
+        background-color var(--transition-fast);
+}
+
+.experience-dialog-post:hover {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.experience-dialog-details,
+.experience-dialog-projects {
+    margin-top: 1.75rem;
+}
+
+.experience-dialog h3 {
+    margin: 0 0 0.8rem;
+    font-size: 1.15rem;
+}
+
+.experience-dialog-summary,
+.experience-dialog-blocks p {
+    margin: 0;
+    color: var(--color-text-secondary);
+    line-height: 1.7;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.experience-dialog-blocks {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.experience-dialog-blocks article {
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.experience-dialog-blocks h4 {
+    margin: 0 0 0.45rem;
+    font-size: 1rem;
+}
+
+.experience-dialog-projects ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.experience-dialog-projects a {
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-hover);
+    color: inherit;
+    text-decoration: none;
+}
+
+.experience-dialog-projects a:hover {
+    border-color: var(--color-primary);
+}
+
+.experience-dialog-projects img {
+    width: 3.5rem;
+    height: 3.5rem;
+    flex: 0 0 auto;
+    border-radius: var(--radius-sm);
+    object-fit: cover;
+}
+
+.experience-dialog-project-thumbnail {
+    width: 3.5rem;
+    height: 3.5rem;
+    flex: 0 0 auto;
+    border-radius: var(--radius-sm);
+}
+
+.experience-dialog-project-content {
+    min-width: 0;
+    display: grid;
+    gap: 0.25rem;
+}
+
+.experience-dialog-projects small {
+    color: var(--color-text-muted);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.experience-dialog-project-link {
+    margin-left: auto;
+    color: var(--color-accent-text);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-align: right;
+}
+
+@media (max-width: 480px) {
+    .experience-dialog {
+        width: calc(100vw - 1rem);
+        max-height: calc(100dvh - 1rem);
+    }
+
+    .experience-dialog-content {
+        padding: 1rem;
+    }
+
+    .experience-dialog-gallery-button {
+        width: 2.35rem;
+        height: 2.35rem;
+    }
+
+    .experience-dialog-gallery-button.is-previous {
+        left: 0.4rem;
+    }
+
+    .experience-dialog-gallery-button.is-next {
+        right: 0.4rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .experience-dialog,
+    .experience-dialog * {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

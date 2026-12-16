@@ -1,0 +1,306 @@
+@page "/projects/{Slug}"
+@using Microsoft.AspNetCore.WebUtilities
+@using Portfolio.Models
+@using Portfolio.Services
+@inject IPublicPortfolioDataService Content
+@inject IPersistenceAvailability Persistence
+@inject NavigationManager Navigation
+@inject IHttpContextAccessor HttpContextAccessor
+@inject ILogger<ProjectDetails> Logger
+
+<PageTitle>@(projectDetail?.Name ?? labels.NotFoundTitle)</PageTitle>
+
+<header class="project-detail-topbar">
+    <a class="project-detail-brand"
+       href="@HomeHref"
+       aria-label="@labels.Home">
+        @if (logoUrl is not null)
+        {
+            <img src="@logoUrl" alt="" data-portfolio-image="true" />
+        }
+        else
+        {
+            <span class="project-detail-brand-placeholder portfolio-image-placeholder" aria-hidden="true"></span>
+        }
+    </a>
+
+    @if (!string.IsNullOrWhiteSpace(projectDetail?.CategoryName))
+    {
+        <p class="project-detail-category">@projectDetail.CategoryName</p>
+    }
+
+    @if (projectDetail is not null)
+    {
+        <div class="project-detail-title">
+            <h1>@projectDetail.Name</h1>
+            @if (!string.IsNullOrWhiteSpace(projectDetail.Organization))
+            {
+                <p>@projectDetail.Organization</p>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="project-detail-title" aria-hidden="true"></div>
+    }
+
+    @if (projectDetail is { } currentProject
+        && (currentProject.StartDate.HasValue || currentProject.EndDate.HasValue))
+    {
+        <dl class="project-detail-period" aria-label="@labels.ProjectInformation">
+            <dt>@labels.Period</dt>
+            <dd>@FormatPeriod()</dd>
+        </dl>
+    }
+
+    @if (_languages.Count > 0 && _selectedLanguage is not null)
+    {
+        <select class="project-detail-language"
+                aria-label="@labels.LanguageSelector"
+                title="@_selectedLanguage.NativeName"
+                value="@_selectedLanguage.Code"
+                @onchange="ChangeLanguage">
+            @foreach (var language in _languages)
+            {
+                <option value="@language.Code">@language.Code.ToUpperInvariant()</option>
+            }
+        </select>
+    }
+</header>
+
+@if (projectDetail is not null && !string.IsNullOrWhiteSpace(projectDetail.Summary))
+{
+    <HeadContent>
+        <meta name="description" content="@projectDetail.Summary" />
+    </HeadContent>
+}
+
+@if (isLoading)
+{
+    <main class="project-details-state">
+        <p role="status">@labels.Loading</p>
+    </main>
+}
+else if (!string.IsNullOrWhiteSpace(loadError))
+{
+    <main class="project-details-state">
+        <p role="alert">@loadError</p>
+        <a class="project-detail-back" href="@PublicProjectRoutes.HomeProjectsUrl(_languageCode)">@labels.BackToProjects</a>
+    </main>
+}
+else if (projectDetail is null)
+{
+    <main class="project-details-state project-details-not-found">
+        <h1>@labels.NotFoundTitle</h1>
+        <p>@labels.NotFoundMessage</p>
+        <a class="project-detail-back" href="@PublicProjectRoutes.HomeProjectsUrl(_languageCode)">@labels.BackToProjects</a>
+    </main>
+}
+else
+{
+    <main class="project-details-page">
+        <div class="project-details-container">
+            <ProjectMediaGallery @key="projectDetail.Slug"
+                                 Media="projectDetail.Media"
+                                 ProjectName="projectDetail.Name"
+                                 Labels="labels" />
+
+            <section class="project-detail-content" aria-labelledby="project-description-heading">
+                <h2 id="project-description-heading">@labels.Description</h2>
+                @if (!string.IsNullOrWhiteSpace(projectDetail.Summary))
+                {
+                    <p class="project-detail-summary">@projectDetail.Summary</p>
+                }
+
+                @foreach (var block in projectDetail.ContentBlocks)
+                {
+                    <article @key="block.DisplayOrder" class="project-detail-block">
+                        @if (!string.IsNullOrWhiteSpace(block.Title))
+                        {
+                            <h3>@block.Title</h3>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(block.Content))
+                        {
+                            <p>@block.Content</p>
+                        }
+                    </article>
+                }
+            </section>
+
+            <section class="project-detail-technologies-section" aria-labelledby="project-technologies-heading">
+                <h2 id="project-technologies-heading">@labels.Technologies</h2>
+                @if (projectDetail.Technologies.Count == 0)
+                {
+                    <p class="project-detail-muted">@labels.NoTechnologies</p>
+                }
+                else
+                {
+                    <ul class="project-detail-technologies">
+                        @foreach (var technology in projectDetail.Technologies)
+                        {
+                            <li @key="technology.Id">
+                                @if (!string.IsNullOrWhiteSpace(technology.IconUrl))
+                                {
+                                    <img class="project-detail-technology-icon" src="@technology.IconUrl" alt="" loading="lazy" data-portfolio-image="true" />
+                                }
+                                else
+                                {
+                                    <span class="project-detail-technology-icon portfolio-image-placeholder" aria-hidden="true"></span>
+                                }
+                                <div>
+                                    <h3>@technology.Name</h3>
+                                    @if (!string.IsNullOrWhiteSpace(technology.CategoryName))
+                                    {
+                                        <span class="project-detail-tech-category">@technology.CategoryName</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(technology.Description))
+                                    {
+                                        <p>@technology.Description</p>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+
+            <nav class="project-detail-actions" aria-label="@labels.ProjectInformation">
+                @if (!string.IsNullOrWhiteSpace(projectDetail.PlayUrl))
+                {
+                    <a class="project-detail-action project-detail-action-primary"
+                       href="@projectDetail.PlayUrl"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        @(projectDetail.Type == ProjectType.Game ? labels.PlayProject : labels.AccessProject)
+                    </a>
+                }
+                @if (!string.IsNullOrWhiteSpace(projectDetail.RepositoryUrl))
+                {
+                    <a class="project-detail-action"
+                       href="@projectDetail.RepositoryUrl"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        @labels.Repository
+                    </a>
+                }
+                <a class="project-detail-back" href="@PublicProjectRoutes.HomeProjectsUrl(_languageCode)">
+                    @labels.BackToProjects
+                </a>
+            </nav>
+        </div>
+    </main>
+}
+
+@code {
+    [Parameter] public string? Slug { get; set; }
+
+    private PublicProjectDetail? projectDetail;
+    private ProjectDetailLabels labels = ProjectDetailLabels.ForLanguage(null);
+    private IReadOnlyList<SiteLanguage> _languages = [];
+    private SiteLanguage? _selectedLanguage;
+    private string? _languageCode;
+    private string? logoUrl;
+    private bool isLoading = true;
+    private string? loadError;
+    private string HomeHref
+        => string.IsNullOrWhiteSpace(_languageCode)
+            ? "/"
+            : QueryHelpers.AddQueryString("/", "lang", _languageCode);
+
+    protected override Task OnParametersSetAsync() => LoadProjectAsync();
+
+    private async Task LoadProjectAsync()
+    {
+        isLoading = true;
+        projectDetail = null;
+        loadError = null;
+
+        if (!Persistence.IsAvailable && !Persistence.IsDemoMode)
+        {
+            if (!PublicProjectRoutes.IsValidSlug(Slug))
+                MarkNotFound();
+            loadError = labels.LoadError;
+            isLoading = false;
+            return;
+        }
+
+        try
+        {
+            _languages = (await Content.GetSiteLanguagesAsync())
+                .Where(language => language.IsEnabled)
+                .OrderBy(language => language.DisplayOrder)
+                .ThenBy(language => language.Name)
+                .ToList();
+            var defaultLanguage = _languages.FirstOrDefault(language => language.IsDefault)
+                ?? _languages.FirstOrDefault();
+            var requestedCode = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query)
+                .TryGetValue("lang", out var value)
+                    ? value.ToString()
+                    : null;
+            _selectedLanguage = _languages.FirstOrDefault(language =>
+                string.Equals(language.Code, requestedCode, StringComparison.OrdinalIgnoreCase))
+                ?? defaultLanguage;
+
+            _languageCode = _selectedLanguage?.Code ?? defaultLanguage?.Code;
+            labels = ProjectDetailLabels.ForLanguage(_languageCode);
+            var hero = await Content.GetPublicHeroContentAsync(_selectedLanguage?.Id, defaultLanguage?.Id);
+            logoUrl = PublicProjectUrls.NormalizeResourceUrl(hero?.LogoUrl);
+            if (!PublicProjectRoutes.IsValidSlug(Slug))
+            {
+                MarkNotFound();
+                return;
+            }
+
+            projectDetail = await Content.GetProjectDetailsAsync(
+                Slug,
+                _selectedLanguage?.Id,
+                defaultLanguage?.Id);
+
+            if (projectDetail is null)
+                MarkNotFound();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Failed to load public project {ProjectSlug}.", Slug);
+            loadError = labels.LoadError;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private string FormatPeriod()
+    {
+        var start = projectDetail?.StartDate?.ToString("MM/yy", System.Globalization.CultureInfo.InvariantCulture);
+        var end = projectDetail?.EndDate?.ToString("MM/yy", System.Globalization.CultureInfo.InvariantCulture);
+        if (!string.IsNullOrWhiteSpace(start) && !string.IsNullOrWhiteSpace(end))
+            return $"{start} - {end}";
+        if (!string.IsNullOrWhiteSpace(start))
+            return $"{start} - {labels.Current}";
+        return end ?? "";
+    }
+
+    private void ChangeLanguage(ChangeEventArgs args)
+    {
+        var code = args.Value?.ToString();
+        if (string.IsNullOrWhiteSpace(code)
+            || !_languages.Any(language => string.Equals(language.Code, code, StringComparison.Ordinal)))
+            return;
+
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("lang", code), forceLoad: true);
+    }
+
+    private void MarkNotFound()
+    {
+        var response = HttpContextAccessor.HttpContext?.Response;
+        if (response is not null && !response.HasStarted)
+        {
+            response.OnStarting(static state =>
+            {
+                ((HttpResponse)state).StatusCode = StatusCodes.Status404NotFound;
+                return Task.CompletedTask;
+            }, response);
+        }
+    }
+}

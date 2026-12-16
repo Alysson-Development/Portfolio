@@ -1,0 +1,261 @@
+@namespace Portfolio.Components.Admin
+@page "/admin/site-languages"
+@layout AdminLayout
+@using System.ComponentModel.DataAnnotations
+
+@inject ISiteLanguageService LanguagesService
+@inject IGeneralAdminService GeneralAdmin
+@inject AdminEditingLanguageState EditingLanguage
+@inject ILogger<AdminSiteLanguages> Logger
+
+<AdminPageHeader Title="Idiomas do site" Description="O inglês é o idioma padrão permanente. Adicione e gerencie os demais idiomas de edição.">
+    <button class="admin-primary-button" type="button" @onclick="NewLanguage">＋ Adicionar idioma</button>
+</AdminPageHeader>
+
+@if (!string.IsNullOrWhiteSpace(message))
+{
+    <AdminAlert Message="@message" Kind="@messageKind" OnDismiss="DismissMessage" />
+}
+
+<section class="admin-panel">
+    <div class="panel-heading"><div><h2>Idiomas cadastrados</h2><p>@items.Count idioma(s) · @pendingSettingsTranslations tradução(ões) de configurações pendente(s)</p></div></div>
+    <AdminDataTable TItem="SiteLanguage" Items="items" ColumnCount="5" EmptyMessage="Nenhum idioma do site cadastrado.">
+        <Header>
+            <tr><th>Idioma</th><th>Código</th><th>Configurações</th><th>Estado</th><th class="actions-column">Ações</th></tr>
+        </Header>
+        <Row Context="language">
+            <tr>
+                <td><strong>@language.NativeName</strong><small class="table-secondary">@language.Name</small></td>
+                <td><code>@language.Code</code></td>
+                <td><span class="translation-badge @TranslationClass(language.Id)">@TranslationLabel(language.Id)</span></td>
+                <td>
+                    @if (language.IsDefault) { <span class="language-badge is-default">Padrão</span> }
+                    else if (language.IsEnabled) { <span class="language-badge is-enabled">Ativo</span> }
+                    else { <span class="language-badge is-disabled">Desativado</span> }
+                    <span class="table-secondary">Ordem @language.DisplayOrder</span>
+                </td>
+                <td><div class="row-actions"><button class="text-action" type="button" @onclick="() => EditLanguage(language)">Editar</button><button class="text-action danger-action" type="button" disabled="@IsEnglish(language)" @onclick="() => AskDelete(language)">Excluir</button></div></td>
+            </tr>
+        </Row>
+    </AdminDataTable>
+</section>
+
+<AdminModal @bind-IsOpen="formOpen" Title="@(form.Id == 0 ? "Adicionar idioma" : "Editar idioma")">
+    <ChildContent>
+        <EditForm Model="form" FormName="site-language-form" OnValidSubmit="SaveLanguage">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="validation-summary" />
+            <div class="form-grid">
+                <div class="field"><label for="language-code">Código BCP 47 <span>*</span></label><InputText id="language-code" @bind-Value="form.Code" placeholder="pt-BR" maxlength="8" readonly="@IsEnglish(form)" /><ValidationMessage For="@(() => form.Code)" /></div>
+                <div class="field"><label for="language-name">Nome <span>*</span></label><InputText id="language-name" @bind-Value="form.Name" maxlength="100" /><ValidationMessage For="@(() => form.Name)" /></div>
+                <div class="field"><label for="language-native-name">Nome nativo <span>*</span></label><InputText id="language-native-name" @bind-Value="form.NativeName" maxlength="100" /><ValidationMessage For="@(() => form.NativeName)" /></div>
+                <div class="field"><label for="language-order">Ordem</label><InputNumber id="language-order" @bind-Value="form.DisplayOrder" min="0" /></div>
+            </div>
+            <div class="language-form-options">
+                <label class="admin-checkbox"><InputCheckbox @bind-Value="form.IsDefault" disabled="@(!IsEnglish(form))" />Idioma padrão (inglês)</label>
+                <label class="admin-checkbox"><InputCheckbox @bind-Value="form.IsEnabled" disabled="@IsEnglish(form)" />Idioma ativo</label>
+            </div>
+            <div class="form-actions"><button class="admin-primary-button" type="submit" disabled="@saving">@(saving ? "Salvando…" : "Salvar idioma")</button><button class="secondary-button" type="button" @onclick="CloseForm">Cancelar</button></div>
+        </EditForm>
+    </ChildContent>
+</AdminModal>
+
+<AdminConfirmDialog @bind-IsOpen="deleteDialogOpen" Title="Excluir idioma" Message="@deleteMessage" ConfirmLabel="Excluir" OnConfirm="DeleteLanguage" />
+
+@code {
+    private List<SiteLanguage> items = [];
+    private List<GeneralSettingsEdit> settingsTranslations = [];
+    private SiteLanguageForm form = new();
+    private int? deleteId;
+    private string deleteMessage = "";
+    private string message = "";
+    private string messageKind = "success";
+    private int pendingSettingsTranslations;
+    private bool hasSettingsRecord;
+    private bool formOpen;
+    private bool deleteDialogOpen;
+    private bool saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load site languages.");
+            SetMessage("Não foi possível carregar os idiomas do site. Verifique a conexão com o banco e tente novamente.", "error");
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        items = (await LanguagesService.GetAllAsync()).ToList();
+        settingsTranslations = (await GeneralAdmin.GetSettingsTranslationsAsync()).ToList();
+        pendingSettingsTranslations = await GeneralAdmin.CountMissingSettingsTranslationsAsync();
+        var defaultLanguageId = items.SingleOrDefault(x => x.IsDefault)?.Id ?? 0;
+        hasSettingsRecord = (await GeneralAdmin.GetSettingsAsync(defaultLanguageId)).Id != 0;
+    }
+
+    private void NewLanguage()
+    {
+        form = new SiteLanguageForm
+        {
+            IsDefault = items.Count == 0,
+            IsEnabled = true,
+            DisplayOrder = items.Count == 0 ? 0 : items.Max(x => x.DisplayOrder) + 1
+        };
+        formOpen = true;
+        ClearMessage();
+    }
+
+    private void EditLanguage(SiteLanguage language)
+    {
+        form = new SiteLanguageForm
+        {
+            Id = language.Id,
+            Code = language.Code,
+            Name = language.Name,
+            NativeName = language.NativeName,
+            IsDefault = language.IsDefault,
+            IsEnabled = language.IsEnabled,
+            DisplayOrder = language.DisplayOrder
+        };
+        formOpen = true;
+        ClearMessage();
+    }
+
+    private async Task SaveLanguage()
+    {
+        saving = true;
+        try
+        {
+            var language = new SiteLanguage
+            {
+                Id = form.Id,
+                Code = form.Code,
+                Name = form.Name,
+                NativeName = form.NativeName,
+                IsDefault = form.IsDefault,
+                IsEnabled = form.IsEnabled,
+                DisplayOrder = form.DisplayOrder
+            };
+            await LanguagesService.SaveAsync(language);
+            await LoadAsync();
+            EditingLanguage.NotifyLanguagesChanged();
+            if (language.IsDefault)
+                EditingLanguage.Set(language.Id);
+            formOpen = false;
+            SetMessage("Idioma salvo com sucesso.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            SetMessage(ex.Message, "error");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save site language.");
+            SetMessage("Não foi possível salvar o idioma. Verifique os dados e tente novamente.", "error");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void AskDelete(SiteLanguage language)
+    {
+        deleteId = language.Id;
+        deleteMessage = IsEnglish(language)
+            ? "O inglês é o idioma padrão permanente e não pode ser removido."
+            : $"Excluir {language.NativeName}? Idiomas com traduções vinculadas não podem ser excluídos; desative-os para preservar o conteúdo.";
+        deleteDialogOpen = !IsEnglish(language);
+    }
+
+    private static bool IsEnglish(SiteLanguage language) => IsEnglish(language.Code);
+    private static bool IsEnglish(SiteLanguageForm language) => IsEnglish(language.Code);
+    private static bool IsEnglish(string? code)
+        => string.Equals(code, "en", StringComparison.OrdinalIgnoreCase);
+
+    private async Task DeleteLanguage()
+    {
+        if (deleteId is not int id)
+            return;
+        try
+        {
+            await LanguagesService.DeleteAsync(id);
+            if (EditingLanguage.SiteLanguageId == id)
+                EditingLanguage.Set(items.FirstOrDefault(x => x.IsDefault)?.Id);
+            await LoadAsync();
+            EditingLanguage.NotifyLanguagesChanged();
+            SetMessage("Idioma excluído com sucesso.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            SetMessage(ex.Message, "error");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to delete site language {SiteLanguageId}.", id);
+            SetMessage("Não foi possível excluir o idioma. Se houver conteúdo associado, desative-o para preservá-lo.", "error");
+        }
+        finally
+        {
+            deleteId = null;
+        }
+    }
+
+    private AdminTranslationTabs.TranslationState GetSettingsState(int languageId)
+    {
+        var translation = settingsTranslations.SingleOrDefault(x => x.SiteLanguageId == languageId);
+        if (translation is null)
+            return hasSettingsRecord
+                ? AdminTranslationTabs.TranslationState.Pending
+                : AdminTranslationTabs.TranslationState.Empty;
+        var fields = new[]
+        {
+            translation.SiteName,
+            translation.DisplayName,
+            translation.ProfessionalTitle,
+            translation.HeroTitle,
+            translation.HeroDescription,
+            translation.SeoTitle,
+            translation.SeoDescription
+        };
+        var filled = fields.Count(x => !string.IsNullOrWhiteSpace(x));
+        return filled == 0
+            ? AdminTranslationTabs.TranslationState.Empty
+            : filled == fields.Length
+                ? AdminTranslationTabs.TranslationState.Complete
+                : AdminTranslationTabs.TranslationState.Pending;
+    }
+
+    private string TranslationClass(int languageId) => GetSettingsState(languageId).ToString().ToLowerInvariant();
+    private string TranslationLabel(int languageId) => GetSettingsState(languageId) switch
+    {
+        AdminTranslationTabs.TranslationState.Complete => "Completa",
+        AdminTranslationTabs.TranslationState.Pending => "Pendente",
+        _ => "Sem conteúdo"
+    };
+
+    private void CloseForm() => formOpen = false;
+    private void SetMessage(string text, string kind = "success") { message = text; messageKind = kind; }
+    private void ClearMessage() { message = ""; messageKind = "success"; }
+    private Task DismissMessage() { message = ""; return Task.CompletedTask; }
+
+    private sealed class SiteLanguageForm
+    {
+        public int Id { get; set; }
+        [Required(ErrorMessage = "Informe o código do idioma.")]
+        public string Code { get; set; } = "";
+        [Required(ErrorMessage = "Informe o nome do idioma.")]
+        public string Name { get; set; } = "";
+        [Required(ErrorMessage = "Informe o nome nativo do idioma.")]
+        public string NativeName { get; set; } = "";
+        [Range(0, int.MaxValue, ErrorMessage = "A ordem não pode ser negativa.")]
+        public int DisplayOrder { get; set; }
+        public bool IsDefault { get; set; }
+        public bool IsEnabled { get; set; } = true;
+    }
+}

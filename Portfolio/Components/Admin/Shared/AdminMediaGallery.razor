@@ -1,0 +1,122 @@
+@namespace Portfolio.Components.Admin
+@using Portfolio.Models
+@typeparam TMedia where TMedia : class, IOrderedMedia, new()
+
+<div class="admin-media-gallery">
+    <div class="admin-media-add">
+        <div class="field field-wide">
+            <label>Adicionar imagem</label>
+            <AdminImageUpload Kind="project-gallery" Value="candidateUrl" ValueChanged="SetCandidateUrl" AssetId="candidateAssetId" AssetIdChanged="SetCandidateAsset" />
+            <button type="button" class="secondary-button" disabled="@(candidateAssetId is null)" @onclick="AddImage">Adicionar à galeria</button>
+        </div>
+        <div class="field field-wide">
+            <label>Adicionar vídeo do YouTube</label>
+            <AdminYouTubeInput @bind-Value="youtubeUrl" />
+            <button type="button" class="secondary-button" disabled="@(!Portfolio.Services.ExternalMediaValidator.TryNormalizeYouTubeUrl(youtubeUrl, out _))" @onclick="AddYouTube">Adicionar vídeo</button>
+        </div>
+    </div>
+
+    @if (OrderedItems.Count == 0)
+    {
+        <p class="admin-media-empty">Adicione imagens ou vídeos. A primeira imagem na ordem da galeria será usada como capa; vídeos nunca são capas.</p>
+    }
+    else
+    {
+        @foreach (var item in OrderedItems)
+        {
+            <article class="admin-media-item">
+                <span class="media-order">@(item.DisplayOrder + 1)</span>
+                @if (item.MediaType == MediaType.Image)
+                {
+                    <div class="admin-media-preview">
+                        @if (!string.IsNullOrWhiteSpace(item.Asset?.BlobUrl)) { <img src="@item.Asset.BlobUrl" alt="@item.Caption" data-portfolio-image="true" /> }
+                        else { <span class="portfolio-image-placeholder" aria-hidden="true"></span> }
+                    </div>
+                    <span class="media-kind">Imagem</span>
+                    <span class="media-cover">@(IsCover(item) ? "Capa" : "")</span>
+                }
+                else
+                {
+                    <span class="media-kind">YouTube</span>
+                    <a href="@item.ExternalUrl" target="_blank" rel="noopener noreferrer">Abrir vídeo</a>
+                    <span class="media-cover"></span>
+                }
+                <div class="media-caption"><label>Legenda</label><InputText @bind-Value="item.Caption" maxlength="500" /></div>
+                <div class="media-actions">
+                    <button type="button" class="text-action" aria-label="Mover mídia para cima" disabled="@(item.DisplayOrder == 0)" @onclick="() => Move(item, -1)">↑</button>
+                    <button type="button" class="text-action" aria-label="Mover mídia para baixo" disabled="@(item.DisplayOrder == OrderedItems.Count - 1)" @onclick="() => Move(item, 1)">↓</button>
+                    <button type="button" class="text-action danger-action" @onclick="() => Remove(item)">Remover</button>
+                </div>
+            </article>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public List<TMedia> Items { get; set; } = [];
+    [Parameter] public EventCallback<List<TMedia>> ItemsChanged { get; set; }
+    [Parameter] public EventCallback<int> AssetUploaded { get; set; }
+    [Parameter] public EventCallback<int> DiscardTemporaryAsset { get; set; }
+
+    private int? candidateAssetId;
+    private string? candidateUrl;
+    private string? youtubeUrl;
+    private List<TMedia> OrderedItems => Items.OrderBy(x => x.DisplayOrder).ThenBy(x => x.Id).ToList();
+
+    private async Task SetCandidateAsset(int? value)
+    {
+        var previous = candidateAssetId;
+        candidateAssetId = value;
+        if (value is int current) await AssetUploaded.InvokeAsync(current);
+        if (previous is int oldId && previous != value) await DiscardTemporaryAsset.InvokeAsync(oldId);
+    }
+
+    private Task SetCandidateUrl(string? value)
+    {
+        candidateUrl = value;
+        return Task.CompletedTask;
+    }
+
+    private async Task AddImage()
+    {
+        if (candidateAssetId is not int assetId || string.IsNullOrWhiteSpace(candidateUrl)) return;
+        var next = OrderedItems;
+        next.Add(new TMedia
+        {
+            MediaType = MediaType.Image,
+            AssetId = assetId,
+            Asset = new Asset { Id = assetId, BlobUrl = candidateUrl, Kind = AssetKind.Image },
+            DisplayOrder = next.Count
+        });
+        candidateAssetId = null;
+        candidateUrl = null;
+        await ItemsChanged.InvokeAsync(next);
+    }
+
+    private async Task AddYouTube()
+    {
+        if (!Portfolio.Services.ExternalMediaValidator.TryNormalizeYouTubeUrl(youtubeUrl, out var normalized)) return;
+        var next = OrderedItems;
+        next.Add(new TMedia { MediaType = MediaType.YouTube, ExternalUrl = normalized, DisplayOrder = next.Count });
+        youtubeUrl = "";
+        await ItemsChanged.InvokeAsync(next);
+    }
+
+    private Task Remove(TMedia item)
+        => ItemsChanged.InvokeAsync(OrderedItems.Where(x => !ReferenceEquals(x, item))
+            .Select((x, index) => { x.DisplayOrder = index; return x; }).ToList());
+
+    private Task Move(TMedia item, int offset)
+    {
+        var ordered = OrderedItems;
+        var index = ordered.IndexOf(item);
+        var target = index + offset;
+        if (target < 0 || target >= ordered.Count) return Task.CompletedTask;
+        (ordered[index], ordered[target]) = (ordered[target], ordered[index]);
+        for (var i = 0; i < ordered.Count; i++) ordered[i].DisplayOrder = i;
+        return ItemsChanged.InvokeAsync(ordered);
+    }
+
+    private bool IsCover(TMedia item)
+        => ReferenceEquals(Portfolio.Services.MediaCoverSelector.ForImages(Items), item);
+}

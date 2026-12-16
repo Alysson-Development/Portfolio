@@ -1,0 +1,235 @@
+@namespace Portfolio.Components.Admin
+@page "/admin/sections"
+@layout AdminLayout
+@implements IDisposable
+
+@inject IGeneralAdminService Admin
+@inject ISiteLanguageService SiteLanguages
+@inject AdminEditingLanguageState EditingLanguage
+@inject ILogger<AdminSections> Logger
+
+<AdminPageHeader Title="Navegação e seções" Description="As seis seções estruturais são permanentes. Edite seus nomes, traduções, ordem e visibilidade." />
+
+@if (!string.IsNullOrWhiteSpace(message))
+{
+    <AdminAlert Message="@message" Kind="@messageKind" OnDismiss="DismissMessage" />
+}
+
+@if (languages.Count == 0)
+{
+    <section class="admin-panel"><div class="empty-state"><span>文</span><h2>Cadastre o idioma do site</h2><p>As seções precisam de um idioma padrão para salvar seus títulos.</p><a class="secondary-button" href="/admin/site-languages">Gerenciar idiomas do site</a></div></section>
+}
+else
+{
+    <section class="admin-panel">
+        <div class="panel-heading"><div><h2>Ordem das seis seções</h2><p>Arraste uma linha para reordenar. As setas também permitem mover sem arrastar.</p></div></div>
+        <div class="table-scroll">
+            <table class="admin-table admin-sections-table">
+                <thead><tr><th>Seção</th><th>Rota</th><th>Visível</th><th>Navbar</th><th>Tipo</th><th>Ações</th></tr></thead>
+                <tbody>
+                    @foreach (var section in sections)
+                    {
+                        <tr @key="section.Id" draggable="true" class="@(selectedSection?.Id == section.Id ? "selected-row" : "")" @ondragstart="() => BeginDrag(section.Id)" @ondragover:preventDefault @ondrop="() => DropOn(section.Id)">
+                            <td><button class="section-select-button" type="button" @onclick="() => SelectSection(section)"><strong>@TitleFor(section)</strong><small>@section.Key</small></button></td>
+                            <td><code>@section.Route</code></td>
+                            <td>@(section.IsVisible ? "Sim" : "Não")</td>
+                            <td>@(section.ShowInNavigation ? "Sim" : "Não")</td>
+                            <td>@(section.IsProtected ? "Estrutural" : "Personalizada")</td>
+                            <td><div class="row-actions"><button class="text-action" type="button" disabled="@(section.DisplayOrder <= 1)" @onclick="() => MoveSection(section.Id, -1)" aria-label="Mover para cima">↑</button><button class="text-action" type="button" disabled="@(section.DisplayOrder >= sections.Count)" @onclick="() => MoveSection(section.Id, 1)" aria-label="Mover para baixo">↓</button><button class="text-action" type="button" @onclick="() => SelectSection(section)">Editar</button></div></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    @if (selectedSection is not null)
+    {
+        <section class="admin-panel editor-panel section-editor">
+            <div class="panel-heading"><div><h2>Editar: @TitleFor(selectedSection)</h2><p>A identificação e a rota são fixas; somente nome, traduções, ordem e visibilidade podem ser alterados.</p></div></div>
+            <div class="settings-form-content">
+                <div class="section-structural-fields">
+                    <div class="field"><label>Chave estável</label><input value="@selectedSection.Key" readonly /></div>
+                    <div class="field"><label>Rota</label><input value="@selectedSection.Route" readonly /></div>
+                </div>
+                <div class="section-toggle-grid">
+                    <label class="admin-checkbox"><input type="checkbox" @bind="selectedSection.IsVisible" />Seção visível no site</label>
+                    <label class="admin-checkbox"><input type="checkbox" @bind="selectedSection.ShowInNavigation" />Exibir na Navbar</label>
+                </div>
+                <div class="field"><AdminTranslatedField Label="Título da seção" Languages="languages" @bind-Values="draft.Title" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="160" /></div>
+                <div class="field"><AdminTranslatedField Label="Descrição" Languages="languages" @bind-Values="draft.Description" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="2000" /></div>
+                <div class="field"><AdminTranslatedField Label="Nome na Navbar" Languages="languages" @bind-Values="draft.NavigationLabel" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="80" /></div>
+                <div class="form-actions"><button class="admin-primary-button" type="button" @onclick="SaveSection" disabled="@saving">@(saving ? "Salvando…" : "Salvar seção")</button></div>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    private List<SiteSection> sections = [];
+    private IReadOnlyList<SiteLanguage> languages = [];
+    private SectionTranslations draft = new();
+    private SiteSection? selectedSection;
+    private int? globalLanguageId;
+    private int? siteDefaultLanguageId;
+    private int? draggedSectionId;
+    private bool saving;
+    private string message = "";
+    private string messageKind = "success";
+
+    protected override async Task OnInitializedAsync()
+    {
+        EditingLanguage.Changed += OnEditingLanguageChanged;
+        try
+        {
+            languages = await SiteLanguages.GetAllAsync();
+            siteDefaultLanguageId = languages.SingleOrDefault(x => x.IsDefault)?.Id;
+            globalLanguageId = EditingLanguage.SiteLanguageId ?? siteDefaultLanguageId ?? languages.FirstOrDefault()?.Id;
+            if (EditingLanguage.SiteLanguageId != globalLanguageId)
+                EditingLanguage.Set(globalLanguageId);
+            await LoadSectionsAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load site sections.");
+            SetMessage("Não foi possível carregar as seções. Verifique a conexão com o banco e tente novamente.", "error");
+        }
+    }
+
+    private async Task LoadSectionsAsync()
+    {
+        sections = (await Admin.GetSectionsAsync()).OrderBy(x => x.DisplayOrder).ToList();
+        if (selectedSection is not null)
+            selectedSection = sections.SingleOrDefault(x => x.Id == selectedSection.Id);
+    }
+
+    private async Task SelectSection(SiteSection section)
+    {
+        try
+        {
+            selectedSection = sections.Single(x => x.Id == section.Id);
+            var storedTranslations = await Admin.GetSectionTranslationsAsync(section.Id);
+            draft = new SectionTranslations();
+            foreach (var language in languages)
+            {
+                var translation = storedTranslations.SingleOrDefault(x => x.SiteLanguageId == language.Id);
+                draft.Title[language.Id] = translation?.Title ?? "";
+                draft.Description[language.Id] = translation?.Description;
+                draft.NavigationLabel[language.Id] = translation?.NavigationLabel;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load section translations for {SectionId}.", section.Id);
+            SetMessage("Não foi possível carregar as traduções desta seção.", "error");
+        }
+    }
+
+    private async Task SaveSection()
+    {
+        if (selectedSection is null)
+            return;
+
+        saving = true;
+        try
+        {
+            var translations = languages.ToDictionary(
+                language => language.Id,
+                language => new SectionEdit
+                {
+                    SiteLanguageId = language.Id,
+                    Title = ValueFor(draft.Title, language.Id),
+                    Description = ValueFor(draft.Description, language.Id),
+                    NavigationLabel = ValueFor(draft.NavigationLabel, language.Id)
+                });
+            var input = new SectionEdit
+            {
+                Id = selectedSection.Id,
+                Key = selectedSection.Key,
+                Route = selectedSection.Route,
+                DisplayOrder = selectedSection.DisplayOrder,
+                IsVisible = selectedSection.IsVisible,
+                ShowInNavigation = selectedSection.ShowInNavigation,
+                IsProtected = selectedSection.IsProtected
+            };
+            await Admin.SaveSectionTranslationsAsync(input, translations);
+            await LoadSectionsAsync();
+            SetMessage("Seção salva com sucesso.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            SetMessage(ex.Message, "error");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save section {SectionId}.", selectedSection.Id);
+            SetMessage("Não foi possível salvar a seção. Tente novamente.", "error");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void BeginDrag(int id) => draggedSectionId = id;
+
+    private async Task DropOn(int targetId)
+    {
+        if (draggedSectionId is not int sourceId || sourceId == targetId)
+            return;
+        await ReorderAsync(sourceId, targetId);
+        draggedSectionId = null;
+    }
+
+    private async Task MoveSection(int id, int offset)
+    {
+        var index = sections.FindIndex(x => x.Id == id);
+        var target = index + offset;
+        if (index < 0 || target < 0 || target >= sections.Count)
+            return;
+        await ReorderAsync(id, sections[target].Id);
+    }
+
+    private async Task ReorderAsync(int sourceId, int targetId)
+    {
+        try
+        {
+            var reordered = sections.Select(x => x.Id).ToList();
+            var sourceIndex = reordered.IndexOf(sourceId);
+            reordered.RemoveAt(sourceIndex);
+            reordered.Insert(reordered.IndexOf(targetId), sourceId);
+            await Admin.ReorderSectionsAsync(reordered);
+            await LoadSectionsAsync();
+            SetMessage("Ordem das seções atualizada.");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to reorder site sections.");
+            SetMessage("Não foi possível reordenar as seções. Tente novamente.", "error");
+        }
+    }
+
+    private string TitleFor(SiteSection section)
+        => section.Translations.SingleOrDefault(x => x.SiteLanguageId == siteDefaultLanguageId)?.Title ?? section.Key;
+
+    private void OnEditingLanguageChanged()
+    {
+        globalLanguageId = EditingLanguage.SiteLanguageId;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private static string ValueFor(IReadOnlyDictionary<int, string?> values, int languageId)
+        => values.TryGetValue(languageId, out var value) ? value?.Trim() ?? "" : "";
+
+    private void SetMessage(string text, string kind = "success") { message = text; messageKind = kind; }
+    private Task DismissMessage() { message = ""; return Task.CompletedTask; }
+
+    public void Dispose() => EditingLanguage.Changed -= OnEditingLanguageChanged;
+
+    private sealed class SectionTranslations
+    {
+        public Dictionary<int, string?> Title { get; set; } = [];
+        public Dictionary<int, string?> Description { get; set; } = [];
+        public Dictionary<int, string?> NavigationLabel { get; set; } = [];
+    }
+}

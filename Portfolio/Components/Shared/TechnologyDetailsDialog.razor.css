@@ -1,0 +1,109 @@
+.technology-dialog {
+    width: min(28rem, calc(100vw - 2rem));
+    max-width: none;
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 1px solid var(--color-border);
+    border-radius: 0.55rem;
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.38);
+}
+
+.technology-dialog::backdrop {
+    background: var(--color-backdrop);
+    backdrop-filter: blur(0.25rem);
+}
+
+.technology-dialog-content {
+    display: grid;
+    justify-items: center;
+    gap: 1.25rem;
+    padding: clamp(1.5rem, 5vw, 2.25rem);
+}
+
+.technology-dialog-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 2.75rem;
+    padding-inline: 3.25rem;
+    text-align: center;
+}
+
+.technology-dialog h2 {
+    margin: 0;
+    font-size: clamp(1.5rem, 4vw, 2rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.technology-dialog-close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    flex: 0 0 auto;
+    width: 2.75rem;
+    height: 2.75rem;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--color-border);
+    border-radius: 0.15rem;
+    background: var(--color-surface-hover);
+    color: inherit;
+    font: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.technology-dialog-close:focus-visible,
+.technology-dialog a:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+}
+
+.technology-dialog-icon {
+    display: block;
+    width: 5rem;
+    height: 5rem;
+    object-fit: contain;
+}
+
+.technology-dialog-description {
+    width: 100%;
+    margin: 0;
+    color: var(--color-text-muted);
+    line-height: 1.65;
+    text-align: center;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+    .technology-dialog {
+        width: calc(100vw - 1rem);
+        max-height: calc(100dvh - 1rem);
+        border-radius: 0.45rem;
+    }
+
+    .technology-dialog-content {
+        padding: 1.1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .technology-dialog *,
+    .technology-dialog *::before,
+    .technology-dialog *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
