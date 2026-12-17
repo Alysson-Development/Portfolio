@@ -1,6 +1,6 @@
 @namespace Portfolio.Components.Admin
 @if (IsOpen)
 {
-    <div class="admin-modal-backdrop" @onclick="Close"><section class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title" @onclick:stopPropagation="true"><header><h2 id="admin-modal-title">@Title</h2><button class="icon-button" type="button" aria-label="Fechar" @onclick="Close">×</button></header><div class="admin-modal-body">@ChildContent</div>@if (Footer is not null) { <footer>@Footer</footer> }</section></div>
+    <div class="admin-modal-backdrop" @onclick="Close"><section class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title" @onclick:stopPropagation="true"><header><h2 id="admin-modal-title">@Title</h2><button class="icon-button" type="button" aria-label="Close" @onclick="Close">×</button></header><div class="admin-modal-body">@ChildContent</div>@if (Footer is not null) { <footer>@Footer</footer> }</section></div>
 }
 @code { [Parameter] public bool IsOpen { get; set; } [Parameter] public EventCallback<bool> IsOpenChanged { get; set; } [Parameter] public string Title { get; set; } = ""; [Parameter] public RenderFragment? ChildContent { get; set; } [Parameter] public RenderFragment? Footer { get; set; } private Task Close() => IsOpenChanged.InvokeAsync(false); }

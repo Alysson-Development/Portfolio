@@ -10,8 +10,8 @@
 @inject IAssetService AssetManager
 @inject ILogger<AdminAbout> Logger
 
-<AdminPageHeader Title="Sobre" Description="Gerencie sua apresentação, habilidades e idiomas pessoais.">
-    <a class="secondary-button" href="/admin/settings">Configurações gerais</a>
+<AdminPageHeader Title="About" Description="Manage your introduction, skills, and personal languages.">
+    <a class="secondary-button" href="/admin/settings">General settings</a>
 </AdminPageHeader>
 
 @if (!string.IsNullOrWhiteSpace(message))
@@ -21,56 +21,56 @@
 
 @if (loading)
 {
-    <section class="admin-panel"><div class="loading-state">Carregando seção Sobre…</div></section>
+    <section class="admin-panel"><div class="loading-state">Loading About content…</div></section>
 }
 else
 {
     <section class="admin-panel editor-panel">
         <div class="panel-heading">
-            <div><h2>Informações principais</h2><p>Nome e identificação profissional são gerenciados em Configurações gerais.</p></div>
+            <div><h2>Introduction</h2><p>Your name and professional title are managed in General settings.</p></div>
         </div>
         <EditForm Model="aboutForm" FormName="admin-about-form">
             <div class="form-grid">
                 <div class="field field-wide">
-                    <AdminTranslatedField Label="Título da descrição pessoal (opcional)" Languages="languages" @bind-Values="summaryTitleValues" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="300" />
+                    <AdminTranslatedField Label="Introduction heading (optional)" Languages="languages" @bind-Values="summaryTitleValues" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="300" />
                 </div>
                 <div class="field field-wide">
-                    <AdminTranslatedField Label="Descrição pessoal" Languages="languages" @bind-Values="summaryValues" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="5" MaxLength="100000" />
+                    <AdminTranslatedField Label="Introduction" Languages="languages" @bind-Values="summaryValues" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="5" MaxLength="100000" />
                 </div>
                 <div class="field field-wide">
-                    <label>Foto de perfil</label>
+                    <label>Profile image</label>
                     <AdminImageUpload Kind="Image" Value="aboutForm.ProfileImageUrl" ValueChanged="SetProfileImageUrl" AssetId="aboutForm.ProfileAssetId" AssetIdChanged="SetProfileAssetId" />
                     @if (!string.IsNullOrWhiteSpace(aboutForm.ProfileImageUrl))
                     {
-                        <button class="text-action danger-action" type="button" @onclick="RemoveProfileImage">Remover foto</button>
+                        <button class="text-action danger-action" type="button" @onclick="RemoveProfileImage">Remove image</button>
                     }
                 </div>
                 <div class="field field-wide">
-                    <label>Descrição completa</label>
+                    <label>Full description</label>
                     <AdminRichTextBlocks @bind-Blocks="contentBlockModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" />
                 </div>
             </div>
             <div class="form-actions">
-                <button class="admin-primary-button" type="button" disabled="@savingAbout" @onclick="SaveAbout">@(savingAbout ? "Salvando…" : "Salvar seção")</button>
-                <button class="secondary-button" type="button" disabled="@savingAbout" @onclick="DiscardAboutChanges">Descartar alterações</button>
+                <button class="admin-primary-button" type="button" disabled="@savingAbout" @onclick="SaveAbout">@(savingAbout ? "Saving…" : "Save section")</button>
+                <button class="secondary-button" type="button" disabled="@savingAbout" @onclick="DiscardAboutChanges">Discard changes</button>
             </div>
         </EditForm>
     </section>
 
     <section class="admin-panel list-panel">
         <div class="panel-heading">
-            <div><h2>Soft skills</h2><p>Habilidades ativas são exibidas no portfólio, na ordem cadastrada.</p></div>
-            <button type="button" class="admin-primary-button" @onclick="NewSoftSkill">＋ Nova habilidade</button>
+            <div><h2>Soft skills</h2><p>Active skills appear on the portfolio in the configured order.</p></div>
+            <button type="button" class="admin-primary-button" @onclick="NewSoftSkill">＋ Add skill</button>
         </div>
-        <AdminDataTable Items="softSkills" ColumnCount="5" EmptyMessage="Nenhuma habilidade cadastrada.">
-            <Header><tr><th>Habilidade</th><th>Descrição</th><th>Ordem</th><th>Status</th><th class="actions-column">Ações</th></tr></Header>
+        <AdminDataTable Items="softSkills" ColumnCount="5" EmptyMessage="No skills have been added.">
+            <Header><tr><th>Skill</th><th>Description</th><th>Order</th><th>Status</th><th class="actions-column">Actions</th></tr></Header>
             <Row Context="skill">
                 <tr>
                     <td><strong>@NameFor(skill.Translations)</strong></td>
                     <td>@DescriptionFor(skill.Translations)</td>
                     <td>@skill.DisplayOrder</td>
-                    <td><span class="status-pill">@(skill.IsActive ? "Ativa" : "Inativa")</span></td>
-                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => EditSoftSkill(skill)">Editar</button><button type="button" class="text-action danger-action" @onclick="() => AskDeleteSoftSkill(skill)">Excluir</button></div></td>
+                    <td><span class="status-pill">@(skill.IsActive ? "Active" : "Inactive")</span></td>
+                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => EditSoftSkill(skill)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDeleteSoftSkill(skill)">Delete</button></div></td>
                 </tr>
             </Row>
         </AdminDataTable>
@@ -78,11 +78,11 @@ else
 
     <section class="admin-panel list-panel">
         <div class="panel-heading">
-            <div><h2>Idiomas pessoais</h2><p>Estes idiomas são independentes dos idiomas de tradução do site.</p></div>
-            <button type="button" class="admin-primary-button" @onclick="NewPersonalLanguage">＋ Novo idioma</button>
+            <div><h2>Personal languages</h2><p>These are separate from the site's translation languages.</p></div>
+            <button type="button" class="admin-primary-button" @onclick="NewPersonalLanguage">＋ Add language</button>
         </div>
-        <AdminDataTable Items="personalLanguages" ColumnCount="8" EmptyMessage="Nenhum idioma pessoal cadastrado.">
-            <Header><tr><th>Idioma</th><th>Nível geral</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Speaking</th><th>Certificado</th><th class="actions-column">Ações</th></tr></Header>
+        <AdminDataTable Items="personalLanguages" ColumnCount="8" EmptyMessage="No personal languages have been added.">
+            <Header><tr><th>Language</th><th>Overall level</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Speaking</th><th>Certificate</th><th class="actions-column">Actions</th></tr></Header>
             <Row Context="personalLanguage">
                 <tr>
                     <td>@NameFor(personalLanguage.Translations)</td>
@@ -91,58 +91,58 @@ else
                     <td>@personalLanguage.Reading</td>
                     <td>@personalLanguage.Writing</td>
                     <td>@personalLanguage.Speaking</td>
-                    <td>@(personalLanguage.CertificateAssetId is null ? "Autoavaliado" : "Certificado")</td>
-                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => EditPersonalLanguage(personalLanguage)">Editar</button><button type="button" class="text-action danger-action" @onclick="() => AskDeletePersonalLanguage(personalLanguage)">Excluir</button></div></td>
+                    <td>@(personalLanguage.CertificateAssetId is null ? "Self-assessed" : "Certificate")</td>
+                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => EditPersonalLanguage(personalLanguage)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDeletePersonalLanguage(personalLanguage)">Delete</button></div></td>
                 </tr>
             </Row>
         </AdminDataTable>
     </section>
 }
 
-<AdminModal IsOpen="showSoftSkillForm" IsOpenChanged="SetSoftSkillFormOpen" Title="@(softSkillForm.Id == 0 ? "Nova soft skill" : "Editar soft skill")">
+<AdminModal IsOpen="showSoftSkillForm" IsOpenChanged="SetSoftSkillFormOpen" Title="@(softSkillForm.Id == 0 ? "Add soft skill" : "Edit soft skill")">
     <ChildContent>
         <div class="form-grid">
             <div class="field field-wide"><AdminTranslatedField Label="Nome" Languages="languages" @bind-Values="softSkillNames" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="200" /></div>
-            <div class="field field-wide"><AdminTranslatedField Label="Descrição opcional" Languages="languages" @bind-Values="softSkillDescriptions" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="2000" /></div>
-            <div class="field"><label>Ordem</label><InputNumber class="form-control" @bind-Value="softSkillForm.DisplayOrder" min="0" /></div>
-            <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="softSkillForm.IsActive" /> Habilidade ativa</label></div>
+            <div class="field field-wide"><AdminTranslatedField Label="Optional description" Languages="languages" @bind-Values="softSkillDescriptions" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="2000" /></div>
+            <div class="field"><label>Display order</label><InputNumber class="form-control" @bind-Value="softSkillForm.DisplayOrder" min="0" /></div>
+            <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="softSkillForm.IsActive" /> Active</label></div>
         </div>
     </ChildContent>
     <Footer>
-        <button type="button" class="secondary-button" @onclick="CancelSoftSkillForm">Cancelar</button>
-        <button type="button" class="admin-primary-button" disabled="@savingSoftSkill" @onclick="SaveSoftSkill">@(savingSoftSkill ? "Salvando…" : "Salvar habilidade")</button>
+        <button type="button" class="secondary-button" @onclick="CancelSoftSkillForm">Cancel</button>
+        <button type="button" class="admin-primary-button" disabled="@savingSoftSkill" @onclick="SaveSoftSkill">@(savingSoftSkill ? "Saving…" : "Save skill")</button>
     </Footer>
 </AdminModal>
 
-<AdminConfirmDialog IsOpen="confirmSoftSkillDelete" IsOpenChanged="SetConfirmSoftSkillDelete" Title="Excluir soft skill" Message="@softSkillDeleteMessage" ConfirmLabel="Excluir" OnConfirm="DeleteSoftSkill" />
+<AdminConfirmDialog IsOpen="confirmSoftSkillDelete" IsOpenChanged="SetConfirmSoftSkillDelete" Title="Delete soft skill" Message="@softSkillDeleteMessage" ConfirmLabel="Delete" OnConfirm="DeleteSoftSkill" />
 
-<AdminModal IsOpen="showPersonalLanguageForm" IsOpenChanged="SetPersonalLanguageFormOpen" Title="@(personalLanguageForm.Id == 0 ? "Novo idioma pessoal" : "Editar idioma pessoal")">
+<AdminModal IsOpen="showPersonalLanguageForm" IsOpenChanged="SetPersonalLanguageFormOpen" Title="@(personalLanguageForm.Id == 0 ? "Add personal language" : "Edit personal language")">
     <ChildContent>
         <div class="form-grid">
-            <div class="field field-wide"><AdminTranslatedField Label="Nome do idioma" Languages="languages" @bind-Values="personalLanguageNames" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="100" /></div>
-            <div class="field"><label>Nível geral</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.GeneralLevel">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
+            <div class="field field-wide"><AdminTranslatedField Label="Language name" Languages="languages" @bind-Values="personalLanguageNames" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="100" /></div>
+            <div class="field"><label>Overall level</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.GeneralLevel">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
             <div class="field"><label>Listening</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.Listening">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
             <div class="field"><label>Reading</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.Reading">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
             <div class="field"><label>Writing</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.Writing">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
             <div class="field"><label>Speaking</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.Speaking">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
-            <div class="field"><label>Ordem de exibição</label><InputNumber class="form-control" @bind-Value="personalLanguageForm.DisplayOrder" min="0" /></div>
+            <div class="field"><label>Display order</label><InputNumber class="form-control" @bind-Value="personalLanguageForm.DisplayOrder" min="0" /></div>
             <div class="field field-wide">
-                <label>Certificado opcional</label>
-                <AdminFileUpload Kind="Document" Accept=".pdf" Label="Selecionar certificado PDF" Value="personalLanguageForm.CertificateUrl" ValueChanged="SetCertificateUrl" AssetId="personalLanguageForm.CertificateAssetId" AssetIdChanged="SetCertificateAssetId" />
+                <label>Optional certificate</label>
+                <AdminFileUpload Kind="Document" Accept=".pdf" Label="Select certificate PDF" Value="personalLanguageForm.CertificateUrl" ValueChanged="SetCertificateUrl" AssetId="personalLanguageForm.CertificateAssetId" AssetIdChanged="SetCertificateAssetId" />
                 @if (personalLanguageForm.CertificateAssetId is not null)
                 {
-                    <button class="text-action danger-action" type="button" @onclick="RemoveCertificate">Remover certificado</button>
+                    <button class="text-action danger-action" type="button" @onclick="RemoveCertificate">Remove certificate</button>
                 }
             </div>
         </div>
     </ChildContent>
     <Footer>
-        <button type="button" class="secondary-button" @onclick="CancelPersonalLanguageForm">Cancelar</button>
-        <button type="button" class="admin-primary-button" disabled="@savingPersonalLanguage" @onclick="SavePersonalLanguage">@(savingPersonalLanguage ? "Salvando…" : "Salvar idioma")</button>
+        <button type="button" class="secondary-button" @onclick="CancelPersonalLanguageForm">Cancel</button>
+        <button type="button" class="admin-primary-button" disabled="@savingPersonalLanguage" @onclick="SavePersonalLanguage">@(savingPersonalLanguage ? "Saving…" : "Save language")</button>
     </Footer>
 </AdminModal>
 
-<AdminConfirmDialog IsOpen="confirmPersonalLanguageDelete" IsOpenChanged="SetConfirmPersonalLanguageDelete" Title="Excluir idioma pessoal" Message="@personalLanguageDeleteMessage" ConfirmLabel="Excluir" OnConfirm="DeletePersonalLanguage" />
+<AdminConfirmDialog IsOpen="confirmPersonalLanguageDelete" IsOpenChanged="SetConfirmPersonalLanguageDelete" Title="Delete personal language" Message="@personalLanguageDeleteMessage" ConfirmLabel="Delete" OnConfirm="DeletePersonalLanguage" />
 
 @code {
     private static readonly string[] proficiencyLevels = ["Basic", "Intermediate", "Advanced"];
@@ -191,7 +191,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to initialize About administration.");
-            SetMessage("Não foi possível carregar a seção Sobre. Verifique a disponibilidade do banco e tente novamente.", "error");
+            SetMessage("Could not load the About section. Check database availability and try again.", "error");
         }
         finally { loading = false; }
     }
@@ -242,19 +242,19 @@ else
             try
             {
                 await LoadAsync();
-                SetMessage(warnings.Count > 0 ? string.Join(" ", warnings) : "Seção Sobre salva com sucesso.", warnings.Count > 0 ? "warning" : "success");
+                SetMessage(warnings.Count > 0 ? string.Join(" ", warnings) : "About section saved successfully.", warnings.Count > 0 ? "warning" : "success");
             }
             catch (Exception ex)
             {
                 Logger.LogError(ex, "About content was saved, but the page could not be refreshed.");
-                SetMessage("A seção Sobre foi salva, mas a página não pôde ser atualizada.", "warning");
+                SetMessage("The About section was saved, but the page could not be refreshed.", "warning");
             }
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save About content.");
-            SetMessage("Não foi possível salvar a seção Sobre. Os dados enviados foram mantidos para nova tentativa.", "error");
+            SetMessage("Could not save the About section. Your changes were kept so you can try again.", "error");
         }
         finally { savingAbout = false; }
     }
@@ -280,7 +280,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to discard About edits.");
-            SetMessage("Não foi possível recarregar a seção Sobre.", "error");
+            SetMessage("Could not reload the About section.", "error");
         }
     }
 
@@ -349,13 +349,13 @@ else
             await Admin.SaveSoftSkillAsync(softSkillForm);
             showSoftSkillForm = false;
             await RefreshSoftSkills();
-            SetMessage("Soft skill salva com sucesso.");
+            SetMessage("Skill saved successfully.");
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save soft skill {SoftSkillId}.", softSkillForm.Id);
-            SetMessage("Não foi possível salvar a habilidade. Tente novamente.", "error");
+            SetMessage("Could not save the skill. Try again.", "error");
         }
         finally { savingSoftSkill = false; }
     }
@@ -375,7 +375,7 @@ else
     private void AskDeleteSoftSkill(SoftSkillEdit skill)
     {
         softSkillDeleteTarget = skill;
-        softSkillDeleteMessage = $"Excluir “{NameFor(skill.Translations)}”?";
+        softSkillDeleteMessage = $"Delete “{NameFor(skill.Translations)}”?";
         confirmSoftSkillDelete = true;
     }
 
@@ -386,13 +386,13 @@ else
         {
             await Admin.DeleteSoftSkillAsync(softSkillDeleteTarget.Id);
             await RefreshSoftSkills();
-            SetMessage("Soft skill excluída com sucesso.");
+            SetMessage("Skill deleted successfully.");
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to delete soft skill {SoftSkillId}.", softSkillDeleteTarget.Id);
-            SetMessage("Não foi possível excluir a habilidade. Tente novamente.", "error");
+            SetMessage("Could not delete the skill. Try again.", "error");
         }
         finally { softSkillDeleteTarget = null; }
     }
@@ -452,13 +452,13 @@ else
             pendingCertificateAssets.Clear();
             showPersonalLanguageForm = false;
             await RefreshPersonalLanguages();
-            SetMessage(warnings.Count > 0 ? string.Join(" ", warnings) : "Idioma pessoal salvo com sucesso.", warnings.Count > 0 ? "warning" : "success");
+            SetMessage(warnings.Count > 0 ? string.Join(" ", warnings) : "Personal language saved successfully.", warnings.Count > 0 ? "warning" : "success");
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save personal language {LanguageId}.", personalLanguageForm.Id);
-            SetMessage("Não foi possível salvar o idioma pessoal. Tente novamente.", "error");
+            SetMessage("Could not save the personal language. Try again.", "error");
         }
         finally { savingPersonalLanguage = false; }
     }
@@ -503,7 +503,7 @@ else
     private void AskDeletePersonalLanguage(PersonalLanguageEdit language)
     {
         personalLanguageDeleteTarget = language;
-        personalLanguageDeleteMessage = $"Excluir “{NameFor(language.Translations)}” e o vínculo do certificado?";
+        personalLanguageDeleteMessage = $"Delete “{NameFor(language.Translations)}” and its certificate link?";
         confirmPersonalLanguageDelete = true;
     }
 
@@ -515,13 +515,13 @@ else
         {
             var warnings = await Admin.DeletePersonalLanguageAsync(target.Id);
             await RefreshPersonalLanguages();
-            SetMessage(warnings.Count > 0 ? string.Join(" ", warnings) : "Idioma pessoal excluído com sucesso.", warnings.Count > 0 ? "warning" : "success");
+            SetMessage(warnings.Count > 0 ? string.Join(" ", warnings) : "Personal language deleted successfully.", warnings.Count > 0 ? "warning" : "success");
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to delete personal language {LanguageId}.", target.Id);
-            SetMessage("Não foi possível excluir o idioma pessoal. Tente novamente.", "error");
+            SetMessage("Could not delete the personal language. Try again.", "error");
         }
         finally { personalLanguageDeleteTarget = null; }
     }
@@ -559,7 +559,7 @@ else
             return current.Name;
         if (siteDefaultLanguageId is int fallback && translations.TryGetValue(fallback, out var defaultValue))
             return defaultValue.Name;
-        return translations.Values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Name))?.Name ?? "(sem nome)";
+        return translations.Values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Name))?.Name ?? "(unnamed)";
     }
 
     private string NameFor(Dictionary<int, PersonalLanguageTranslationEdit> translations)
@@ -567,8 +567,8 @@ else
         if (globalLanguageId is int selected && translations.TryGetValue(selected, out var current) && !string.IsNullOrWhiteSpace(current.Name))
             return current.Name;
         if (siteDefaultLanguageId is int fallback && translations.TryGetValue(fallback, out var defaultValue))
-            return defaultValue.Name ?? "(sem nome)";
-        return translations.Values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Name))?.Name ?? "(sem nome)";
+            return defaultValue.Name ?? "(unnamed)";
+        return translations.Values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Name))?.Name ?? "(unnamed)";
     }
 
     private string DescriptionFor(Dictionary<int, LocalizedTextEdit> translations)

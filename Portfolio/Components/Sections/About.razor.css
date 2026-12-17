@@ -74,14 +74,11 @@
 }
 
 .about-soft-skills ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.45rem 1rem;
-    width: min(100%, 24rem);
-    padding: 1rem;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-md, 0.5rem);
-    background: var(--color-primary);
-    color: var(--color-on-primary);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-content: start;
+    justify-content: start;
+    gap: 0.65rem;
+    width: 100%;
 }
 
 .about-soft-skills li {
@@ -91,8 +88,11 @@
     align-content: start;
     gap: 0.2rem 0.5rem;
     min-width: 0;
-    padding: 0.15rem 0;
-    color: inherit;
+    padding: 0.75rem;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md, 0.5rem);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
     overflow-wrap: anywhere;
 }
 
@@ -108,13 +108,14 @@
 
 .about-soft-skills li strong {
     grid-column: 2;
-    color: inherit;
+    color: var(--color-text);
+    font-family: var(--font-family-heading, inherit);
 }
 
 .about-soft-skills li span {
     grid-column: 2;
-    color: inherit;
-    opacity: 0.88;
+    color: var(--color-background);
+    font-family: var(--font-family-base);
 }
 
 .about-side {
@@ -186,7 +187,7 @@
     grid-column: 1;
     min-width: 0;
     font-size: clamp(1rem, 1.25vw, 1.2rem);
-    font-weight: 700;
+    font-weight: 400;
     overflow-wrap: anywhere;
 }
 
@@ -241,6 +242,10 @@
     .about-languages {
         width: 100%;
     }
+
+    .about-soft-skills ul {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 600px) {
@@ -252,6 +257,12 @@
         width: min(100%, 18rem);
     }
 
+    .about-soft-skills ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 400px) {
     .about-soft-skills ul {
         grid-template-columns: minmax(0, 1fr);
     }

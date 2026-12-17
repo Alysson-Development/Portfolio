@@ -4,21 +4,21 @@
 @layout AdminLayout
 @inject IPortfolioContentService Content
 @inject ILogger<Dashboard> Logger
-<AdminPageHeader Title="Dashboard" Description="Visão geral do conteúdo do seu portfólio." />
+<AdminPageHeader Title="Dashboard" Description="An overview of your portfolio content." />
 @if (!string.IsNullOrEmpty(error)) { <AdminAlert Kind="error" Message="@error" /> }
 @if (isLoading)
 {
-    <div class="loading-state" role="status">Carregando indicadores…</div>
+    <div class="loading-state" role="status">Loading dashboard…</div>
 }
 else if (countsLoaded)
 {
-    <section class="dashboard-grid" aria-label="Resumo do conteúdo">
-        <article class="summary-card"><span class="summary-icon teal">▧</span><div><span>Projetos publicados</span><strong>@counts[0]</strong></div><a href="/admin/projects" aria-label="Gerenciar projetos">→</a></article>
-        <article class="summary-card"><span class="summary-icon blue">◷</span><div><span>Experiências publicadas</span><strong>@counts[1]</strong></div><a href="/admin/experience" aria-label="Gerenciar experiências">→</a></article>
-        <article class="summary-card"><span class="summary-icon amber">◇</span><div><span>Tecnologias ativas</span><strong>@counts[2]</strong></div><a href="/admin/technologies" aria-label="Gerenciar tecnologias">→</a></article>
+    <section class="dashboard-grid" aria-label="Content overview">
+        <article class="summary-card"><span class="summary-icon teal">▧</span><div><span>Published projects</span><strong>@counts[0]</strong></div><a href="/admin/projects" aria-label="Manage projects">→</a></article>
+        <article class="summary-card"><span class="summary-icon blue">◷</span><div><span>Published experience</span><strong>@counts[1]</strong></div><a href="/admin/experience" aria-label="Manage experience">→</a></article>
+        <article class="summary-card"><span class="summary-icon amber">◇</span><div><span>Active technologies</span><strong>@counts[2]</strong></div><a href="/admin/technologies" aria-label="Manage technologies">→</a></article>
     </section>
 }
-<section class="welcome-panel"><div><span class="welcome-kicker">SEU PORTFÓLIO, SEMPRE ATUALIZADO</span><h2>Gerencie seu conteúdo</h2><p>Atualize projetos, trajetória profissional, tecnologias e informações de contato em um só lugar.</p></div><a href="/admin/projects" class="primary-link">Gerenciar projetos <span>→</span></a></section>
+<section class="welcome-panel"><div><span class="welcome-kicker">YOUR PORTFOLIO, ALWAYS UP TO DATE</span><h2>Manage your content</h2><p>Update projects, professional experience, technologies, and contact information in one place.</p></div><a href="/admin/projects" class="primary-link">Manage projects <span>→</span></a></section>
 @code {
     private int[] counts = new int[3];
     private string? error;
@@ -35,7 +35,7 @@ else if (countsLoaded)
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load Admin dashboard counts");
-            error = "Não foi possível carregar o resumo agora.";
+            error = "Could not load the dashboard right now.";
         }
         finally
         {

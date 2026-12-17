@@ -31,7 +31,7 @@ public sealed class AzureBlobStorageService : IStorageService
     {
         var serviceUriValue = configuration["Blob:ServiceUri"];
         if (string.IsNullOrWhiteSpace(serviceUriValue))
-            throw new InvalidOperationException("Blob:ServiceUri não configurado.");
+            throw new InvalidOperationException("Blob:ServiceUri is not configured.");
 
         if (!Uri.TryCreate(serviceUriValue, UriKind.Absolute, out var serviceUri)
             || serviceUri.Scheme != Uri.UriSchemeHttps
@@ -40,15 +40,15 @@ public sealed class AzureBlobStorageService : IStorageService
             || !string.IsNullOrEmpty(serviceUri.Query)
             || !string.IsNullOrEmpty(serviceUri.Fragment))
             throw new InvalidOperationException(
-                "Blob:ServiceUri deve ser uma URL HTTPS válida, sem credenciais, query ou fragmento.");
+                "Blob:ServiceUri must be a valid HTTPS URL without credentials, a query, or a fragment.");
 
         var containerName = configuration["Blob:Container"];
         if (string.IsNullOrWhiteSpace(containerName))
-            throw new InvalidOperationException("Blob:Container não configurado.");
+            throw new InvalidOperationException("Blob:Container is not configured.");
 
         if (!IsValidContainerName(containerName))
             throw new InvalidOperationException(
-                "Blob:Container deve ser um nome de container Azure válido.");
+                "Blob:Container must be a valid Azure container name.");
 
         return (serviceUri, containerName);
     }
@@ -77,7 +77,7 @@ public sealed class AzureBlobStorageService : IStorageService
         CancellationToken cancellationToken = default)
     {
         if (kind is not ("assets" or "fonts"))
-            throw new ArgumentException("Tipo de arquivo inválido.", nameof(kind));
+            throw new ArgumentException("Invalid file type.", nameof(kind));
 
         var extension = Path.GetExtension(fileName).ToLowerInvariant();
         var objectName = $"{kind}/{Guid.NewGuid():N}{extension}";
@@ -115,7 +115,7 @@ public sealed class AzureBlobStorageService : IStorageService
     {
         var objectName = GetBlobName(url);
         if (!objectName.StartsWith("fonts/", StringComparison.Ordinal))
-            throw new InvalidOperationException("O ativo solicitado não é uma fonte.");
+            throw new InvalidOperationException("The requested asset is not a font.");
 
         try
         {
@@ -137,16 +137,16 @@ public sealed class AzureBlobStorageService : IStorageService
             || !string.IsNullOrEmpty(uri.Fragment)
             || !string.Equals(uri.Host, _container.Uri.Host, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(
-                "A URL do ativo não pertence ao armazenamento configurado.");
+                "The asset URL does not belong to the configured storage.");
 
         var prefix = _container.Uri.AbsolutePath.TrimEnd('/') + "/";
         if (!uri.AbsolutePath.StartsWith(prefix, StringComparison.Ordinal))
             throw new InvalidOperationException(
-                "A URL do ativo não pertence ao container configurado.");
+                "The asset URL does not belong to the configured container.");
 
         var objectName = Uri.UnescapeDataString(uri.AbsolutePath[prefix.Length..]);
         if (string.IsNullOrWhiteSpace(objectName))
-            throw new InvalidOperationException("A URL do ativo não contém um nome de blob.");
+            throw new InvalidOperationException("The asset URL does not contain a blob name.");
 
         return objectName;
     }

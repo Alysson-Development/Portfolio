@@ -1,3 +1,3 @@
 @namespace Portfolio.Components.Admin
 <label class="admin-color-picker"><span>@Label</span><input type="color" value="@Value" @oninput="Change" /><input type="text" value="@Value" @onchange="Change" maxlength="7" /></label>
-@code { [Parameter] public string Label { get; set; } = "Cor"; [Parameter] public string Value { get; set; } = "#000000"; [Parameter] public EventCallback<string> ValueChanged { get; set; } private Task Change(ChangeEventArgs e){var value=e.Value?.ToString() ?? ""; return ValueChanged.InvokeAsync(value);} }
+@code { [Parameter] public string Label { get; set; } = "Color"; [Parameter] public string Value { get; set; } = "#44210D"; [Parameter] public EventCallback<string> ValueChanged { get; set; } private Task Change(ChangeEventArgs e){var value=e.Value?.ToString() ?? ""; return ValueChanged.InvokeAsync(value);} }

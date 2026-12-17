@@ -25,7 +25,8 @@ public sealed class AssetService(
         string blobUrl;
         try
         {
-            blobUrl = await storage.UploadAsync(upload.Content, upload.FileName, upload.ContentType, blobKind, cancellationToken);
+            var contentType = upload.Kind == AssetKind.Font ? "font/ttf" : upload.ContentType;
+            blobUrl = await storage.UploadAsync(upload.Content, upload.FileName, contentType, blobKind, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -37,7 +38,7 @@ public sealed class AssetService(
         {
             BlobUrl = blobUrl,
             OriginalFileName = Path.GetFileName(upload.FileName),
-            ContentType = upload.ContentType,
+            ContentType = upload.Kind == AssetKind.Font ? "font/ttf" : upload.ContentType,
             SizeBytes = upload.Length,
             Kind = upload.Kind,
             CreatedAt = DateTimeOffset.UtcNow
@@ -64,7 +65,7 @@ public sealed class AssetService(
                     {
                         BlobUrl = blobUrl,
                         OriginalFileName = Path.GetFileName(upload.FileName),
-                        ContentType = upload.ContentType,
+                        ContentType = upload.Kind == AssetKind.Font ? "font/ttf" : upload.ContentType,
                         SizeBytes = upload.Length,
                         Kind = upload.Kind,
                         DeletionStatus = AssetDeletionStatus.DeleteFailed,
@@ -93,7 +94,7 @@ public sealed class AssetService(
             cancellationToken);
         if (asset is null
             || asset.SizeBytes > MaxFontBytes
-            || !asset.OriginalFileName.EndsWith(".woff2", StringComparison.OrdinalIgnoreCase))
+            || !asset.OriginalFileName.EndsWith(".ttf", StringComparison.OrdinalIgnoreCase))
             return null;
 
         return await storage.DownloadFontAsync(asset.BlobUrl, cancellationToken);
@@ -171,7 +172,10 @@ public sealed class AssetService(
 
     private static void ValidateUpload(AssetUpload upload)
     {
-        if (upload.Length < 1) throw new InvalidOperationException("O arquivo está vazio.");
+        if (upload.Length < 1)
+            throw new InvalidOperationException(upload.Kind == AssetKind.Font
+                ? "The TTF font file is empty."
+                : "The file is empty.");
         var extension = Path.GetExtension(upload.FileName).ToLowerInvariant();
         var validContentType = upload.Kind switch
         {
@@ -179,29 +183,52 @@ public sealed class AssetService(
             AssetKind.Image when extension is ".jpg" or ".jpeg" => upload.ContentType.Equals("image/jpeg", StringComparison.OrdinalIgnoreCase),
             AssetKind.Image when extension is ".webp" => upload.ContentType.Equals("image/webp", StringComparison.OrdinalIgnoreCase),
             AssetKind.Document when extension is ".pdf" => upload.ContentType.Equals("application/pdf", StringComparison.OrdinalIgnoreCase),
-            AssetKind.Font when extension is ".woff2" => upload.ContentType.Equals("font/woff2", StringComparison.OrdinalIgnoreCase) || upload.ContentType.Equals("application/font-woff2", StringComparison.OrdinalIgnoreCase),
+            AssetKind.Font when extension is ".ttf" => upload.ContentType.Equals("font/ttf", StringComparison.OrdinalIgnoreCase)
+                                                        || upload.ContentType.Equals("application/x-font-ttf", StringComparison.OrdinalIgnoreCase)
+                                                        || upload.ContentType.Equals("application/octet-stream", StringComparison.OrdinalIgnoreCase),
             _ => false
         };
         var max = upload.Kind switch { AssetKind.Image => MaxImageBytes, AssetKind.Document => MaxPdfBytes, _ => MaxFontBytes };
-        if (upload.Length > max) throw new InvalidOperationException("O arquivo excede o tamanho máximo permitido.");
-        if (!validContentType) throw new InvalidOperationException("O Content-Type informado não corresponde ao formato permitido.");
+        if (upload.Length > max)
+            throw new InvalidOperationException(upload.Kind == AssetKind.Font
+                ? "TTF font files must not exceed 5 MB."
+                : "The file exceeds the maximum allowed size.");
+        if (!validContentType)
+            throw new InvalidOperationException(upload.Kind == AssetKind.Font
+                ? "Only TTF font files with a supported TTF Content-Type are allowed."
+                : "The supplied Content-Type does not match an allowed format.");
     }
 
     private static async Task ValidateSignatureAsync(Stream content, AssetKind kind, CancellationToken cancellationToken)
     {
-        if (!content.CanSeek) throw new InvalidOperationException("O fluxo do arquivo precisa permitir validação.");
+        if (!content.CanSeek)
+            throw new InvalidOperationException(kind == AssetKind.Font
+                ? "The TTF font stream cannot be validated."
+                : "The file stream must support validation.");
         var buffer = new byte[12];
-        var read = await content.ReadAsync(buffer.AsMemory(), cancellationToken);
+        var read = 0;
+        while (read < buffer.Length)
+        {
+            var count = await content.ReadAsync(buffer.AsMemory(read), cancellationToken);
+            if (count == 0)
+                break;
+            read += count;
+        }
         content.Position = 0;
         var valid = kind switch
         {
             AssetKind.Document => read >= 4 && buffer[..4].SequenceEqual("%PDF"u8.ToArray()),
-            AssetKind.Font => read >= 4 && buffer[..4].SequenceEqual("wOF2"u8.ToArray()),
+            AssetKind.Font => read >= 4
+                              && (buffer[..4].SequenceEqual(new byte[] { 0, 1, 0, 0 })
+                                  || buffer[..4].SequenceEqual("true"u8.ToArray())),
             AssetKind.Image => (read >= 8 && buffer[..8].SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
                                || (read >= 4 && buffer[0] == 255 && buffer[1] == 216 && buffer[2] == 255)
                                || (read >= 12 && buffer[..4].SequenceEqual("RIFF"u8.ToArray()) && buffer[8..12].SequenceEqual("WEBP"u8.ToArray())),
             _ => false
         };
-        if (!valid) throw new InvalidOperationException("O conteúdo do arquivo não corresponde ao formato informado.");
+        if (!valid)
+            throw new InvalidOperationException(kind == AssetKind.Font
+                ? "The file does not contain a valid TrueType font."
+                : "The file content does not match the declared format.");
     }
 }

@@ -6,10 +6,10 @@
 @implements IDisposable
 
 <label class="admin-language-selector">
-    <span>Idioma de edição</span>
+    <span>Content language</span>
     <select value="@selectedId" @onchange="SelectLanguage" disabled="@loading">
-        @if (loading) { <option>Carregando…</option> }
-        else if (!languages.Any()) { <option>Idioma padrão</option> }
+        @if (loading) { <option>Loading…</option> }
+        else if (!languages.Any()) { <option>Default language</option> }
         else { @foreach (var language in languages) { <option value="@language.Id">@language.NativeName (@language.Code)</option> } }
     </select>
 </label>

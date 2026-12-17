@@ -3,16 +3,16 @@
 @implements IAsyncDisposable
 
 <div class="admin-font-uploader">
-    <AdminFileUpload Kind="Font" Accept=".woff2,font/woff2,application/font-woff2" Label="Selecionar WOFF2" Value="FontUrl" ValueChanged="ChangeUrl" AssetId="AssetId" AssetIdChanged="AssetIdChanged" />
+    <AdminFileUpload Kind="Font" Accept=".ttf,font/ttf,application/x-font-ttf" Label="Select TTF font" Value="FontUrl" ValueChanged="ChangeUrl" AssetId="AssetId" AssetIdChanged="AssetIdChanged" />
     <div class="font-preview">
-        <p @ref="previewElement">Prévia da tipografia — AaBb 012345</p>
-        <button class="secondary-button" type="button" disabled="@string.IsNullOrWhiteSpace(FontUrl)" @onclick="PreviewFont">Visualizar fonte enviada</button>
+        <p @ref="previewElement">Font preview — AaBb 012345</p>
+        <button class="secondary-button" type="button" disabled="@string.IsNullOrWhiteSpace(FontUrl)" @onclick="PreviewFont">Preview uploaded font</button>
     </div>
     @if (!string.IsNullOrWhiteSpace(error))
     {
         <span class="upload-error" role="alert">@error</span>
     }
-    <p>WOFF2 é o formato prioritário. A substituição remove o arquivo anterior somente depois de salvar a nova referência.</p>
+    <p>TTF only · Maximum size 5 MB. The previous font is removed only after the new font is saved.</p>
 </div>
 
 @code {
@@ -42,13 +42,13 @@
         error = null;
         try
         {
-            var currentModule = module ?? throw new InvalidOperationException("O módulo de prévia ainda está carregando.");
+            var currentModule = module ?? throw new InvalidOperationException("Font preview is still loading.");
             await currentModule.InvokeVoidAsync("previewFont", FontUrl, FontFamily, previewElement);
         }
         catch (Exception ex)
         {
-            Logger.LogWarning(ex, "Failed to preview uploaded WOFF2 font.");
-            error = "Não foi possível carregar a prévia desta fonte WOFF2.";
+            Logger.LogWarning(ex, "Failed to preview uploaded TTF font.");
+            error = "Could not load the TTF font preview.";
         }
     }
 

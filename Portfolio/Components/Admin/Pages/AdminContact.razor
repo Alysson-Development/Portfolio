@@ -10,8 +10,8 @@
 @inject AdminEditingLanguageState EditingLanguage
 @inject ILogger<AdminContact> Logger
 
-<AdminPageHeader Title="Contato" Description="Cadastre destinos de contato, rótulos traduzidos e ícones.">
-    <button class="admin-primary-button" type="button" disabled="@(loading || siteDefaultLanguageId is null)" @onclick="NewItem">＋ Novo contato</button>
+<AdminPageHeader Title="Contact" Description="Manage contact destinations, translated labels, and icons.">
+    <button class="admin-primary-button" type="button" disabled="@(loading || siteDefaultLanguageId is null)" @onclick="NewItem">＋ Add contact</button>
 </AdminPageHeader>
 
 @if (!string.IsNullOrWhiteSpace(message))
@@ -21,16 +21,16 @@
 
 @if (loading)
 {
-    <section class="admin-panel"><div class="loading-state">Carregando contatos…</div></section>
+    <section class="admin-panel"><div class="loading-state">Loading contacts…</div></section>
 }
 else if (languages.Count == 0 || siteDefaultLanguageId is null)
 {
     <section class="admin-panel">
         <div class="empty-state">
             <span>文</span>
-            <h2>Configure o idioma padrão</h2>
-            <p>Os rótulos de contato precisam de um idioma padrão para preservar as traduções.</p>
-            <a class="secondary-button" href="/admin/site-languages">Gerenciar idiomas do site</a>
+            <h2>Configure the default language</h2>
+            <p>Contact labels require a default language to manage translations.</p>
+            <a class="secondary-button" href="/admin/site-languages">Manage site languages</a>
         </div>
     </section>
 }
@@ -39,31 +39,31 @@ else
     <section class="admin-panel list-panel">
         <div class="panel-heading">
             <div>
-                <h2>Tipos e destinos cadastrados</h2>
-                <p>Cada registro é um tipo de contato configurável, com identificador estável, rótulo traduzido e destino próprio.</p>
+                <h2>Contact links</h2>
+                <p>Each entry has a stable identifier, a translated label, and its own destination.</p>
             </div>
             <label class="contact-search">
-                <span>Pesquisar</span>
-                <InputText @bind-Value="searchTerm" @bind-Value:event="oninput" placeholder="Rótulo, destino ou ícone" />
+                <span>Search</span>
+                <InputText @bind-Value="searchTerm" @bind-Value:event="oninput" placeholder="Label, destination, or icon" />
             </label>
         </div>
 
-        <AdminDataTable Items="filteredItems" ColumnCount="7" EmptyMessage="Nenhum contato encontrado.">
+        <AdminDataTable Items="filteredItems" ColumnCount="7" EmptyMessage="No contacts found.">
             <Header>
-                <tr><th>ID</th><th>Tipo / rótulo</th><th>Destino</th><th>Ícone</th><th>Ordem</th><th>Status</th><th class="actions-column">Ações</th></tr>
+                <tr><th>ID</th><th>Type / label</th><th>Destination</th><th>Icon</th><th>Order</th><th>Status</th><th class="actions-column">Actions</th></tr>
             </Header>
             <Row Context="item">
                 <tr>
                     <td><code>#@item.Id</code></td>
-                    <td><strong>@(string.IsNullOrWhiteSpace(item.Name) ? "Sem rótulo" : item.Name)</strong></td>
+                    <td><strong>@(string.IsNullOrWhiteSpace(item.Name) ? "No label" : item.Name)</strong></td>
                     <td><span class="contact-admin-destination">@item.Url</span></td>
                     <td><span class="contact-admin-icon"><ContactIcon Icon="@item.Icon" />@IconLabel(item.Icon)</span></td>
                     <td>@item.DisplayOrder</td>
-                    <td><span class="status-pill">@(item.IsVisible ? "Ativo" : "Inativo")</span></td>
+                    <td><span class="status-pill">@(item.IsVisible ? "Active" : "Inactive")</span></td>
                     <td>
                         <div class="row-actions">
-                            <button type="button" class="text-action" @onclick="() => Edit(item)">Editar</button>
-                            <button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Excluir</button>
+                            <button type="button" class="text-action" @onclick="() => Edit(item)">Edit</button>
+                            <button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Delete</button>
                         </div>
                     </td>
                 </tr>
@@ -72,7 +72,7 @@ else
     </section>
 }
 
-<AdminModal IsOpen="showForm" IsOpenChanged="SetFormOpen" Title="@(form.Id == 0 ? "Novo contato" : "Editar contato")">
+<AdminModal IsOpen="showForm" IsOpenChanged="SetFormOpen" Title="@(form.Id == 0 ? "Add contact" : "Edit contact")">
     <ChildContent>
         @if (editContext is EditContext context)
         {
@@ -81,17 +81,17 @@ else
                 <ValidationSummary class="validation-summary" />
                 <div class="form-grid">
                     <div class="field field-wide">
-                        <AdminTranslatedField Label="Nome / tipo do contato" Languages="languages" @bind-Values="form.Translations" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="200" />
-                        <small>Use qualquer rótulo; não há uma lista fixa de redes sociais ou categorias.</small>
+                        <AdminTranslatedField Label="Contact name / type" Languages="languages" @bind-Values="form.Translations" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="200" />
+                        <small>Use any label; there is no fixed list of social networks or categories.</small>
                     </div>
                     <div class="field field-wide">
-                        <label for="contact-destination">URL ou endereço de e-mail</label>
-                        <InputText id="contact-destination" @bind-Value="form.Url" maxlength="2048" placeholder="https://... ou nome@dominio.com" />
+                        <label for="contact-destination">URL or email address</label>
+                        <InputText id="contact-destination" @bind-Value="form.Url" maxlength="2048" placeholder="https://... or name@example.com" />
                         <ValidationMessage For="@(() => form.Url)" />
-                        <small>Prefira HTTPS; URLs HTTP e e-mails simples (normalizados para mailto:) também são aceitos.</small>
+                        <small>HTTPS is recommended. HTTP URLs and plain email addresses (normalized to mailto:) are also supported.</small>
                     </div>
                     <div class="field">
-                        <label for="contact-icon">Ícone</label>
+                        <label for="contact-icon">Icon</label>
                         <InputSelect id="contact-icon" @bind-Value="form.Icon">
                             @foreach (var icon in ContactIconCatalog.Options)
                             {
@@ -101,24 +101,24 @@ else
                         <ValidationMessage For="@(() => form.Icon)" />
                     </div>
                     <div class="field">
-                        <label>Ordem de exibição</label>
+                        <label>Display order</label>
                         <InputNumber @bind-Value="form.DisplayOrder" min="0" />
                         <ValidationMessage For="@(() => form.DisplayOrder)" />
                     </div>
                     <div class="field">
-                        <label class="checkbox-field"><InputCheckbox @bind-Value="form.IsVisible" /> Contato ativo e visível no site</label>
+                        <label class="checkbox-field"><InputCheckbox @bind-Value="form.IsVisible" /> Active and visible on the site</label>
                     </div>
                 </div>
             </EditForm>
         }
     </ChildContent>
     <Footer>
-        <button type="button" class="secondary-button" @onclick="CancelForm">Cancelar</button>
-        <button type="button" class="admin-primary-button" disabled="@saving" @onclick="Save">@(saving ? "Salvando…" : form.Id == 0 ? "Criar contato" : "Salvar alterações")</button>
+        <button type="button" class="secondary-button" @onclick="CancelForm">Cancel</button>
+        <button type="button" class="admin-primary-button" disabled="@saving" @onclick="Save">@(saving ? "Saving…" : form.Id == 0 ? "Create contact" : "Save changes")</button>
     </Footer>
 </AdminModal>
 
-<AdminConfirmDialog IsOpen="confirmDelete" IsOpenChanged="SetConfirmDelete" Title="Excluir contato" Message="@deleteMessage" ConfirmLabel="Excluir" OnConfirm="Delete" />
+<AdminConfirmDialog IsOpen="confirmDelete" IsOpenChanged="SetConfirmDelete" Title="Delete contact" Message="@deleteMessage" ConfirmLabel="Delete" OnConfirm="Delete" />
 
 @code {
     private IReadOnlyList<SiteLanguage> languages = [];
@@ -159,7 +159,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load contact administration.");
-            SetMessage("Não foi possível carregar os contatos. Verifique a disponibilidade do banco e tente novamente.", "error");
+            SetMessage("Could not load contacts. Check database availability and try again.", "error");
         }
         finally
         {
@@ -182,7 +182,7 @@ else
     {
         if (siteDefaultLanguageId is not int defaultLanguageId)
         {
-            SetMessage("Configure um idioma padrão antes de criar contatos.", "error");
+            SetMessage("Configure a default language before adding contacts.", "error");
             return;
         }
 
@@ -230,7 +230,7 @@ else
             showForm = false;
             editContext = null;
             await LoadAsync();
-            SetMessage(isNew ? "Contato criado com sucesso." : "Contato atualizado com sucesso.");
+            SetMessage(isNew ? "Contact created." : "Contact updated.");
         }
         catch (InvalidOperationException ex)
         {
@@ -239,7 +239,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save contact link {ContactLinkId}.", form.Id);
-            SetMessage("Não foi possível salvar o contato. Os dados preenchidos foram mantidos para nova tentativa.", "error");
+            SetMessage("Could not save the contact. Your changes were kept so you can try again.", "error");
         }
         finally
         {
@@ -250,7 +250,7 @@ else
     private void AskDelete(ContactLinkListItem item)
     {
         deleteTarget = item;
-        deleteMessage = $"Excluir “{item.Name}” e suas traduções?";
+        deleteMessage = $"Delete “{item.Name}” and its translations?";
         confirmDelete = true;
     }
 
@@ -263,7 +263,7 @@ else
         {
             await Admin.DeleteContactLinkAsync(deleteTarget.Id);
             await LoadAsync();
-            SetMessage("Contato excluído com sucesso.");
+            SetMessage("Contact deleted.");
         }
         catch (InvalidOperationException ex)
         {
@@ -272,7 +272,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to delete contact link {ContactLinkId}.", deleteTarget.Id);
-            SetMessage("Não foi possível excluir o contato. Tente novamente.", "error");
+            SetMessage("Could not delete the contact. Try again.", "error");
         }
         finally
         {
@@ -313,7 +313,7 @@ else
             catch (Exception ex)
             {
                 Logger.LogError(ex, "Failed to refresh contact labels for the selected language.");
-                SetMessage("Não foi possível atualizar os contatos para o idioma selecionado.", "error");
+                SetMessage("Could not update contacts for the selected language.", "error");
             }
             StateHasChanged();
         });
@@ -321,7 +321,7 @@ else
 
     private static string IconLabel(string? key)
         => ContactIconCatalog.Options.FirstOrDefault(option =>
-            string.Equals(option.Key, key, StringComparison.OrdinalIgnoreCase))?.Label ?? "Link genérico";
+            string.Equals(option.Key, key,             StringComparison.OrdinalIgnoreCase))?.Label ?? "Generic link";
 
     private void SetMessage(string text, string kind = "success")
     {

@@ -11,12 +11,12 @@ public static class SiteSectionCatalog
 {
     public static IReadOnlyList<SiteSectionDefinition> Sections { get; } =
     [
-        new("hero", "/#inicio", "Hero", "Hero", 1),
-        new("projects", "/#projetos", "Projects", "Projects", 2),
-        new("technologies", "/#tecnologias", "Technologies", "Technologies", 3),
-        new("experience", "/#experiencia", "Experience", "Experience", 4),
-        new("about", "/#sobre", "About", "About", 5),
-        new("contact", "/#contato", "Contact", "Contact", 6)
+        new("hero", "/", "Home", "Home", 1),
+        new("projects", "/projects", "Projects", "Projects", 2),
+        new("technologies", "/technologies", "Technologies", "Technologies", 3),
+        new("experience", "/experience", "Experience", "Experience", 4),
+        new("about", "/about", "About", "About", 5),
+        new("contact", "/contact", "Contact", "Contact", 6)
     ];
 
     public static IReadOnlyCollection<string> Keys { get; } = Sections.Select(x => x.Key).ToArray();

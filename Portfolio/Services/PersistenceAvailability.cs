@@ -14,10 +14,10 @@ public sealed class PersistenceAvailability : IPersistenceAvailability
     public bool IsAvailable { get; }
     public bool IsDemoMode { get; }
     public string Notice => IsDemoMode
-        ? "O Preview usa conteúdo demonstrativo somente para visualização. Nenhuma alteração é persistida."
-        : "Banco não configurado neste ambiente Development. Operações persistentes estão indisponíveis.";
+        ? "Preview mode uses demonstration content for display only. Changes are not saved."
+        : "The database is not configured in this Development environment. Persistent operations are unavailable.";
     public string UnavailableMessage =>
-        "O banco PostgreSQL não está configurado. Configure ConnectionStrings:Portfolio no ambiente Development para habilitar operações persistentes.";
+        "PostgreSQL is not configured. Set ConnectionStrings:Portfolio in the Development environment to enable persistent operations.";
 
     public void EnsureAvailable()
     {

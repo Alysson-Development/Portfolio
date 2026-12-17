@@ -54,11 +54,11 @@ public class SiteSectionTranslation
 public class ThemeSettings
 {
     public int Id { get; set; }
-    public string PrimaryColor1 { get; set; } = "#6B7280";
-    public string PrimaryColor2 { get; set; } = "#F3F4F6";
-    public string PrimaryColor3 { get; set; } = "#111111";
-    public string FixedBlack { get; set; } = "#000000";
-    public string FixedWhite { get; set; } = "#FFFFFF";
+    public string PrimaryColor1 { get; set; } = "#44210D";
+    public string PrimaryColor2 { get; set; } = "#FFDCB5";
+    public string PrimaryColor3 { get; set; } = "#C28239";
+    public string FixedBlack { get; set; } = "#44210D";
+    public string FixedWhite { get; set; } = "#FFDCB5";
 }
 
 public class FontSettings

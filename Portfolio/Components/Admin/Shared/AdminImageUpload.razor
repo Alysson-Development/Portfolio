@@ -1,13 +1,13 @@
 @namespace Portfolio.Components.Admin
 <div class="image-upload">
     <div class="image-preview @(string.IsNullOrWhiteSpace(Value) ? "empty" : "")">
-        @if (!string.IsNullOrWhiteSpace(Preview)) { <img src="@Preview" alt="Prévia da imagem" data-portfolio-image="true" /> }
+        @if (!string.IsNullOrWhiteSpace(Preview)) { <img src="@Preview" alt="Image preview" data-portfolio-image="true" /> }
         else { <span class="portfolio-image-placeholder" aria-hidden="true"></span> }
     </div>
     <div class="image-upload-controls">
-        <label class="upload-picker">Selecionar imagem<input type="file" accept=".png,.jpg,.jpeg,.webp" @ref="fileInput" @onchange="FileSelected" /></label>
-        <span class="upload-filename">@(_selectedName ?? "PNG, JPG ou WebP · até 5 MB")</span>
-        @if (_selected) { <button type="button" class="upload-submit" disabled="@_busy" @onclick="Upload">@(_busy ? "Enviando…" : "Enviar imagem")</button> }
+        <label class="upload-picker">Select image<input type="file" accept=".png,.jpg,.jpeg,.webp" @ref="fileInput" @onchange="FileSelected" /></label>
+        <span class="upload-filename">@(_selectedName ?? "PNG, JPG, or WebP · up to 5 MB")</span>
+        @if (_selected) { <button type="button" class="upload-submit" disabled="@_busy" @onclick="Upload">@(_busy ? "Uploading…" : "Upload image")</button> }
         @if (!string.IsNullOrWhiteSpace(_error)) { <span class="upload-error" role="alert">@_error</span> }
     </div>
 </div>
@@ -27,14 +27,14 @@
     {
         try
         {
-            var module = _module ?? throw new InvalidOperationException("O módulo de imagens ainda está carregando.");
+            var module = _module ?? throw new InvalidOperationException("The image module is still loading.");
             _error = null;
             _selected = true;
             _selectedName = await module.InvokeAsync<string>("selectedFileName", fileInput);
             Preview = await module.InvokeAsync<string>("preview", fileInput);
             StateHasChanged();
         }
-        catch (Exception ex) { Logger.LogError(ex, "Failed to select image for Admin upload ({ImageKind})", Kind); _error = "Não foi possível abrir a prévia do arquivo."; }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to select image for Admin upload ({ImageKind})", Kind); _error = "Could not preview the selected image."; }
     }
     private async Task Upload()
     {
@@ -42,7 +42,7 @@
         _error = null;
         try
         {
-            var module = _module ?? throw new InvalidOperationException("O módulo de imagens ainda está carregando.");
+            var module = _module ?? throw new InvalidOperationException("The image module is still loading.");
             var result = await module.InvokeAsync<AssetUploadResult>("uploadAssetInput", fileInput, "Image");
             var url = result.Url;
             await AssetIdChanged.InvokeAsync(result.Id);
@@ -51,7 +51,7 @@
             _selectedName = null;
             await ValueChanged.InvokeAsync(url);
         }
-        catch (Exception ex) { Logger.LogError(ex, "Failed to upload Admin image ({ImageKind})", Kind); _error = "Não foi possível enviar a imagem. Confira o formato e o limite de 5 MB."; }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to upload Admin image ({ImageKind})", Kind); _error = "Could not upload the image. Check the supported format and 5 MB size limit."; }
         finally { _busy = false; }
     }
     [Inject] private IJSRuntime JS { get; set; } = default!;

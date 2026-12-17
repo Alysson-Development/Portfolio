@@ -81,4 +81,7 @@ public sealed record ExperienceSectionLabels(
             ? start
             : $"{start} — {end}";
     }
+
+    public string? FormatCardDate(PublicExperienceView experience)
+        => ExperienceDuration.FormatMonthYear(experience.EndDate ?? experience.StartDate);
 }

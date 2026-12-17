@@ -129,11 +129,11 @@ public sealed class PortfolioStructureInitializer(
         {
             db.ThemeSettings.Add(new ThemeSettings
             {
-                PrimaryColor1 = "#6B7280",
-                PrimaryColor2 = "#F3F4F6",
-                PrimaryColor3 = "#111111",
-                FixedBlack = "#000000",
-                FixedWhite = "#FFFFFF"
+                PrimaryColor1 = "#44210D",
+                PrimaryColor2 = "#FFDCB5",
+                PrimaryColor3 = "#C28239",
+                FixedBlack = "#44210D",
+                FixedWhite = "#FFDCB5"
             });
         }
 

@@ -10,7 +10,7 @@
     min-height: var(--navbar-height, 6.25rem);
     padding: 0 clamp(1rem, 3vw, 3.75rem);
     border-bottom: 1px solid var(--border-default);
-    background: var(--color-primary);
+    background: var(--color-accent);
     box-shadow: 0 0.25rem 0.75rem var(--glow-primary-subtle);
 }
 
@@ -38,7 +38,7 @@
     grid-area: category;
     min-width: 0;
     margin: 0;
-    color: var(--color-on-primary);
+    color: var(--color-on-accent);
     font-size: clamp(0.95rem, 1.5vw, 1.35rem);
     line-height: 1.2;
     overflow-wrap: anywhere;
@@ -52,7 +52,7 @@
 
 .project-detail-title h1 {
     margin: 0;
-    color: var(--color-on-primary);
+    color: var(--color-on-accent);
     font-family: var(--font-family-heading, "Adumu", Impact, sans-serif);
     font-size: clamp(1.5rem, 3vw, 3rem);
     line-height: 1.05;
@@ -61,7 +61,7 @@
 
 .project-detail-title p {
     margin: 0.2rem 0 0;
-    color: var(--color-on-primary);
+    color: var(--color-on-accent);
     font-size: clamp(0.85rem, 1.3vw, 1.2rem);
     line-height: 1.15;
     overflow-wrap: anywhere;
@@ -75,7 +75,7 @@
 }
 
 .project-detail-period dt {
-    color: var(--color-on-primary);
+    color: var(--color-on-accent);
     font-size: 0.8rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -83,7 +83,7 @@
 
 .project-detail-period dd {
     margin: 0.15rem 0 0;
-    color: var(--color-on-primary);
+    color: var(--color-on-accent);
     font-family: var(--font-family-heading, "Adumu", Impact, sans-serif);
     font-size: clamp(1rem, 1.7vw, 1.5rem);
     line-height: 1.1;
@@ -99,9 +99,9 @@
     appearance: none;
     border: 3px solid var(--color-primary);
     border-radius: 50%;
-    background: var(--color-accent);
-    box-shadow: 0 0.35rem 0 var(--color-primary);
-    color: var(--color-on-accent);
+    background: var(--color-primary);
+    box-shadow: 0 0.35rem 0 var(--color-accent);
+    color: var(--color-on-primary);
     font-family: var(--font-family-heading, "Adumu", Impact, sans-serif);
     font-size: 1.05rem;
     text-align: center;
@@ -144,11 +144,30 @@
     width: min(100%, 1600px);
     min-width: 0;
     margin-inline: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 0.85fr);
+    align-items: start;
+    gap: clamp(1.5rem, 3vw, 3rem);
 }
 
 .project-detail-content,
 .project-detail-technologies-section {
     min-width: 0;
+}
+
+.project-details-container > .project-detail-gallery,
+.project-details-container > .project-detail-actions {
+    grid-column: 1 / -1;
+}
+
+.project-details-container > .project-detail-gallery {
+    width: 100vw;
+    min-width: 0;
+    margin-inline: calc(50% - 50vw);
+}
+
+.project-details-container > .project-detail-technologies-section {
+    margin-top: 0;
 }
 
 .project-detail-content > h2,
@@ -174,8 +193,8 @@
     padding: clamp(1.15rem, 2.5vw, 2rem);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    box-shadow: 0 0.3rem 1rem rgba(17, 17, 17, 0.05);
+    background: var(--color-background);
+    box-shadow: var(--shadow-card);
 }
 
 .project-detail-block h3 {
@@ -216,7 +235,7 @@
     padding: 1rem;
     border: 1px solid var(--border-default);
     border-radius: var(--radius-md);
-    background: var(--color-surface);
+    background: var(--color-background);
 }
 
 .project-detail-technologies li > img,
@@ -275,7 +294,7 @@
     background: transparent;
     color: var(--color-text);
     font: inherit;
-    font-weight: 700;
+    font-weight: 400;
     line-height: 1.2;
     text-align: center;
     text-decoration: none;
@@ -300,7 +319,7 @@
     padding: 0.35rem 0;
     color: var(--color-text-secondary);
     font: inherit;
-    font-weight: 700;
+    font-weight: 400;
     line-height: 1.3;
     text-decoration: underline;
     text-underline-offset: 0.2em;
@@ -339,6 +358,11 @@
         box-shadow: 0 0.15rem 0 var(--color-primary);
         font-size: 0.8rem;
     }
+
+    .project-details-container {
+        grid-template-columns: minmax(0, 1.2fr) minmax(15rem, 0.8fr);
+        gap: 1.5rem;
+    }
 }
 
 @media (max-width: 540px) {
@@ -350,6 +374,15 @@
         gap: 0.35rem 0.45rem;
         min-height: 0;
         padding: 0.35rem 0.55rem 0.55rem;
+    }
+
+    .project-details-container {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .project-details-container > .project-detail-gallery,
+    .project-details-container > .project-detail-actions {
+        grid-column: 1;
     }
 
     .project-detail-brand,

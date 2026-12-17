@@ -6,20 +6,20 @@
     {
         <article class="admin-rich-text-block">
             <div class="admin-rich-text-block__heading">
-                <strong>Bloco @(block.DisplayOrder + 1)</strong>
+                <strong>Block @(block.DisplayOrder + 1)</strong>
                 <div class="row-actions">
-                    <button type="button" class="text-action" aria-label="Mover bloco para cima" disabled="@(block.DisplayOrder == 0)" @onclick="() => Move(block, -1)">↑</button>
-                    <button type="button" class="text-action" aria-label="Mover bloco para baixo" disabled="@(block.DisplayOrder == Blocks.Count - 1)" @onclick="() => Move(block, 1)">↓</button>
-                    <button type="button" class="text-action danger-action" @onclick="() => Remove(block)">Remover</button>
+                    <button type="button" class="text-action" aria-label="Move block up" disabled="@(block.DisplayOrder == 0)" @onclick="() => Move(block, -1)">↑</button>
+                    <button type="button" class="text-action" aria-label="Move block down" disabled="@(block.DisplayOrder == Blocks.Count - 1)" @onclick="() => Move(block, 1)">↓</button>
+                    <button type="button" class="text-action danger-action" @onclick="() => Remove(block)">Remove</button>
                 </div>
             </div>
             <div class="form-grid">
-                <div class="field field-wide"><AdminTranslatedField Label="Título opcional" Languages="Languages" @bind-Values="block.Titles" DefaultLanguageId="SelectedLanguageId" SiteDefaultLanguageId="SiteDefaultLanguageId" MaxLength="300" /></div>
-                <div class="field field-wide"><AdminTranslatedField Label="Conteúdo" Languages="Languages" @bind-Values="block.Contents" DefaultLanguageId="SelectedLanguageId" SiteDefaultLanguageId="SiteDefaultLanguageId" Multiline="true" Rows="5" MaxLength="100000" /></div>
+                <div class="field field-wide"><AdminTranslatedField Label="Optional title" Languages="Languages" @bind-Values="block.Titles" DefaultLanguageId="SelectedLanguageId" SiteDefaultLanguageId="SiteDefaultLanguageId" MaxLength="300" /></div>
+                <div class="field field-wide"><AdminTranslatedField Label="Content" Languages="Languages" @bind-Values="block.Contents" DefaultLanguageId="SelectedLanguageId" SiteDefaultLanguageId="SiteDefaultLanguageId" Multiline="true" Rows="5" MaxLength="100000" /></div>
             </div>
         </article>
     }
-    <button type="button" class="secondary-button" @onclick="Add">Adicionar bloco</button>
+    <button type="button" class="secondary-button" @onclick="Add">Add block</button>
 </div>
 
 @code {

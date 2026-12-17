@@ -10,70 +10,70 @@
 @inject IAssetService AssetManager
 @inject ILogger<AdminTechnologies> Logger
 
-<AdminPageHeader Title="Tecnologias" Description="Gerencie as tecnologias, suas traduções e as áreas dinâmicas do portfólio.">
-    <button class="admin-primary-button" type="button" @onclick="NewItem">＋ Nova tecnologia</button>
+<AdminPageHeader Title="Technologies" Description="Manage technologies, their translations, and portfolio groups.">
+    <button class="admin-primary-button" type="button" @onclick="NewItem">＋ Add technology</button>
 </AdminPageHeader>
 
 @if (!string.IsNullOrWhiteSpace(message)) { <AdminAlert Message="@message" Kind="@messageKind" OnDismiss="DismissMessage" /> }
 @if (loading)
 {
-    <section class="admin-panel"><div class="loading-state">Carregando tecnologias…</div></section>
+    <section class="admin-panel"><div class="loading-state">Loading technologies…</div></section>
 }
 else
 {
     <section class="admin-panel list-panel">
-        <div class="panel-heading"><div><h2>Tecnologias cadastradas</h2><p>@items.Count @(items.Count == 1 ? "tecnologia" : "tecnologias")</p></div></div>
-        <AdminDataTable Items="items" ColumnCount="6" EmptyMessage="Nenhuma tecnologia cadastrada. Adicione a primeira tecnologia.">
-            <Header><tr><th>Tecnologia</th><th>Área</th><th>Exibição</th><th>Status</th><th>Ordem</th><th class="actions-column">Ações</th></tr></Header>
+        <div class="panel-heading"><div><h2>Technologies</h2><p>@items.Count @(items.Count == 1 ? "technology" : "technologies")</p></div></div>
+        <AdminDataTable Items="items" ColumnCount="6" EmptyMessage="No technologies yet. Add your first technology.">
+            <Header><tr><th>Technology</th><th>Group</th><th>Display</th><th>Status</th><th>Order</th><th class="actions-column">Actions</th></tr></Header>
             <Row Context="item">
                 <tr>
                     <td><div class="record-with-image"><div class="technology-icon">@if (!string.IsNullOrWhiteSpace(item.IconUrl)) { <img src="@item.IconUrl" alt="" data-portfolio-image="true" /> } else { <span class="portfolio-image-placeholder" aria-hidden="true"></span> }</div><strong>@item.Name</strong></div></td>
                     <td><span class="status-pill">@item.CategoryName</span></td>
-                    <td>@(item.IsPortfolioTechnology ? "Portfólio" : "Experiências")</td>
-                    <td><span class="status-pill">@(item.IsActive ? "Ativa" : "Inativa")</span></td>
+                    <td>@(item.IsPortfolioTechnology ? "Portfolio" : "Experience")</td>
+                    <td><span class="status-pill">@(item.IsActive ? "Active" : "Inactive")</span></td>
                     <td>@item.DisplayOrder</td>
-                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => Edit(item)">Editar</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Excluir</button></div></td>
+                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => Edit(item)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Delete</button></div></td>
                 </tr>
             </Row>
         </AdminDataTable>
     </section>
 
-    <AdminCategoryManager Title="Áreas de tecnologia" Categories="areaModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" OnSave="SaveArea" OnDelete="DeleteArea" />
+    <AdminCategoryManager Title="Technology groups" Categories="areaModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" OnSave="SaveArea" OnDelete="DeleteArea" />
 }
 
-<AdminModal IsOpen="showForm" IsOpenChanged="SetFormOpen" Title="@(form.Id == 0 ? "Nova tecnologia" : "Editar tecnologia")">
+<AdminModal IsOpen="showForm" IsOpenChanged="SetFormOpen" Title="@(form.Id == 0 ? "Add technology" : "Edit technology")">
     <ChildContent>
         <EditForm Model="form" FormName="admin-technology-form" OnValidSubmit="Save">
             <DataAnnotationsValidator />
             <div class="form-grid">
-                <div class="field field-wide"><AdminTranslatedField Label="Nome" Languages="languages" @bind-Values="form.Names" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="200" /></div>
-                <div class="field field-wide"><AdminTranslatedField Label="Descrição" Languages="languages" @bind-Values="form.Descriptions" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="4" MaxLength="4000" /></div>
+                <div class="field field-wide"><AdminTranslatedField Label="Name" Languages="languages" @bind-Values="form.Names" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="200" /></div>
+                <div class="field field-wide"><AdminTranslatedField Label="Description" Languages="languages" @bind-Values="form.Descriptions" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="4" MaxLength="4000" /></div>
                 <div class="field">
-                    <label>Área da tecnologia</label>
+                    <label>Technology group</label>
                     <InputSelect @bind-Value="form.TechnologyAreaId">
-                        <option value="">Sem área (legado)</option>
+                        <option value="">No group (legacy)</option>
                         @foreach (var area in areas)
                         {
                             <option value="@area.Id">@NameFor(area.Translations)</option>
                         }
                     </InputSelect>
-                    @if (areas.Count == 0) { <small>Crie uma área abaixo antes de cadastrar tecnologias.</small> }
+                    @if (areas.Count == 0) { <small>Add a group below before creating technologies.</small> }
                 </div>
                 <div class="field"><label>URL</label><InputText @bind-Value="form.Url" placeholder="https://" maxlength="2000" /></div>
-                <div class="field"><label>Ordem de exibição</label><InputNumber @bind-Value="form.DisplayOrder" min="0" /></div>
-                <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsPortfolioTechnology" /> Exibir na seção pública de tecnologias</label></div>
-                <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsActive" /> Tecnologia ativa</label></div>
-                <div class="field field-wide"><label>Ícone</label><AdminImageUpload Kind="technology-icon" Value="form.IconUrl" ValueChanged="SetIconUrl" AssetId="form.IconAssetId" AssetIdChanged="SetIconAsset" /></div>
+                <div class="field"><label>Display order</label><InputNumber @bind-Value="form.DisplayOrder" min="0" /></div>
+                <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsPortfolioTechnology" /> Show in the public Technologies section</label></div>
+                <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsActive" /> Active</label></div>
+                <div class="field field-wide"><label>Icon</label><AdminImageUpload Kind="technology-icon" Value="form.IconUrl" ValueChanged="SetIconUrl" AssetId="form.IconAssetId" AssetIdChanged="SetIconAsset" /></div>
             </div>
         </EditForm>
     </ChildContent>
     <Footer>
-        <button type="button" class="secondary-button" @onclick="CancelForm">Cancelar</button>
-        <button type="button" class="admin-primary-button" disabled="@saving" @onclick="Save">@(saving ? "Salvando…" : form.Id == 0 ? "Criar tecnologia" : "Salvar alterações")</button>
+        <button type="button" class="secondary-button" @onclick="CancelForm">Cancel</button>
+        <button type="button" class="admin-primary-button" disabled="@saving" @onclick="Save">@(saving ? "Saving…" : form.Id == 0 ? "Create technology" : "Save changes")</button>
     </Footer>
 </AdminModal>
 
-<AdminConfirmDialog IsOpen="confirmDelete" IsOpenChanged="SetConfirmDelete" Title="Excluir tecnologia" Message="@deleteMessage" ConfirmLabel="Excluir" OnConfirm="Delete" />
+<AdminConfirmDialog IsOpen="confirmDelete" IsOpenChanged="SetConfirmDelete" Title="Delete technology" Message="@deleteMessage" ConfirmLabel="Delete" OnConfirm="Delete" />
 
 @code {
     private List<TechnologyEdit> items = [];
@@ -108,7 +108,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load technology administration.");
-            SetMessage("Não foi possível carregar as tecnologias. Verifique a conexão e tente novamente.", "error");
+            SetMessage("Could not load technologies. Check the database connection and try again.", "error");
         }
         finally { loading = false; }
     }
@@ -190,13 +190,13 @@ else
             persistedIconAssetId = form.IconAssetId;
             showForm = false;
             await LoadAsync();
-            SetMessage(isNew ? "Tecnologia criada com sucesso." : "Tecnologia atualizada com sucesso.");
+            SetMessage(isNew ? "Technology created." : "Technology updated.");
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save technology {TechnologyId}.", form.Id);
-            SetMessage("Não foi possível salvar a tecnologia. Os dados e arquivos enviados foram mantidos para nova tentativa.", "error");
+            SetMessage("Could not save the technology. Your changes and uploaded files were kept so you can try again.", "error");
         }
         finally { saving = false; }
     }
@@ -213,7 +213,7 @@ else
     private void AskDelete(TechnologyEdit item)
     {
         deleteTarget = item;
-        deleteMessage = $"Excluir “{item.Name}”? Tecnologias associadas a projetos ou experiências precisam ser desassociadas antes da exclusão.";
+        deleteMessage = $"Delete “{item.Name}”? Technologies linked to projects or experience entries must be unlinked first.";
         confirmDelete = true;
     }
 
@@ -224,13 +224,13 @@ else
         {
             await Admin.DeleteTechnologyAsync(deleteTarget.Id);
             await LoadAsync();
-            SetMessage("Tecnologia excluída com sucesso.");
+            SetMessage("Technology deleted.");
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to delete technology {TechnologyId}.", deleteTarget.Id);
-            SetMessage("Não foi possível excluir a tecnologia. Tente novamente.", "error");
+            SetMessage("Could not delete the technology. Try again.", "error");
         }
         finally { deleteTarget = null; }
     }
@@ -243,13 +243,13 @@ else
             await Admin.SaveAreaAsync(input);
             model.Id = input.Id;
             await LoadAsync();
-            SetMessage("Área de tecnologia salva com sucesso.");
+            SetMessage("Technology group saved.");
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); throw; }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save a technology area.");
-            SetMessage("Não foi possível salvar a área. Tente novamente.", "error");
+            SetMessage("Could not save the technology group. Try again.", "error");
             throw;
         }
     }
@@ -260,13 +260,13 @@ else
         {
             await Admin.DeleteAreaAsync(areaId);
             await LoadAsync();
-            SetMessage("Área de tecnologia excluída com sucesso.");
+            SetMessage("Technology group deleted.");
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); throw; }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to delete technology area {AreaId}.", areaId);
-            SetMessage("Não foi possível excluir a área. Tente novamente.", "error");
+            SetMessage("Could not delete the technology group. Try again.", "error");
             throw;
         }
     }
@@ -336,7 +336,7 @@ else
             return current.Name;
         if (siteDefaultLanguageId is int fallback && translations.TryGetValue(fallback, out var defaultText))
             return defaultText.Name;
-        return translations.Values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Name))?.Name ?? "(sem nome)";
+        return translations.Values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Name))?.Name ?? "(unnamed)";
     }
 
     private void OnEditingLanguageChanged()

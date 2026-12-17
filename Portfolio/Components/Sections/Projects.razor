@@ -1,6 +1,7 @@
 @using Portfolio.Models
 @using Portfolio.Services
 @using Microsoft.JSInterop
+@using System.Globalization
 @inject IJSRuntime JS
 @inject IPublicPortfolioDataService Content
 @inject ILogger<Projects> Logger
@@ -87,7 +88,7 @@
                 </div>
 
                 <div class="projects-progress" aria-hidden="true">
-                    <span style="width: @(ProgressWidth)%; transform: translateX(@(ProgressPosition)%);"></span>
+                    <span style="width: @(ProgressWidth.ToString(CultureInfo.InvariantCulture))%; transform: translateX(@(ProgressPosition.ToString(CultureInfo.InvariantCulture))%);"></span>
                 </div>
             }
         }

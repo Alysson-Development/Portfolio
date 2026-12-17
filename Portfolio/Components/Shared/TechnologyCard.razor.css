@@ -10,7 +10,7 @@
     border: 1px solid transparent;
     border-radius: 0.3rem;
     background: transparent;
-    color: var(--color-text);
+    color: var(--color-on-accent);
     font: inherit;
     text-align: center;
     cursor: pointer;
@@ -18,7 +18,7 @@
 }
 
 .technology-item:hover {
-    background: var(--color-surface-hover);
+    background: color-mix(in srgb, var(--color-accent) 84%, var(--color-primary));
     border-color: var(--color-border);
 }
 
@@ -37,7 +37,7 @@
     max-width: 100%;
     overflow-wrap: anywhere;
     font-size: 0.95rem;
-    font-weight: 600;
+    font-weight: 400;
     line-height: 1.25;
 }
 
@@ -47,10 +47,10 @@
     display: grid;
     place-items: center;
     border-radius: 0.35rem;
-    background: var(--color-surface-hover);
-    color: var(--color-accent-text);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: 400;
 }
 
 .technology-item-fallback.portfolio-image-placeholder {

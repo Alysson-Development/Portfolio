@@ -20,9 +20,9 @@
 .navbar-brand {
     position: absolute;
     top: 50%;
-    left: clamp(1rem, 3vw, 3.75rem);
-    width: 5rem;
-    height: 5rem;
+    left: 1.5rem;
+    width: 6.25rem;
+    height: 6.25rem;
     display: grid;
     place-items: center;
     transform: translateY(-50%);
@@ -44,18 +44,18 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: clamp(0.75rem, 2vw, 2rem);
+    gap: clamp(0.75rem, 3vw, 3.5rem);
     width: max-content;
     max-width: calc(100vw - 16rem);
     min-width: 0;
-    min-height: 4.5rem;
-    padding: 0 clamp(1.25rem, 3vw, 3rem);
+    min-height: 5.5rem;
+    padding: 0 clamp(1.25rem, 3vw, 3.5rem);
     box-sizing: border-box;
     overflow-x: auto;
-    border: 2px solid var(--border-strong);
+    border: 2px solid var(--color-primary);
     border-radius: 999px;
-    background: color-mix(in srgb, var(--color-primary) 88%, transparent);
-    box-shadow: var(--portfolio-control-shadow);
+    background: var(--color-accent);
+    box-shadow: 0 0.25rem 0 var(--color-primary);
     -webkit-backdrop-filter: blur(0.75rem);
     backdrop-filter: blur(0.75rem);
     scrollbar-width: none;
@@ -77,11 +77,11 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 3.25rem;
+    min-height: 3.5rem;
     padding: 0.55rem 0.15rem 0.8rem;
-    color: var(--color-on-primary);
+    color: var(--color-background);
     font-family: var(--font-family-heading, "Adumu", Impact, sans-serif);
-    font-size: clamp(0.95rem, 1.15vw, 1.35rem);
+    font-size: clamp(1.1rem, 1.55vw, 2rem);
     line-height: 1.1;
     text-decoration: none;
     white-space: nowrap;
@@ -107,12 +107,8 @@
 .navbar-navigation a:hover,
 .navbar-navigation a:focus-visible,
 .navbar-navigation a[aria-current="location"] {
-    color: var(--color-on-primary);
+    color: var(--color-on-accent);
     transform: translateY(-1px);
-}
-
-.navbar-navigation a[aria-current="location"] {
-    font-weight: 700;
 }
 
 .navbar-navigation a[aria-current="location"]::after {
@@ -134,17 +130,17 @@
 .navbar-language {
     position: absolute;
     top: 50%;
-    right: clamp(1rem, 3vw, 3.75rem);
-    width: 5rem;
-    height: 5rem;
-    padding: 0.5rem;
+    right: 1.5rem;
+    width: 6.25rem;
+    height: 6.25rem;
+    padding: 0.6875rem 0.5rem 0.3125rem;
     transform: translateY(-50%);
     appearance: none;
-    border: 3px solid var(--color-primary);
+    border: 3px solid var(--color-accent);
     border-radius: 50%;
-    background: var(--color-accent);
-    box-shadow: 0 0.35rem 0 var(--color-primary);
-    color: var(--color-on-accent);
+    background: var(--color-primary);
+    box-shadow: 0 0.35rem 0 var(--color-accent);
+    color: var(--color-on-primary);
     font-family: var(--font-family-heading, "Adumu", Impact, sans-serif);
     font-size: 1.05rem;
     text-align: center;
@@ -152,13 +148,32 @@
 }
 
 .portfolio-navbar--hero {
-    border-bottom: 1px solid var(--border-default);
-    background: var(--color-primary);
-    box-shadow: 0 0.25rem 0.75rem var(--glow-primary-subtle);
+    background: var(--color-accent);
+    border-bottom: 3px solid var(--color-primary);
+    box-shadow:
+        0 0.2rem 0 var(--color-primary),
+        0 0.6rem 1rem color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+
+.portfolio-navbar--sections {
+    transform: translateY(0.875rem);
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--color-accent) 48%, transparent) 0%,
+        color-mix(in srgb, var(--color-accent) 31%, transparent) 55%,
+        color-mix(in srgb, var(--color-accent) 16%, transparent) 78%,
+        transparent 100%
+    );
+}
+
+.portfolio-navbar--sections .navbar-navigation {
+    transform: translateX(-0.3vw);
 }
 
 .portfolio-navbar--hero .navbar-navigation {
-    transform: translateX(clamp(0rem, 9vw, 8.5rem));
+    gap: clamp(0.75rem, 3vw, 3.75rem);
+    padding-inline: 1rem;
+    transform: translateX(clamp(0rem, 15.3vw, 19.125rem));
     border-color: transparent;
     background: transparent;
     box-shadow: none;
@@ -167,12 +182,12 @@
 }
 
 .portfolio-navbar--hero .navbar-navigation a {
-    color: var(--color-on-primary);
+    color: var(--color-background);
 }
 
 .portfolio-navbar--hero .navbar-navigation a:hover,
 .portfolio-navbar--hero .navbar-navigation a:focus-visible {
-    color: var(--color-on-primary);
+    color: var(--color-on-accent);
 }
 
 @media (max-width: 800px) {
@@ -184,6 +199,10 @@
         gap: 0.25rem;
         justify-content: stretch;
         padding: 0.25rem 0.5rem;
+    }
+
+    .portfolio-navbar--sections {
+        transform: none;
     }
 
     .navbar-brand {
@@ -214,13 +233,20 @@
         grid-column: 3;
         width: 3.5rem;
         height: 3.5rem;
-        padding: 0.25rem;
+        padding: 0.4375rem 0.25rem 0.0625rem;
         transform: none;
         justify-self: end;
         font-size: 0.8rem;
     }
 
     .portfolio-navbar--hero .navbar-navigation {
+        transform: none;
+        gap: 1.1rem;
+        min-height: 3.4rem;
+        overflow-x: auto;
+    }
+
+    .portfolio-navbar--sections .navbar-navigation {
         transform: none;
         min-height: 3.4rem;
         overflow-x: auto;
@@ -233,7 +259,7 @@
     }
 
     .portfolio-navbar--hero .navbar-language {
-        box-shadow: 0 0.15rem 0 var(--color-primary);
+        box-shadow: 0 0.15rem 0 var(--color-accent);
     }
 }
 

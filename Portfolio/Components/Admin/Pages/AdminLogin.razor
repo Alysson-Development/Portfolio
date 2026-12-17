@@ -1,20 +1,20 @@
 @namespace Portfolio.Components.Admin
 @page "/admin/login"
 @layout AdminLoginLayout
-<PageTitle>Administração</PageTitle>
-<div class="login-card"><h1>Boas-vindas</h1>
-    <p>Acesse o painel para gerenciar o seu portfólio.</p>
+<PageTitle>Administration</PageTitle>
+<div class="login-card"><h1>Welcome</h1>
+    <p>Sign in to manage your portfolio.</p>
     @if (!PasswordConfigured)
     {
-        <p role="alert">A senha administrativa ainda não foi configurada. Defina a variável de ambiente Admin__Password e reinicie a aplicação.</p>
+        <p role="alert">The administrator password is not configured. Set the Admin__Password environment variable and restart the application.</p>
     }
     @if (ShowError)
     {
-        <p role="alert">Senha inválida.</p>
+        <p role="alert">Invalid password.</p>
     }
-    <form method="post" action="/admin/session"><label>Senha <input type="password" name="password"
+    <form method="post" action="/admin/session"><label>Password <input type="password" name="password"
                                                                     autocomplete="current-password" required disabled="@(!PasswordConfigured)"/></label>
-        <button class="admin-primary-button" type="submit" disabled="@(!PasswordConfigured)">Entrar no painel</button>
+        <button class="admin-primary-button" type="submit" disabled="@(!PasswordConfigured)">Sign in</button>
     </form>
 </div>
 

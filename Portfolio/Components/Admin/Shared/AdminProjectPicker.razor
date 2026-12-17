@@ -4,7 +4,7 @@
 <div class="admin-project-picker">
     @if (Items.Count == 0)
     {
-        <p class="admin-table-empty">Nenhum projeto cadastrado para associar.</p>
+        <p class="admin-table-empty">No projects available to associate.</p>
     }
     else
     {
@@ -12,7 +12,7 @@
         {
             <label class="admin-project-picker__item">
                 <input type="checkbox" checked="@SelectedIds.Contains(item.Id)" @onchange="args => SetSelected(item.Id, args.Value is true)" />
-                <span><strong>@item.Name</strong><small>@(string.IsNullOrWhiteSpace(item.CategoryName) ? "Sem categoria" : item.CategoryName)</small></span>
+                <span><strong>@item.Name</strong><small>@(string.IsNullOrWhiteSpace(item.CategoryName) ? "No category" : item.CategoryName)</small></span>
             </label>
         }
     }

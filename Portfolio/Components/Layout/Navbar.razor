@@ -56,8 +56,8 @@
     private bool preserveLanguageInUrls;
     private bool IsPortuguese
         => selectedLanguage?.Code.StartsWith("pt", StringComparison.OrdinalIgnoreCase) == true;
-    private string HomeLinkLabel => IsPortuguese ? "Ir para a página inicial" : "Go to the homepage";
-    private string NavigationLabel => IsPortuguese ? "Navegação principal" : "Primary navigation";
+    private string HomeLinkLabel => IsPortuguese ? "Ir para a página inicial" : "Go to Home";
+    private string NavigationLabel => "Primary navigation";
     private string LanguageSelectorLabel => IsPortuguese ? "Idioma do site" : "Site language";
     private string HomeHref
         => PublicNavigationRoutes.WithLanguage(HeroRoute, NavigationLanguageCode);
@@ -92,8 +92,14 @@
 
         var hero = await Content.GetPublicHeroContentAsync(selectedLanguage?.Id, defaultLanguage?.Id);
         logoUrl = PublicProjectUrls.NormalizeResourceUrl(hero?.LogoUrl);
-        links = (await Content.GetPublicNavigationAsync(selectedLanguage?.Id, defaultLanguage?.Id))
-            .Where(link => !string.Equals(link.Route, HeroRoute, StringComparison.Ordinal))
+        links = (await Content.GetPublicSectionsAsync(selectedLanguage?.Id, defaultLanguage?.Id))
+            .Where(section => section.ShowInNavigation && section.Key != "hero")
+            .OrderBy(section => section.DisplayOrder)
+            .Select(section =>
+            {
+                var definition = SiteSectionCatalog.Sections.Single(item => item.Key == section.Key);
+                return new PublicNavigationItem(definition.Route, definition.NavigationLabel);
+            })
             .ToList();
     }
 

@@ -13,89 +13,89 @@
 @inject IAssetService AssetManager
 @inject ILogger<AdminProjects> Logger
 
-<AdminPageHeader Title="Projetos" Description="Gerencie projetos, traduções, tecnologias e galerias de mídia.">
-    <button class="admin-primary-button" type="button" @onclick="NewProject">＋ Novo projeto</button>
+<AdminPageHeader Title="Projects" Description="Manage projects, translations, technologies, and media galleries.">
+    <button class="admin-primary-button" type="button" @onclick="NewProject">＋ Add project</button>
 </AdminPageHeader>
 
 @if (!string.IsNullOrWhiteSpace(message)) { <AdminAlert Message="@message" Kind="@messageKind" OnDismiss="DismissMessage" /> }
 @if (loading)
 {
-    <section class="admin-panel"><div class="loading-state">Carregando projetos…</div></section>
+    <section class="admin-panel"><div class="loading-state">Loading projects…</div></section>
 }
 else
 {
     <section class="admin-panel list-panel">
-        <div class="panel-heading"><div><h2>Projetos cadastrados</h2><p>@items.Count @(items.Count == 1 ? "projeto" : "projetos")</p></div></div>
-        <AdminDataTable Items="items" ColumnCount="6" EmptyMessage="Nenhum projeto cadastrado. Adicione o primeiro projeto.">
-            <Header><tr><th>Projeto</th><th>Categoria</th><th>Tecnologias</th><th>Publicação</th><th>Ordem</th><th class="actions-column">Ações</th></tr></Header>
+        <div class="panel-heading"><div><h2>Projects</h2><p>@items.Count @(items.Count == 1 ? "project" : "projects")</p></div></div>
+        <AdminDataTable Items="items" ColumnCount="6" EmptyMessage="No projects yet. Add your first project.">
+            <Header><tr><th>Project</th><th>Category</th><th>Technologies</th><th>Publication</th><th>Order</th><th class="actions-column">Actions</th></tr></Header>
             <Row Context="item">
                 <tr>
-                    <td><div class="record-with-image"><div class="record-thumbnail">@if (!string.IsNullOrWhiteSpace(item.CoverUrl)) { <img src="@item.CoverUrl" alt="" data-portfolio-image="true" /> } else { <span class="portfolio-image-placeholder" aria-hidden="true"></span> }</div><div><strong>@item.Name</strong><small>@(string.IsNullOrWhiteSpace(item.Organization) ? "Sem organização" : item.Organization)</small></div></div></td>
+                    <td><div class="record-with-image"><div class="record-thumbnail">@if (!string.IsNullOrWhiteSpace(item.CoverUrl)) { <img src="@item.CoverUrl" alt="" data-portfolio-image="true" /> } else { <span class="portfolio-image-placeholder" aria-hidden="true"></span> }</div><div><strong>@item.Name</strong><small>@(string.IsNullOrWhiteSpace(item.Organization) ? "No organization" : item.Organization)</small></div></div></td>
                     <td>@(item.CategoryName ?? "—")</td>
                     <td>@item.TechnologyCount</td>
-                    <td><span class="status-pill">@(item.IsPublished ? "Publicado" : "Rascunho")</span>@if (item.IsFeatured) { <small class="featured-label">Destaque</small> }</td>
+                    <td><span class="status-pill">@(item.IsPublished ? "Published" : "Draft")</span>@if (item.IsFeatured) { <small class="featured-label">Featured</small> }</td>
                     <td>@item.DisplayOrder</td>
-                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => Edit(item)">Editar</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Excluir</button></div></td>
+                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => Edit(item)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Delete</button></div></td>
                 </tr>
             </Row>
         </AdminDataTable>
     </section>
 
-    <AdminCategoryManager Title="Categorias de projetos" Categories="categoryModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" RequiresSlug="true" OnSave="SaveCategory" OnDelete="DeleteCategory" />
+    <AdminCategoryManager Title="Project categories" Categories="categoryModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" RequiresSlug="true" OnSave="SaveCategory" OnDelete="DeleteCategory" />
 }
 
-<AdminModal IsOpen="showForm" IsOpenChanged="SetFormOpen" Title="@(form.Id == 0 ? "Novo projeto" : "Editar projeto")">
+<AdminModal IsOpen="showForm" IsOpenChanged="SetFormOpen" Title="@(form.Id == 0 ? "Add project" : "Edit project")">
     <ChildContent>
         <EditForm Model="form" FormName="admin-project-form" OnValidSubmit="Save">
             <DataAnnotationsValidator />
             <div class="form-grid">
                 <div class="field field-wide">
-                    <AdminTranslatedField Label="Nome do projeto" Languages="languages" @bind-Values="form.Names" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="300" />
+                    <AdminTranslatedField Label="Project name" Languages="languages" @bind-Values="form.Names" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="300" />
                 </div>
                 <div class="field field-wide">
-                    <label>Slug público <span>*</span></label>
-                    <div class="input-with-action"><InputText @bind-Value="form.Slug" maxlength="160" placeholder="nome-do-projeto" /><button type="button" class="secondary-button" @onclick="SuggestSlug">Gerar do nome</button></div>
+                    <label>Public slug <span>*</span></label>
+                    <div class="input-with-action"><InputText @bind-Value="form.Slug" maxlength="160" placeholder="project-name" /><button type="button" class="secondary-button" @onclick="SuggestSlug">Generate from name</button></div>
                 </div>
                 <div class="field">
-                    <label>Categoria <span>*</span></label>
+                    <label>Category <span>*</span></label>
                     <InputSelect @bind-Value="form.ProjectCategoryId">
-                        <option value="">Selecione uma categoria</option>
+                        <option value="">Select a category</option>
                         @foreach (var category in categories)
                         {
                             <option value="@category.Id">@NameFor(category.Translations)</option>
                         }
                     </InputSelect>
-                    @if (categories.Count == 0) { <small>Crie uma categoria abaixo antes de cadastrar projetos.</small> }
+                    @if (categories.Count == 0) { <small>Add a category below before creating projects.</small> }
                 </div>
                 <div class="field">
-                    <label>Tipo do projeto <span>*</span></label>
+                    <label>Project type <span>*</span></label>
                     <InputSelect @bind-Value="form.Type">
                         <option value="@ProjectType.Software">Software</option>
-                        <option value="@ProjectType.Game">Jogo</option>
+                        <option value="@ProjectType.Game">Game</option>
                     </InputSelect>
                 </div>
-                <div class="field"><AdminTranslatedField Label="Organização / instituição" Languages="languages" @bind-Values="form.Organizations" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="300" /></div>
-                <div class="field field-wide"><AdminTranslatedField Label="Descrição curta" Languages="languages" @bind-Values="form.ShortDescriptions" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="4000" /></div>
-                <div class="field"><label>URL do repositório</label><InputText @bind-Value="form.RepositoryUrl" type="url" placeholder="https://" maxlength="2000" /></div>
-                <div class="field"><label>URL para acessar / jogar</label><InputText @bind-Value="form.PlayUrl" type="url" placeholder="https://" maxlength="2000" /></div>
-                <div class="field"><label>Data inicial</label><InputDate @bind-Value="form.StartDate" /></div>
-                <div class="field"><label>Data final</label><InputDate @bind-Value="form.EndDate" /></div>
-                <div class="field"><label>Ordem de exibição</label><InputNumber @bind-Value="form.DisplayOrder" min="0" /></div>
-                <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsPublished" /> Projeto publicado</label></div>
-                <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsFeatured" /> Destaque na página principal</label></div>
+                <div class="field"><AdminTranslatedField Label="Organization / institution" Languages="languages" @bind-Values="form.Organizations" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="300" /></div>
+                <div class="field field-wide"><AdminTranslatedField Label="Short description" Languages="languages" @bind-Values="form.ShortDescriptions" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="4000" /></div>
+                <div class="field"><label>Repository URL</label><InputText @bind-Value="form.RepositoryUrl" type="url" placeholder="https://" maxlength="2000" /></div>
+                <div class="field"><label>Project URL</label><InputText @bind-Value="form.PlayUrl" type="url" placeholder="https://" maxlength="2000" /></div>
+                <div class="field"><label>Start date</label><InputDate @bind-Value="form.StartDate" /></div>
+                <div class="field"><label>End date</label><InputDate @bind-Value="form.EndDate" /></div>
+                <div class="field"><label>Display order</label><InputNumber @bind-Value="form.DisplayOrder" min="0" /></div>
+                <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsPublished" /> Published</label></div>
+                <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsFeatured" /> Featured on the homepage</label></div>
                 <div class="field field-wide">
-                    <label>Descrição completa</label>
+                    <label>Full description</label>
                     <AdminRichTextBlocks @bind-Blocks="form.ContentBlocks" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" />
                 </div>
                 <div class="field field-wide">
-                    <label>Tecnologias</label>
+                    <label>Technologies</label>
                     <AdminTechnologyPicker Items="technologies" @bind-SelectedIds="form.TechnologyIds" />
                 </div>
                 <div class="field field-wide">
-                    <label>Galeria de mídia</label>
+                    <label>Media gallery</label>
                     @if (!string.IsNullOrWhiteSpace(form.LegacyCoverUrl) && form.Media.Count == 0)
                     {
-                        <div class="legacy-cover-notice"><img src="@form.LegacyCoverUrl" alt="Imagem legada do projeto" data-portfolio-image="true" /><span>Imagem legada. Ela será substituída automaticamente quando você adicionar a primeira imagem à galeria.</span></div>
+                        <div class="legacy-cover-notice"><img src="@form.LegacyCoverUrl" alt="Legacy project image" data-portfolio-image="true" /><span>Legacy image. It will be replaced automatically when you add the first gallery image.</span></div>
                     }
                     <AdminMediaGallery TMedia="ProjectMedia" Items="form.Media" ItemsChanged="MediaChanged" AssetUploaded="RegisterPendingAsset" DiscardTemporaryAsset="DiscardPendingAsset" />
                 </div>
@@ -103,12 +103,12 @@ else
         </EditForm>
     </ChildContent>
     <Footer>
-        <button type="button" class="secondary-button" @onclick="CancelForm">Cancelar</button>
-        <button type="button" class="admin-primary-button" disabled="@saving" @onclick="Save">@(saving ? "Salvando…" : form.Id == 0 ? "Criar projeto" : "Salvar alterações")</button>
+        <button type="button" class="secondary-button" @onclick="CancelForm">Cancel</button>
+        <button type="button" class="admin-primary-button" disabled="@saving" @onclick="Save">@(saving ? "Saving…" : form.Id == 0 ? "Create project" : "Save changes")</button>
     </Footer>
 </AdminModal>
 
-<AdminConfirmDialog IsOpen="confirmDelete" IsOpenChanged="SetConfirmDelete" Title="Excluir projeto" Message="@deleteMessage" ConfirmLabel="Excluir" OnConfirm="Delete" />
+<AdminConfirmDialog IsOpen="confirmDelete" IsOpenChanged="SetConfirmDelete" Title="Delete project" Message="@deleteMessage" ConfirmLabel="Delete" OnConfirm="Delete" />
 
 @code {
     private List<ProjectListItem> items = [];
@@ -143,7 +143,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load project administration.");
-            SetMessage("Não foi possível carregar os projetos. Verifique a conexão e tente novamente.", "error");
+            SetMessage("Could not load projects. Check the database connection and try again.", "error");
         }
         finally { loading = false; }
     }
@@ -232,7 +232,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load project {ProjectId} for editing.", item.Id);
-            SetMessage("Não foi possível abrir o projeto para edição.", "error");
+            SetMessage("Could not open the project for editing.", "error");
         }
     }
 
@@ -278,13 +278,13 @@ else
             pendingAssets.Clear();
             showForm = false;
             await LoadAsync();
-            SetMessage(isNew ? "Projeto criado com sucesso." : "Projeto atualizado com sucesso.");
+            SetMessage(isNew ? "Project created successfully." : "Project updated successfully.");
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save project {ProjectId}.", form.Id);
-            SetMessage("Não foi possível salvar o projeto. Os dados e arquivos enviados foram mantidos para nova tentativa.", "error");
+            SetMessage("Could not save the project. Your changes and uploaded files were kept so you can try again.", "error");
         }
         finally { saving = false; }
     }
@@ -357,7 +357,7 @@ else
     private void AskDelete(ProjectListItem item)
     {
         deleteTarget = item;
-        deleteMessage = $"Excluir “{item.Name}”? A mídia referenciada será preservada até a persistência e a verificação de referências.";
+        deleteMessage = $"Delete “{item.Name}”? Referenced media will be preserved until persistence and reference checks are complete.";
         confirmDelete = true;
     }
 
@@ -368,13 +368,13 @@ else
         {
             await Admin.DeleteProjectAsync(deleteTarget.Id);
             await LoadAsync();
-            SetMessage("Projeto excluído com sucesso.");
+            SetMessage("Project deleted successfully.");
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to delete project {ProjectId}.", deleteTarget.Id);
-            SetMessage("Não foi possível excluir o projeto. Tente novamente.", "error");
+            SetMessage("Could not delete the project. Try again.", "error");
         }
         finally { deleteTarget = null; }
     }
@@ -387,13 +387,13 @@ else
             await Admin.SaveCategoryAsync(input);
             model.Id = input.Id;
             await LoadAsync();
-            SetMessage("Categoria de projeto salva com sucesso.");
+            SetMessage("Project category saved successfully.");
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); throw; }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save a project category.");
-            SetMessage("Não foi possível salvar a categoria. Tente novamente.", "error");
+            SetMessage("Could not save the category. Try again.", "error");
             throw;
         }
     }
@@ -404,13 +404,13 @@ else
         {
             await Admin.DeleteCategoryAsync(categoryId);
             await LoadAsync();
-            SetMessage("Categoria de projeto excluída com sucesso.");
+            SetMessage("Project category deleted successfully.");
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); throw; }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to delete project category {CategoryId}.", categoryId);
-            SetMessage("Não foi possível excluir a categoria. Tente novamente.", "error");
+            SetMessage("Could not delete the category. Try again.", "error");
             throw;
         }
     }
@@ -446,7 +446,7 @@ else
             return current.Name;
         if (siteDefaultLanguageId is int fallback && translations.TryGetValue(fallback, out var defaultText))
             return defaultText.Name;
-        return translations.Values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Name))?.Name ?? "(sem nome)";
+        return translations.Values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Name))?.Name ?? "(unnamed)";
     }
 
     private void OnEditingLanguageChanged()

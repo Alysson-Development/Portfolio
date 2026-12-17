@@ -52,7 +52,7 @@
                 class="upload-submit"
                 disabled="@_busy"
                 @onclick="Upload">
-                @(_busy ? "Enviando…" : UploadButtonLabel)
+                @(_busy ? "Uploading…" : UploadButtonLabel)
             </button>
         }
 
@@ -81,7 +81,7 @@
     public string Accept { get; set; } = ".pdf";
 
     [Parameter]
-    public string Label { get; set; } = "Selecionar PDF";
+    public string Label { get; set; } = "Select PDF file";
 
     private ElementReference fileInput;
     private IJSObjectReference? _module;
@@ -108,7 +108,7 @@
         {
             var module = _module
                 ?? throw new InvalidOperationException(
-                    "O módulo de upload ainda está carregando.");
+                    "The upload module is still loading.");
 
             _error = null;
 
@@ -117,6 +117,14 @@
                 fileInput);
 
             _selected = !string.IsNullOrWhiteSpace(_selectedName);
+            if (IsFont && _selected && !string.Equals(
+                    Path.GetExtension(_selectedName),
+                    ".ttf",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                _selected = false;
+                _error = "Only TTF font files are allowed.";
+            }
 
             StateHasChanged();
         }
@@ -129,7 +137,7 @@
 
             _selected = false;
             _selectedName = null;
-            _error = "Não foi possível selecionar o arquivo.";
+            _error = "Could not select the file.";
         }
     }
 
@@ -142,7 +150,7 @@
         {
             var module = _module
                 ?? throw new InvalidOperationException(
-                    "O módulo de upload ainda está carregando.");
+                    "The upload module is still loading.");
 
             var result = await module.InvokeAsync<AssetUploadResult>("uploadAssetInput", fileInput, Kind);
             var url = result.Url;
@@ -161,8 +169,8 @@
                 Kind);
 
             _error = Kind.Equals("Font", StringComparison.OrdinalIgnoreCase)
-                ? "Não foi possível enviar a fonte. Confira se é um arquivo WOFF2 de até 5 MB."
-                : "Não foi possível enviar o arquivo. Confira o formato e o tamanho permitidos.";
+                ? "Could not upload the font. Use a valid TTF file up to 5 MB."
+                : "Could not upload the file. Check its allowed format and size.";
         }
         finally
         {
@@ -177,12 +185,12 @@
     private ILogger<AdminFileUpload> Logger { get; set; } = default!;
 
     private bool IsFont => Kind.Equals("Font", StringComparison.OrdinalIgnoreCase);
-    private string FileTypeLabel => IsFont ? "WOFF2" : "PDF";
-    private string CurrentFileLabel => IsFont ? "Fonte publicada" : "Arquivo publicado";
-    private string EmptyFileLabel => IsFont ? "Nenhuma fonte publicada" : "Nenhum arquivo publicado";
-    private string EmptyFileDescription => IsFont ? "Selecione uma fonte WOFF2." : "Selecione um arquivo PDF.";
-    private string UploadButtonLabel => IsFont ? "Enviar fonte" : Kind.Equals("Document", StringComparison.OrdinalIgnoreCase) ? "Enviar arquivo" : "Enviar currículo";
-    private string LinkLabel => IsFont ? "Abrir fonte" : "Abrir arquivo";
-    private string DefaultFileHint => IsFont ? "WOFF2 · até 5 MB" : "PDF · até 10 MB";
+    private string FileTypeLabel => IsFont ? "TTF" : "PDF";
+    private string CurrentFileLabel => IsFont ? "Published font" : "Published file";
+    private string EmptyFileLabel => IsFont ? "No font uploaded" : "No file uploaded";
+    private string EmptyFileDescription => IsFont ? "Select a TTF font." : "Select a PDF file.";
+    private string UploadButtonLabel => IsFont ? "Upload font" : Kind.Equals("Document", StringComparison.OrdinalIgnoreCase) ? "Upload file" : "Upload résumé";
+    private string LinkLabel => IsFont ? "Open font" : "Open file";
+    private string DefaultFileHint => IsFont ? "TTF · up to 5 MB" : "PDF · up to 10 MB";
     private sealed class AssetUploadResult { public int Id { get; set; } public string Url { get; set; } = ""; }
 }

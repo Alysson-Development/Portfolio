@@ -3,7 +3,8 @@
 <article class="experience-card">
     @{
         var imageUrl = PublicProjectUrls.NormalizeResourceUrl(Experience.ImageUrl);
-        var period = Labels.FormatPeriod(Experience);
+        var cardDate = Labels.FormatCardDate(Experience);
+        var cardDateValue = Experience.EndDate ?? Experience.StartDate;
     }
 
     @if (imageUrl is not null)
@@ -16,19 +17,16 @@
     }
 
     <div class="experience-card-content">
-        @if (!string.IsNullOrWhiteSpace(Experience.CategoryName))
-        {
-            <span class="experience-card-category">@Experience.CategoryName</span>
-        }
-
-        @if (!string.IsNullOrWhiteSpace(period))
-        {
-            <p class="experience-card-period" aria-label="@($"{Labels.Period}: {period}")">
-                @period
-            </p>
-        }
-
-        <h3 class="experience-card-title public-heading">@Experience.Position</h3>
+        <header class="experience-card-meta">
+            <h3 class="experience-card-title public-heading">@Experience.Position</h3>
+            @if (!string.IsNullOrWhiteSpace(cardDate))
+            {
+                <time class="experience-card-period"
+                      datetime="@(cardDateValue?.ToString("yyyy-MM"))">
+                    @cardDate
+                </time>
+            }
+        </header>
 
         @if (!string.IsNullOrWhiteSpace(Experience.Company))
         {

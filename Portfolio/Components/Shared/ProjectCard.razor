@@ -16,9 +16,37 @@
     <div class="project-card-content">
         <h3 class="project-card-title public-heading">@Project.Title</h3>
 
+        @if (!string.IsNullOrWhiteSpace(Project.Organization))
+        {
+            <p class="project-card-organization">@Project.Organization</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Project.CategoryName))
+        {
+            <p class="project-card-category">@Project.CategoryName</p>
+        }
+
         @if (!string.IsNullOrWhiteSpace(Project.Description))
         {
             <p class="project-card-description">@Project.Description</p>
+        }
+
+        @if (Project.ProjectTechnologies.Any(relationship =>
+            !string.IsNullOrWhiteSpace(relationship.Technology.Icon)))
+        {
+            <ul class="project-card-technologies">
+                @foreach (var relationship in Project.ProjectTechnologies.Where(relationship =>
+                    !string.IsNullOrWhiteSpace(relationship.Technology.Icon)))
+                {
+                    var iconUrl = PublicProjectUrls.NormalizeResourceUrl(relationship.Technology.Icon);
+                    if (iconUrl is not null)
+                    {
+                        <li aria-label="@relationship.Technology.Name">
+                            <img src="@iconUrl" alt="" loading="lazy" data-portfolio-image="true" />
+                        </li>
+                    }
+                }
+            </ul>
         }
 
         <div class="project-card-actions">

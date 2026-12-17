@@ -60,7 +60,7 @@ public sealed class AboutAdminService(
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var languages = await db.SiteLanguages.AsNoTracking().ToListAsync(cancellationToken);
         if (!languages.Any(x => x.IsDefault))
-            throw new InvalidOperationException("Configure um idioma padrão do site antes de editar a seção Sobre.");
+            throw new InvalidOperationException("Configure a default site language before editing the About section.");
         ValidateLanguageIds(input.SummaryTitleTranslations.Keys, languages);
         ValidateLanguageIds(input.SummaryTranslations.Keys, languages);
         ValidateContentBlocks(input.ContentBlocks, languages);
@@ -72,12 +72,12 @@ public sealed class AboutAdminService(
         var summaryBlock = input.SummaryBlockId == 0
             ? null
             : blocks.SingleOrDefault(x => x.Id == input.SummaryBlockId)
-                ?? throw new InvalidOperationException("O bloco de introdução não foi encontrado.");
+                ?? throw new InvalidOperationException("The introduction block was not found.");
 
         var detailIds = input.ContentBlocks.Where(x => x.Id > 0).Select(x => x.Id).ToArray();
         if (detailIds.Distinct().Count() != detailIds.Length
             || detailIds.Any(id => blocks.All(x => x.Id != id) || id == input.SummaryBlockId))
-            throw new InvalidOperationException("A descrição contém um bloco inválido ou duplicado.");
+            throw new InvalidOperationException("The description contains an invalid or duplicate block.");
 
         if (settings is null)
         {
@@ -117,7 +117,7 @@ public sealed class AboutAdminService(
         {
             var draft = orderedDrafts[index];
             if (draft.DisplayOrder < 0)
-                throw new InvalidOperationException("A ordem dos blocos não pode ser negativa.");
+                throw new InvalidOperationException("Block order cannot be negative.");
             var block = draft.Id > 0
                 ? existingDetails[draft.Id]
                 : new AboutContentBlock();
@@ -169,20 +169,20 @@ public sealed class AboutAdminService(
     {
         ArgumentNullException.ThrowIfNull(input);
         if (input.DisplayOrder < 0)
-            throw new InvalidOperationException("A ordem de exibição não pode ser negativa.");
+            throw new InvalidOperationException("Display order cannot be negative.");
 
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var languages = await db.SiteLanguages.AsNoTracking().ToListAsync(cancellationToken);
         var defaultLanguageId = GetDefaultLanguageId(languages);
         ValidateLanguageIds(input.Translations.Keys, languages);
         if (string.IsNullOrWhiteSpace(input.Translations.GetValueOrDefault(defaultLanguageId)?.Name))
-            throw new InvalidOperationException("Informe o nome da habilidade no idioma padrão.");
+            throw new InvalidOperationException("Enter the skill name in the default language.");
 
         var entity = input.Id == 0
             ? new SoftSkill()
             : await db.SoftSkills.Include(x => x.Translations)
                 .SingleOrDefaultAsync(x => x.Id == input.Id, cancellationToken)
-                ?? throw new InvalidOperationException("A habilidade não foi encontrada.");
+                ?? throw new InvalidOperationException("The skill was not found.");
         entity.DisplayOrder = input.DisplayOrder;
         entity.IsActive = input.IsActive;
         if (input.Id == 0) db.SoftSkills.Add(entity);
@@ -207,7 +207,7 @@ public sealed class AboutAdminService(
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var entity = await db.SoftSkills.SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
-            ?? throw new InvalidOperationException("A habilidade não foi encontrada.");
+            ?? throw new InvalidOperationException("The skill was not found.");
         db.SoftSkills.Remove(entity);
         await db.SaveChangesAsync(cancellationToken);
     }
@@ -250,7 +250,7 @@ public sealed class AboutAdminService(
     {
         ArgumentNullException.ThrowIfNull(input);
         if (input.DisplayOrder < 0)
-            throw new InvalidOperationException("A ordem de exibição não pode ser negativa.");
+            throw new InvalidOperationException("Display order cannot be negative.");
 
         var generalLevel = NormalizeLevel(input.GeneralLevel, "geral");
         var listening = NormalizeLevel(input.Listening, "Listening");
@@ -264,14 +264,14 @@ public sealed class AboutAdminService(
         ValidateLanguageIds(input.Translations.Keys, siteLanguages);
         var defaultTranslation = input.Translations.GetValueOrDefault(defaultLanguageId);
         if (string.IsNullOrWhiteSpace(defaultTranslation?.Name))
-            throw new InvalidOperationException("Informe o nome do idioma pessoal no idioma padrão do site.");
+            throw new InvalidOperationException("Enter the personal language name in the default site language.");
         await ValidateAssetAsync(db, input.CertificateAssetId, AssetKind.Document, cancellationToken);
 
         var entity = input.Id == 0
             ? new Language()
             : await db.Languages.Include(x => x.Translations)
                 .SingleOrDefaultAsync(x => x.Id == input.Id, cancellationToken)
-                ?? throw new InvalidOperationException("O idioma pessoal não foi encontrado.");
+                ?? throw new InvalidOperationException("The personal language was not found.");
         var oldCertificateAssetId = entity.CertificateAssetId;
         var certificate = input.CertificateAssetId is int certificateId
             ? await db.Assets.SingleAsync(x => x.Id == certificateId, cancellationToken)
@@ -313,7 +313,7 @@ public sealed class AboutAdminService(
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var entity = await db.Languages.SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
-            ?? throw new InvalidOperationException("O idioma pessoal não foi encontrado.");
+            ?? throw new InvalidOperationException("The personal language was not found.");
         var certificateAssetId = entity.CertificateAssetId;
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -332,13 +332,13 @@ public sealed class AboutAdminService(
         {
             var result = await assets.RequestDeletionAsync(assetId, cancellationToken);
             return result.RetryScheduled
-                ? ["A alteração foi persistida, mas um arquivo ficou pendente de exclusão."]
+                ? ["The change was saved, but one file is still pending deletion."]
                 : [];
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "About data was persisted, but cleanup for asset {AssetId} failed.", assetId);
-            return ["A alteração foi persistida, mas não foi possível concluir a limpeza de um arquivo."];
+            return ["The change was saved, but a file could not be cleaned up."];
         }
     }
 
@@ -350,9 +350,9 @@ public sealed class AboutAdminService(
     {
         if (assetId is not int id) return;
         var asset = await db.Assets.SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
-            ?? throw new InvalidOperationException("O arquivo selecionado não foi encontrado.");
+            ?? throw new InvalidOperationException("The selected file was not found.");
         if (asset.Kind != expectedKind || asset.DeletionStatus != AssetDeletionStatus.Active)
-            throw new InvalidOperationException("O arquivo selecionado não está ativo ou possui formato incompatível.");
+            throw new InvalidOperationException("The selected file is inactive or has an incompatible format.");
     }
 
     private static void ValidateContentBlocks(IEnumerable<AboutContentBlockEdit> blocks, IReadOnlyCollection<SiteLanguage> languages)
@@ -360,12 +360,12 @@ public sealed class AboutAdminService(
         foreach (var block in blocks)
         {
             if (block.DisplayOrder < 0)
-                throw new InvalidOperationException("A ordem dos blocos não pode ser negativa.");
+                throw new InvalidOperationException("Block order cannot be negative.");
             ValidateLanguageIds(block.Translations.Keys, languages);
             foreach (var translation in block.Translations.Values)
             {
                 if (translation.Content.Length > 100_000)
-                    throw new InvalidOperationException("O conteúdo de cada bloco deve ter no máximo 100.000 caracteres.");
+                    throw new InvalidOperationException("Each block can contain up to 100,000 characters.");
             }
         }
     }
@@ -374,17 +374,17 @@ public sealed class AboutAdminService(
     {
         var validIds = languages.Select(x => x.Id).ToHashSet();
         if (ids.Any(id => !validIds.Contains(id)))
-            throw new InvalidOperationException("Uma tradução referencia um idioma inexistente.");
+            throw new InvalidOperationException("A translation references a language that does not exist.");
     }
 
     private static int GetDefaultLanguageId(IReadOnlyCollection<SiteLanguage> languages)
         => languages.SingleOrDefault(x => x.IsDefault)?.Id
-            ?? throw new InvalidOperationException("Configure um idioma padrão do site antes de salvar.");
+            ?? throw new InvalidOperationException("Configure a default site language before saving.");
 
     private static string NormalizeLevel(string? value, string label)
     {
         var level = ProficiencyLevels.SingleOrDefault(x => string.Equals(x, value?.Trim(), StringComparison.OrdinalIgnoreCase));
-        return level ?? throw new InvalidOperationException($"Selecione um nível válido para {label}.");
+        return level ?? throw new InvalidOperationException($"Select a valid level for {label}.");
     }
 
     private static string NormalizeLevelOrDefault(string? value)
@@ -395,7 +395,7 @@ public sealed class AboutAdminService(
     {
         var text = value ?? "";
         if (text.Length > maxLength)
-            throw new InvalidOperationException($"O texto deve ter no máximo {maxLength:N0} caracteres.");
+            throw new InvalidOperationException($"Text can contain up to {maxLength:N0} characters.");
         return text;
     }
 }

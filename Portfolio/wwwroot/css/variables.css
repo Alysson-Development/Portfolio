@@ -1,8 +1,8 @@
 :root {
 
-    --theme-primary-1: #6B7280;
-    --theme-primary-2: #F3F4F6;
-    --theme-primary-3: #111111;
+    --theme-primary-1: #44210D;
+    --theme-primary-2: #FFDCB5;
+    --theme-primary-3: #C28239;
 
     --color-background: var(--theme-primary-2);
     --color-background-dark: var(--theme-primary-3);
@@ -10,32 +10,32 @@
     --color-surface: var(--color-background);
     --color-surface-hover: color-mix(in srgb, var(--color-background) 84%, var(--theme-primary-1));
 
-    --color-text: #000000;
-    --color-text-secondary: #1F2937;
-    --color-text-muted: #374151;
-    --color-text-subtle: #4B5563;
+    --color-text: var(--theme-primary-1);
+    --color-text-secondary: var(--theme-primary-1);
+    --color-text-muted: var(--theme-primary-1);
+    --color-text-subtle: var(--theme-primary-1);
 
     --color-primary: var(--theme-primary-1);
     --color-primary-light: var(--theme-primary-2);
     --color-accent: var(--theme-primary-3);
-    --color-on-primary: #FFFFFF;
-    --color-on-accent: #FFFFFF;
-    --color-accent-text: var(--color-text);
+    --color-on-primary: var(--theme-primary-2);
+    --color-on-accent: var(--theme-primary-1);
+    --color-accent-text: var(--theme-primary-1);
 
     --color-admin-panel: color-mix(in srgb, var(--color-background-dark) 90%, var(--color-primary));
     --color-admin-panel-raised: color-mix(in srgb, var(--color-background-dark) 82%, var(--color-primary));
     --color-admin-surface: color-mix(in srgb, var(--color-background-dark) 76%, var(--color-primary));
-    --color-admin-text: #FFFFFF;
-    --color-admin-text-secondary: #E5E7EB;
-    --color-admin-text-muted: #9CA3AF;
+    --color-admin-text: var(--theme-primary-1);
+    --color-admin-text-secondary: var(--theme-primary-1);
+    --color-admin-text-muted: var(--theme-primary-1);
     --color-admin-accent-text: var(--color-admin-text);
 
-    --color-image-placeholder: #E5E7EB;
-    --color-image-placeholder-mark: #6B7280;
-    --color-backdrop: color-mix(in srgb, var(--fixed-black) 76%, transparent);
+    --color-image-placeholder: color-mix(in srgb, var(--theme-primary-2) 88%, var(--theme-primary-1));
+    --color-image-placeholder-mark: var(--theme-primary-1);
+    --color-backdrop: color-mix(in srgb, var(--color-text) 76%, transparent);
 
-    --fixed-black: #000000;
-    --fixed-white: #FFFFFF;
+    --fixed-black: var(--theme-primary-1);
+    --fixed-white: var(--theme-primary-2);
 
     --border-subtle: color-mix(in srgb, var(--color-text) 12%, transparent);
     --border-default: color-mix(in srgb, var(--color-text) 22%, transparent);
@@ -43,21 +43,24 @@
 
     --surface-overlay: color-mix(in srgb, var(--color-background) 94%, transparent);
 
-    --glow-primary-subtle: rgba(107, 114, 128, 0.14);
-    --glow-primary-medium: rgba(243, 244, 246, 0.18);
-    --glow-primary-strong: rgba(17, 17, 17, 0.28);
+    --glow-primary-subtle: color-mix(in srgb, var(--theme-primary-1) 14%, transparent);
+    --glow-primary-medium: color-mix(in srgb, var(--theme-primary-2) 18%, transparent);
+    --glow-primary-strong: color-mix(in srgb, var(--theme-primary-3) 28%, transparent);
     --portfolio-page-background: var(--color-background);
     --portfolio-ink: var(--color-text);
     --portfolio-accent: var(--color-primary);
     --portfolio-control-radius: 0.2rem;
     --portfolio-control-shadow: 0 0.25rem 0 var(--color-accent);
     --portfolio-transition: var(--transition-normal, 250ms ease);
+    --shadow-card: 0 0.3rem 1rem color-mix(in srgb, var(--color-primary) 8%, transparent);
+    --shadow-card-raised: 0 0.65rem 1.75rem color-mix(in srgb, var(--color-primary) 15%, transparent);
+    --shadow-modal: 0 1.5rem 4rem color-mix(in srgb, var(--color-primary) 38%, transparent);
 
     /* =========================================
        TIPOGRAFIA
     ========================================= */
 
-    --font-family-base: "Jockey One", "Arial Narrow", "Open Sans", sans-serif;
+    --font-family-base: "Open Sans", "Arial Narrow", sans-serif;
     --font-family-heading: "Adumu", Impact, "Open Sans", sans-serif;
 
     --font-size-xs: 0.75rem;
@@ -93,7 +96,7 @@
 
     --section-padding-block: clamp(4rem, 8vh, 8rem);
 
-    --navbar-height: 6.25rem;
+    --navbar-height: 7.1875rem;
 
     /* =========================================
        RAIO / FORMAS

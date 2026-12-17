@@ -20,11 +20,6 @@
                 <p class="hero-subtitle">@hero.HeroTitle</p>
             }
 
-            @if (!string.IsNullOrWhiteSpace(hero?.HeroDescription))
-            {
-                <p class="hero-description">@hero.HeroDescription</p>
-            }
-
             @if (!string.IsNullOrWhiteSpace(hero?.ResumeUrl))
             {
                 <a href="@hero.ResumeUrl" class="hero-cv-button" download>
@@ -65,11 +60,14 @@
     [Parameter] public int? DefaultLanguageId { get; set; }
     [Parameter] public string? NextSectionHref { get; set; }
     [Parameter] public string? NextSectionLabel { get; set; }
+    [Parameter] public string? ResumeButtonLabel { get; set; }
     [Parameter] public string? LanguageCode { get; set; }
 
     private bool IsPortuguese
         => LanguageCode?.StartsWith("pt", StringComparison.OrdinalIgnoreCase) == true;
-    private string ResumeLabel => IsPortuguese ? "Baixar currículo" : "Download résumé";
+    private string ResumeLabel => string.IsNullOrWhiteSpace(ResumeButtonLabel)
+        ? IsPortuguese ? "Baixar currículo" : "Download résumé"
+        : ResumeButtonLabel;
     private string HeroImageAlt => IsPortuguese ? "Imagem de perfil" : "Profile image";
     private string NextSectionAriaLabel => IsPortuguese
         ? $"Ir para {NextSectionLabel}"

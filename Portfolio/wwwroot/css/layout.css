@@ -18,12 +18,12 @@
 
     scroll-margin-block-start: var(--public-navbar-offset, var(--navbar-height));
     scroll-snap-align: start;
-    scroll-snap-stop: normal;
+    scroll-snap-stop: always;
 }
 
 .public-home-scroll {
     scroll-behavior: smooth;
-    scroll-snap-type: y proximity;
+    scroll-snap-type: y mandatory;
 }
 
 .portfolio-container {
@@ -67,6 +67,40 @@
 
 .public-filter[aria-pressed="true"] {
     border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+}
+
+.projects-filters,
+.experience-filters {
+    width: fit-content;
+    max-width: 100%;
+    gap: 0;
+}
+
+.projects-filters .public-filter,
+.experience-filters .public-filter {
+    min-height: 2.875rem;
+    padding: 0.35rem 1.4rem;
+    border: 0;
+    border-left: 3px solid currentColor;
+    border-radius: 0;
+    background: transparent;
+    color: var(--color-text);
+    font-family: var(--font-family-heading);
+    font-size: clamp(1rem, 1.25vw, 1.5rem);
+    line-height: 1.1;
+}
+
+.projects-filters .public-filter:last-child,
+.experience-filters .public-filter:last-child {
+    border-right: 3px solid currentColor;
+}
+
+.projects-filters .public-filter:hover,
+.experience-filters .public-filter:hover,
+.projects-filters .public-filter[aria-pressed="true"],
+.experience-filters .public-filter[aria-pressed="true"] {
     background: var(--color-accent);
     color: var(--color-on-accent);
 }

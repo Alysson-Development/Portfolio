@@ -66,32 +66,32 @@ public sealed class GeneralAdminService(
         ArgumentNullException.ThrowIfNull(translations);
 
         if (!new EmailAddressAttribute().IsValid(input.Email))
-            throw new InvalidOperationException("Informe um e-mail válido.");
+            throw new InvalidOperationException("Enter a valid email address.");
 
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var languages = await db.SiteLanguages.AsNoTracking().ToListAsync(cancellationToken);
         if (languages.Count == 0)
-            throw new InvalidOperationException("Cadastre um idioma do site antes de editar as configurações.");
+            throw new InvalidOperationException("Add a site language before editing settings.");
         if (translations.Keys.Except(languages.Select(x => x.Id)).Any())
-            throw new InvalidOperationException("Uma das traduções referencia um idioma inexistente.");
+            throw new InvalidOperationException("A translation references a language that does not exist.");
 
         foreach (var translation in translations.Values)
         {
             if (!string.IsNullOrWhiteSpace(translation.SiteName) && translation.SiteName.Length > 160)
-                throw new InvalidOperationException("O nome do site deve ter até 160 caracteres.");
-            ValidateMaxLength(translation.DisplayName, 160, "Nome de exibição");
-            ValidateMaxLength(translation.ProfessionalTitle, 240, "Cargo ou descrição profissional");
-            ValidateMaxLength(translation.HeroTitle, 240, "Título principal do Hero");
-            ValidateMaxLength(translation.HeroDescription, 2000, "Descrição do Hero");
-            ValidateMaxLength(translation.SeoTitle, 240, "Título de SEO");
-            ValidateMaxLength(translation.SeoDescription, 1000, "Descrição de SEO");
+                throw new InvalidOperationException("The site name can contain up to 160 characters.");
+            ValidateMaxLength(translation.DisplayName, 160, "Display name");
+            ValidateMaxLength(translation.ProfessionalTitle, 240, "Professional title");
+            ValidateMaxLength(translation.HeroTitle, 240, "Hero title");
+            ValidateMaxLength(translation.HeroDescription, 2000, "Hero description");
+            ValidateMaxLength(translation.SeoTitle, 240, "SEO title");
+            ValidateMaxLength(translation.SeoDescription, 1000, "SEO description");
         }
 
         var defaultLanguage = languages.SingleOrDefault(x => x.IsDefault)
-            ?? throw new InvalidOperationException("Configure um idioma padrão do site antes de salvar.");
+            ?? throw new InvalidOperationException("Configure a default site language before saving.");
         if (!translations.TryGetValue(defaultLanguage.Id, out var defaultTranslation)
             || string.IsNullOrWhiteSpace(defaultTranslation.SiteName))
-            throw new InvalidOperationException("O nome do site no idioma padrão é obrigatório.");
+            throw new InvalidOperationException("The site name is required in the default language.");
 
         await ValidateAssetAsync(db, input.LogoAssetId, AssetKind.Image, cancellationToken);
         await ValidateAssetAsync(db, input.ProfileImageAssetId, AssetKind.Image, cancellationToken);
@@ -178,7 +178,7 @@ public sealed class GeneralAdminService(
             .SingleOrDefaultAsync(
                 x => x.Id == id && SiteSectionCatalog.Keys.Contains(x.Key),
                 cancellationToken)
-            ?? throw new InvalidOperationException("A seção estrutural não foi encontrada.");
+            ?? throw new InvalidOperationException("The structural section was not found.");
 
         return section.Translations.Select(x => ToEdit(section, x)).ToList();
     }
@@ -209,25 +209,25 @@ public sealed class GeneralAdminService(
             .SingleOrDefaultAsync(
                 x => x.Id == input.Id && SiteSectionCatalog.Keys.Contains(x.Key),
                 cancellationToken)
-            ?? throw new InvalidOperationException("A seção estrutural não foi encontrada.");
+            ?? throw new InvalidOperationException("The structural section was not found.");
         var languages = await db.SiteLanguages.AsNoTracking().ToListAsync(cancellationToken);
         if (translations.Keys.Except(languages.Select(x => x.Id)).Any())
-            throw new InvalidOperationException("Uma das traduções referencia um idioma inexistente.");
+            throw new InvalidOperationException("A translation references a language that does not exist.");
 
         var defaultLanguageId = languages.SingleOrDefault(x => x.IsDefault)?.Id;
         var defaultTranslation = defaultLanguageId is int id && translations.TryGetValue(id, out var defaultValue)
             ? defaultValue
             : null;
         if (string.IsNullOrWhiteSpace(defaultTranslation?.Title))
-            throw new InvalidOperationException("O título da seção no idioma padrão é obrigatório.");
+            throw new InvalidOperationException("The section title is required in the default language.");
 
         section.IsVisible = input.IsVisible;
         section.ShowInNavigation = input.ShowInNavigation;
         section.DisplayOrder = input.DisplayOrder;
         foreach (var (languageId, value) in translations)
         {
-            ValidateMaxLength(value.Title, 160, "Título");
-            ValidateMaxLength(value.Description, 2000, "Descrição");
+            ValidateMaxLength(value.Title, 160, "Title");
+            ValidateMaxLength(value.Description, 2000, "Description");
             ValidateMaxLength(value.NavigationLabel, 80, "Nome da Navbar");
             var translation = section.Translations.SingleOrDefault(x => x.SiteLanguageId == languageId);
             if (translation is null)
@@ -254,7 +254,7 @@ public sealed class GeneralAdminService(
             || sections.Count != SiteSectionCatalog.Sections.Count
             || ids.Distinct().Count() != ids.Count
             || ids.Except(sections.Select(x => x.Id)).Any())
-            throw new InvalidOperationException("A ordenação precisa incluir as seis seções estruturais.");
+            throw new InvalidOperationException("The order must include all six structural sections.");
 
         foreach (var (id, index) in ids.Select((id, index) => (Id: id, Index: index)))
             sections.Single(x => x.Id == id).DisplayOrder = index + 1;
@@ -273,7 +273,7 @@ public sealed class GeneralAdminService(
         if (!HexColor.IsMatch(theme.PrimaryColor1)
             || !HexColor.IsMatch(theme.PrimaryColor2)
             || !HexColor.IsMatch(theme.PrimaryColor3))
-            throw new InvalidOperationException("As três cores precisam usar hexadecimal #RRGGBB.");
+            throw new InvalidOperationException("Each of the three colors must use the #RRGGBB hexadecimal format.");
 
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var entity = await db.ThemeSettings.SingleOrDefaultAsync(cancellationToken);
@@ -286,8 +286,8 @@ public sealed class GeneralAdminService(
         entity.PrimaryColor1 = theme.PrimaryColor1.ToUpperInvariant();
         entity.PrimaryColor2 = theme.PrimaryColor2.ToUpperInvariant();
         entity.PrimaryColor3 = theme.PrimaryColor3.ToUpperInvariant();
-        entity.FixedBlack = "#000000";
-        entity.FixedWhite = "#FFFFFF";
+        entity.FixedBlack = "#44210D";
+        entity.FixedWhite = "#FFDCB5";
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -305,14 +305,14 @@ public sealed class GeneralAdminService(
 
     public async Task SaveFontsAsync(FontSettings fonts, CancellationToken cancellationToken = default)
     {
-        ValidateMaxLength(fonts.HeadingFontFamily, 80, "Família da fonte dos títulos");
-        ValidateMaxLength(fonts.DescriptionFontFamily, 80, "Família da fonte das descrições");
+        ValidateMaxLength(fonts.HeadingFontFamily, 80, "Heading font family");
+        ValidateMaxLength(fonts.DescriptionFontFamily, 80, "Body font family");
         if (fonts.HeadingFontAssetId.HasValue && string.IsNullOrWhiteSpace(fonts.HeadingFontFamily)
             || fonts.DescriptionFontAssetId.HasValue && string.IsNullOrWhiteSpace(fonts.DescriptionFontFamily))
-            throw new InvalidOperationException("Informe o nome da família para cada fonte enviada.");
+            throw new InvalidOperationException("Enter a font family name for each uploaded font.");
         if (!string.IsNullOrWhiteSpace(fonts.HeadingFontFamily) && !FontFamily.IsMatch(fonts.HeadingFontFamily)
             || !string.IsNullOrWhiteSpace(fonts.DescriptionFontFamily) && !FontFamily.IsMatch(fonts.DescriptionFontFamily))
-            throw new InvalidOperationException("Use apenas letras, números, espaços, hífen e sublinhado no nome da fonte.");
+            throw new InvalidOperationException("Font family names may contain only letters, numbers, spaces, hyphens, and underscores.");
 
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         await ValidateAssetAsync(db, fonts.HeadingFontAssetId, AssetKind.Font, cancellationToken);
@@ -438,15 +438,15 @@ public sealed class GeneralAdminService(
 
         var asset = await db.Assets.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (asset is null || asset.Kind != expectedKind || asset.DeletionStatus != AssetDeletionStatus.Active)
-            throw new InvalidOperationException("O arquivo selecionado não está disponível para este campo.");
-        if (expectedKind == AssetKind.Font && !asset.OriginalFileName.EndsWith(".woff2", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("As fontes devem estar no formato WOFF2.");
+            throw new InvalidOperationException("The selected file is not available for this field.");
+        if (expectedKind == AssetKind.Font && !asset.OriginalFileName.EndsWith(".ttf", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Fonts must use the TTF format.");
     }
 
     private static void ValidateMaxLength(string? value, int maximumLength, string field)
     {
         if (value?.Length > maximumLength)
-            throw new InvalidOperationException($"{field} deve ter até {maximumLength} caracteres.");
+            throw new InvalidOperationException($"{field} can contain up to {maximumLength} characters.");
     }
 
     private static string? Trim(string? value)
@@ -455,10 +455,10 @@ public sealed class GeneralAdminService(
     private static ThemeSettings Defaults()
         => new()
         {
-            PrimaryColor1 = "#6B7280",
-            PrimaryColor2 = "#F3F4F6",
-            PrimaryColor3 = "#111111",
-            FixedBlack = "#000000",
-            FixedWhite = "#FFFFFF"
+            PrimaryColor1 = "#44210D",
+            PrimaryColor2 = "#FFDCB5",
+            PrimaryColor3 = "#C28239",
+            FixedBlack = "#44210D",
+            FixedWhite = "#FFDCB5"
         };
 }

@@ -32,11 +32,11 @@ public sealed class SiteLanguageService(IDbContextFactory<PortfolioDbContext> co
             || string.IsNullOrWhiteSpace(language.NativeName)
             || language.Name.Length > 100
             || language.NativeName.Length > 100)
-            throw new InvalidOperationException("Idioma do site inválido.");
+            throw new InvalidOperationException("The site language is invalid.");
         if (language.DisplayOrder < 0)
-            throw new InvalidOperationException("A ordem de exibição não pode ser negativa.");
+            throw new InvalidOperationException("Display order cannot be negative.");
         if (language.IsDefault && !language.IsEnabled)
-            throw new InvalidOperationException("O idioma padrão precisa estar ativo.");
+            throw new InvalidOperationException("The default language must be enabled.");
 
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -48,20 +48,20 @@ public sealed class SiteLanguageService(IDbContextFactory<PortfolioDbContext> co
                 && (!string.Equals(language.Code, "en", StringComparison.Ordinal)
                     || !language.IsDefault
                     || !language.IsEnabled))
-                throw new InvalidOperationException("O inglês é o idioma padrão permanente e não pode ser desativado.");
+                throw new InvalidOperationException("English is the permanent default language and cannot be disabled.");
             if (language.Id != english.Id && language.IsDefault)
-                throw new InvalidOperationException("O inglês precisa permanecer como idioma padrão.");
+                throw new InvalidOperationException("English must remain the default language.");
         }
         if (!language.IsDefault
             && !await db.SiteLanguages.AnyAsync(x => x.IsDefault && x.Id != language.Id, cancellationToken)
             && !entity.IsDefault)
-            throw new InvalidOperationException("O primeiro idioma cadastrado precisa ser o idioma padrão.");
+            throw new InvalidOperationException("The first language must be the default language.");
         if (await db.SiteLanguages.AnyAsync(x => x.Id != language.Id && x.Code == language.Code, cancellationToken))
-            throw new InvalidOperationException("Já existe um idioma com este código.");
+            throw new InvalidOperationException("A language with this code already exists.");
         if (language.IsDefault)
             await db.SiteLanguages.Where(x => x.Id != language.Id && x.IsDefault).ExecuteUpdateAsync(x => x.SetProperty(y => y.IsDefault, false), cancellationToken);
         else if (entity.IsDefault)
-            throw new InvalidOperationException("O site deve manter um idioma padrão. Defina outro idioma como padrão antes de alterar este.");
+            throw new InvalidOperationException("The site must have a default language. Set another language as default before changing this one.");
 
         entity.Code = language.Code; entity.Name = language.Name; entity.NativeName = language.NativeName; entity.IsDefault = language.IsDefault; entity.IsEnabled = language.IsEnabled; entity.DisplayOrder = language.DisplayOrder;
         if (language.Id == 0) db.SiteLanguages.Add(entity);
@@ -83,9 +83,9 @@ public sealed class SiteLanguageService(IDbContextFactory<PortfolioDbContext> co
             return;
         }
         if (entity.Code == "en" || entity.IsDefault)
-            throw new InvalidOperationException("O inglês é o idioma padrão permanente e não pode ser removido.");
+            throw new InvalidOperationException("English is the permanent default language and cannot be deleted.");
         if (await HasTranslationsAsync(db, id, cancellationToken))
-            throw new InvalidOperationException("Este idioma possui traduções vinculadas. Desative-o para preservar o conteúdo.");
+            throw new InvalidOperationException("This language has linked translations. Disable it to preserve the content.");
         db.SiteLanguages.Remove(entity);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

@@ -26,10 +26,7 @@ public static class PublicProjectRoutes
     }
 
     public static string HomeProjectsUrl(string? languageCode = null)
-    {
-        var path = string.IsNullOrWhiteSpace(languageCode)
-            ? "/"
-            : QueryHelpers.AddQueryString("/", "lang", languageCode);
-        return $"{path}#projetos";
-    }
+        => string.IsNullOrWhiteSpace(languageCode)
+            ? "/projects"
+            : QueryHelpers.AddQueryString("/projects", "lang", languageCode);
 }

@@ -229,12 +229,14 @@ public class PortfolioContentService(
                 selected?.Title,
                 fallback?.Title,
                 definition.Title)!;
-            var navigationLabel = FirstNonBlank(
-                selected?.NavigationLabel,
-                selected?.Title,
-                fallback?.NavigationLabel,
-                fallback?.Title,
-                definition.NavigationLabel)!;
+            var navigationLabel = string.Equals(section.Key, "hero", StringComparison.Ordinal)
+                ? FirstNonBlank(selected?.NavigationLabel, fallback?.NavigationLabel) ?? ""
+                : FirstNonBlank(
+                    selected?.NavigationLabel,
+                    selected?.Title,
+                    fallback?.NavigationLabel,
+                    fallback?.Title,
+                    definition.NavigationLabel)!;
 
             result.Add(new PublicSiteSection(
                 section.Key,

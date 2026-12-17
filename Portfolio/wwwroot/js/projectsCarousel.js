@@ -60,12 +60,11 @@ export function initialize(track, dotNetReference, itemSelector = ".project-card
 
         if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
             event.preventDefault();
-            track.scrollBy({
-                left: event.key === "ArrowRight"
-                    ? getScrollAmount(track, itemSelector)
-                    : -getScrollAmount(track, itemSelector),
-                behavior: getScrollBehavior()
-            });
+            scrollToAdjacentItem(
+                track,
+                itemSelector,
+                event.key === "ArrowRight" ? 1 : -1,
+                getScrollBehavior());
         }
     };
 
@@ -127,24 +126,40 @@ export function scrollToStart(track, itemSelector = ".project-card") {
 
 export function scrollNext(track, itemSelector = ".project-card") {
     if (track) {
-        track.scrollBy({ left: getScrollAmount(track, itemSelector), behavior: getScrollBehavior() });
+        scrollToAdjacentItem(track, itemSelector, 1, getScrollBehavior());
     }
 }
 
 export function scrollPrevious(track, itemSelector = ".project-card") {
     if (track) {
-        track.scrollBy({ left: -getScrollAmount(track, itemSelector), behavior: getScrollBehavior() });
+        scrollToAdjacentItem(track, itemSelector, -1, getScrollBehavior());
     }
 }
 
-function getScrollAmount(track, itemSelector) {
-    const card = track.querySelector(itemSelector);
-    if (!card) {
-        return 0;
+function scrollToAdjacentItem(track, itemSelector, direction, behavior) {
+    const items = Array.from(track.querySelectorAll(itemSelector));
+    if (items.length < 2) {
+        return;
     }
 
-    const gap = parseFloat(getComputedStyle(track).gap) || 0;
-    return card.offsetWidth + gap;
+    const trackBounds = track.getBoundingClientRect();
+    const trackCenter = trackBounds.left + track.clientWidth / 2;
+    let currentIndex = 0;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    for (let index = 0; index < items.length; index++) {
+        const item = items[index];
+        const bounds = item.getBoundingClientRect();
+        const distance = Math.abs(bounds.left + bounds.width / 2 - trackCenter);
+        if (distance < nearestDistance) {
+            currentIndex = index;
+            nearestDistance = distance;
+        }
+    }
+
+    const nextItem = items[currentIndex + direction];
+    if (nextItem) {
+        centerItem(track, nextItem, behavior);
+    }
 }
 
 function centerItem(track, item, behavior) {

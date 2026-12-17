@@ -22,20 +22,20 @@ public sealed class TechnologyAdminService(
     public async Task SaveAreaAsync(TechnologyAreaEdit area, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(area);
-        if (area.DisplayOrder < 0) throw new InvalidOperationException("A ordem de exibição não pode ser negativa.");
-        if (area.Icon?.Length > 200) throw new InvalidOperationException("O ícone deve ter no máximo 200 caracteres.");
+        if (area.DisplayOrder < 0) throw new InvalidOperationException("Display order cannot be negative.");
+        if (area.Icon?.Length > 200) throw new InvalidOperationException("The icon can contain up to 200 characters.");
 
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var (defaultLanguageId, languageIds) = await GetLanguageContextAsync(db, cancellationToken);
         await ValidateLanguageIdsAsync(db, area.Translations.Keys, languageIds, cancellationToken);
         var defaultName = area.Translations.GetValueOrDefault(defaultLanguageId)?.Name.Trim();
-        if (string.IsNullOrWhiteSpace(defaultName)) throw new InvalidOperationException("Informe o nome da área no idioma padrão.");
+        if (string.IsNullOrWhiteSpace(defaultName)) throw new InvalidOperationException("Enter the area name in the default language.");
 
         var entity = area.Id == 0
             ? new TechnologyArea()
             : await db.TechnologyAreas.Include(x => x.Translations)
                 .SingleOrDefaultAsync(x => x.Id == area.Id, cancellationToken)
-                ?? throw new InvalidOperationException("A área de tecnologia não foi encontrada.");
+                ?? throw new InvalidOperationException("The technology area was not found.");
 
         entity.Icon = Clean(area.Icon);
         entity.DisplayOrder = area.DisplayOrder;
@@ -62,9 +62,9 @@ public sealed class TechnologyAdminService(
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var area = await db.TechnologyAreas.SingleOrDefaultAsync(x => x.Id == areaId, cancellationToken)
-            ?? throw new InvalidOperationException("A área de tecnologia não foi encontrada.");
+            ?? throw new InvalidOperationException("The technology area was not found.");
         if (await db.Technologies.AnyAsync(x => x.TechnologyAreaId == areaId, cancellationToken))
-            throw new InvalidOperationException("A área não pode ser excluída enquanto houver tecnologias associadas.");
+            throw new InvalidOperationException("The area cannot be deleted while technologies are associated with it.");
 
         db.TechnologyAreas.Remove(area);
         await db.SaveChangesAsync(cancellationToken);
@@ -88,15 +88,15 @@ public sealed class TechnologyAdminService(
     public async Task SaveTechnologyAsync(TechnologyEdit technology, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(technology);
-        if (technology.DisplayOrder < 0) throw new InvalidOperationException("A ordem de exibição não pode ser negativa.");
+        if (technology.DisplayOrder < 0) throw new InvalidOperationException("Display order cannot be negative.");
 
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var (defaultLanguageId, languageIds) = await GetLanguageContextAsync(db, cancellationToken);
         await ValidateLanguageIdsAsync(db, technology.Translations.Keys, languageIds, cancellationToken);
         var defaultTranslation = technology.Translations.GetValueOrDefault(defaultLanguageId);
-        if (string.IsNullOrWhiteSpace(defaultTranslation?.Name)) throw new InvalidOperationException("Informe o nome da tecnologia no idioma padrão.");
+        if (string.IsNullOrWhiteSpace(defaultTranslation?.Name)) throw new InvalidOperationException("Enter the technology name in the default language.");
         if (technology.TechnologyAreaId is null)
-            throw new InvalidOperationException("Selecione uma área para a tecnologia.");
+            throw new InvalidOperationException("Select an area for the technology.");
 
         var normalizedUrl = NormalizeExternalUrl(technology.Url, "URL da tecnologia");
         TechnologyArea? area = null;
@@ -104,23 +104,23 @@ public sealed class TechnologyAdminService(
         {
             area = await db.TechnologyAreas.Include(x => x.Translations)
                 .SingleOrDefaultAsync(x => x.Id == areaId, cancellationToken)
-                ?? throw new InvalidOperationException("A área selecionada não existe.");
+                ?? throw new InvalidOperationException("The selected area does not exist.");
         }
 
         var entity = technology.Id == 0
             ? new Technology()
             : await db.Technologies.Include(x => x.Translations)
                 .SingleOrDefaultAsync(x => x.Id == technology.Id, cancellationToken)
-                ?? throw new InvalidOperationException("A tecnologia não foi encontrada.");
+                ?? throw new InvalidOperationException("The technology was not found.");
         var oldIconAssetId = entity.IconAssetId;
 
         Asset? iconAsset = null;
         if (technology.IconAssetId is int iconAssetId)
         {
             iconAsset = await db.Assets.SingleOrDefaultAsync(x => x.Id == iconAssetId, cancellationToken)
-                ?? throw new InvalidOperationException("O arquivo de ícone não foi encontrado.");
+                ?? throw new InvalidOperationException("The icon file was not found.");
             if (iconAsset.Kind != AssetKind.Image || iconAsset.DeletionStatus != AssetDeletionStatus.Active)
-                throw new InvalidOperationException("O arquivo selecionado não é uma imagem ativa.");
+                throw new InvalidOperationException("The selected file is not an active image.");
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -157,10 +157,10 @@ public sealed class TechnologyAdminService(
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var entity = await db.Technologies.SingleOrDefaultAsync(x => x.Id == technologyId, cancellationToken)
-            ?? throw new InvalidOperationException("A tecnologia não foi encontrada.");
+            ?? throw new InvalidOperationException("The technology was not found.");
         if (await db.ProjectTechnologies.AnyAsync(x => x.TechnologyId == technologyId, cancellationToken)
             || await db.WorkExperienceTechnologies.AnyAsync(x => x.TechnologyId == technologyId, cancellationToken))
-            throw new InvalidOperationException("A tecnologia está associada a projetos ou experiências. Remova as associações antes de excluí-la.");
+            throw new InvalidOperationException("The technology is associated with projects or experiences. Remove the associations before deleting it.");
 
         var iconAssetId = entity.IconAssetId;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -292,7 +292,7 @@ public sealed class TechnologyAdminService(
     {
         var languages = await db.SiteLanguages.AsNoTracking().ToListAsync(cancellationToken);
         var defaultLanguage = languages.SingleOrDefault(x => x.IsDefault)
-            ?? throw new InvalidOperationException("Configure um idioma padrão antes de gerenciar tecnologias.");
+            ?? throw new InvalidOperationException("Configure a default site language before managing technologies.");
         return (defaultLanguage.Id, languages.Select(x => x.Id).ToHashSet());
     }
 
@@ -303,7 +303,7 @@ public sealed class TechnologyAdminService(
         CancellationToken cancellationToken)
     {
         if (ids.Any(id => !languageIds.Contains(id)))
-            throw new InvalidOperationException("Uma tradução referencia um idioma inexistente.");
+            throw new InvalidOperationException("A translation references a language that does not exist.");
         return Task.CompletedTask;
     }
 
@@ -314,9 +314,9 @@ public sealed class TechnologyAdminService(
         if (!Uri.TryCreate(input, UriKind.Absolute, out var uri)
             || uri.Scheme is not ("http" or "https")
             || string.IsNullOrWhiteSpace(uri.Host))
-            throw new InvalidOperationException($"{fieldName} deve ser uma URL HTTP ou HTTPS válida.");
+            throw new InvalidOperationException($"{fieldName} must be a valid HTTP or HTTPS URL.");
         var normalized = uri.AbsoluteUri;
-        if (normalized.Length > 2000) throw new InvalidOperationException($"{fieldName} deve ter no máximo 2.000 caracteres.");
+        if (normalized.Length > 2000) throw new InvalidOperationException($"{fieldName} can contain up to 2,000 characters.");
         return normalized;
     }
 
@@ -324,7 +324,7 @@ public sealed class TechnologyAdminService(
     private static string Limit(string? value, int maxLength)
     {
         var text = value ?? "";
-        if (text.Length > maxLength) throw new InvalidOperationException($"O texto deve ter no máximo {maxLength:N0} caracteres.");
+        if (text.Length > maxLength) throw new InvalidOperationException($"Text can contain up to {maxLength:N0} characters.");
         return text;
     }
 }

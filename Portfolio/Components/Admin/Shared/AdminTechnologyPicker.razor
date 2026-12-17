@@ -3,24 +3,24 @@
 
 <div class="technology-picker">
     <label class="technology-search-label">
-        <span>Pesquisar tecnologias cadastradas</span>
-        <input type="search" @bind="search" @bind:event="oninput" placeholder="Digite para filtrar..." />
+        <span>Search existing technologies</span>
+        <input type="search" @bind="search" @bind:event="oninput" placeholder="Type to filter..." />
     </label>
     @if (SelectedIds.Count > 0)
     {
-        <div class="technology-picker-selected" aria-label="Tecnologias selecionadas">
+        <div class="technology-picker-selected" aria-label="Selected technologies">
             @foreach (var selected in Items.Where(x => SelectedIds.Contains(x.Id)))
             {
                 <span class="technology-picker-chip">
                     @if (!string.IsNullOrWhiteSpace(selected.Icon)) { <img src="@selected.Icon" alt="" data-portfolio-image="true" /> }
                     else { <span class="technology-picker-image portfolio-image-placeholder" aria-hidden="true"></span> }
                     @selected.Name
-                    <button type="button" aria-label="Remover @selected.Name" @onclick="() => Toggle(selected.Id, false)">×</button>
+                    <button type="button" aria-label="Remove @selected.Name" @onclick="() => Toggle(selected.Id, false)">×</button>
                 </span>
             }
         </div>
     }
-    <div class="technology-picker-list" role="group" aria-label="Tecnologias disponíveis">
+    <div class="technology-picker-list" role="group" aria-label="Available technologies">
         @foreach (var technology in FilteredItems)
         {
             <label class="technology-picker-option">
@@ -34,7 +34,7 @@
         }
         @if (!FilteredItems.Any())
         {
-            <p class="technology-picker-empty">Nenhuma tecnologia encontrada. Cadastre-a em Tecnologias antes de associá-la.</p>
+            <p class="technology-picker-empty">No technologies found. Add one under Technologies before associating it.</p>
         }
     </div>
 </div>

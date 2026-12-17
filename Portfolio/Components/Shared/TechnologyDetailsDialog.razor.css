@@ -5,11 +5,11 @@
     margin: auto;
     padding: 0;
     overflow: auto;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--border-default);
     border-radius: 0.55rem;
-    background: var(--color-surface);
-    color: var(--color-text);
-    box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.38);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    box-shadow: var(--shadow-modal);
 }
 
 .technology-dialog::backdrop {
@@ -52,10 +52,10 @@
     height: 2.75rem;
     display: grid;
     place-items: center;
-    border: 1px solid var(--color-border);
-    border-radius: 0.15rem;
-    background: var(--color-surface-hover);
-    color: inherit;
+    border: 2px solid var(--color-primary);
+    border-radius: 50%;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
     font: inherit;
     font-size: 1.5rem;
     line-height: 1;
@@ -78,7 +78,7 @@
 .technology-dialog-description {
     width: 100%;
     margin: 0;
-    color: var(--color-text-muted);
+    color: var(--color-background);
     line-height: 1.65;
     text-align: center;
     white-space: pre-line;

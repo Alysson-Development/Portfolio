@@ -1,7 +1,7 @@
 @namespace Portfolio.Components.Admin
 @using Portfolio.Models
 
-<div class="admin-translation-tabs" role="tablist" aria-label="Traduções disponíveis">
+<div class="admin-translation-tabs" role="tablist" aria-label="Available translations">
     @foreach (var language in Languages)
     {
         var state = GetState(language);
@@ -19,5 +19,5 @@
     [Parameter] public Func<SiteLanguage, TranslationState>? StateResolver { get; set; }
     private TranslationState GetState(SiteLanguage language) => StateResolver?.Invoke(language) ?? TranslationState.Empty;
     private Task Select(int id) => SelectedLanguageIdChanged.InvokeAsync(id);
-    private static string StateLabel(TranslationState state) => state switch { TranslationState.Complete => "Tradução completa", TranslationState.Pending => "Tradução pendente", _ => "Sem conteúdo" };
+    private static string StateLabel(TranslationState state) => state switch { TranslationState.Complete => "Translation complete", TranslationState.Pending => "Translation pending", _ => "No content" };
 }

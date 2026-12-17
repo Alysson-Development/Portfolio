@@ -8,8 +8,8 @@
 @inject AdminEditingLanguageState EditingLanguage
 @inject ILogger<AdminSiteLanguages> Logger
 
-<AdminPageHeader Title="Idiomas do site" Description="O inglês é o idioma padrão permanente. Adicione e gerencie os demais idiomas de edição.">
-    <button class="admin-primary-button" type="button" @onclick="NewLanguage">＋ Adicionar idioma</button>
+<AdminPageHeader Title="Site languages" Description="English is the permanent default language. Add and manage other content languages.">
+    <button class="admin-primary-button" type="button" @onclick="NewLanguage">＋ Add language</button>
 </AdminPageHeader>
 
 @if (!string.IsNullOrWhiteSpace(message))
@@ -18,10 +18,10 @@
 }
 
 <section class="admin-panel">
-    <div class="panel-heading"><div><h2>Idiomas cadastrados</h2><p>@items.Count idioma(s) · @pendingSettingsTranslations tradução(ões) de configurações pendente(s)</p></div></div>
-    <AdminDataTable TItem="SiteLanguage" Items="items" ColumnCount="5" EmptyMessage="Nenhum idioma do site cadastrado.">
+    <div class="panel-heading"><div><h2>Languages</h2><p>@items.Count language(s) · @pendingSettingsTranslations pending settings translation(s)</p></div></div>
+    <AdminDataTable TItem="SiteLanguage" Items="items" ColumnCount="5" EmptyMessage="No site languages have been added.">
         <Header>
-            <tr><th>Idioma</th><th>Código</th><th>Configurações</th><th>Estado</th><th class="actions-column">Ações</th></tr>
+            <tr><th>Language</th><th>Code</th><th>Settings</th><th>Status</th><th class="actions-column">Actions</th></tr>
         </Header>
         <Row Context="language">
             <tr>
@@ -29,38 +29,38 @@
                 <td><code>@language.Code</code></td>
                 <td><span class="translation-badge @TranslationClass(language.Id)">@TranslationLabel(language.Id)</span></td>
                 <td>
-                    @if (language.IsDefault) { <span class="language-badge is-default">Padrão</span> }
-                    else if (language.IsEnabled) { <span class="language-badge is-enabled">Ativo</span> }
-                    else { <span class="language-badge is-disabled">Desativado</span> }
-                    <span class="table-secondary">Ordem @language.DisplayOrder</span>
+                    @if (language.IsDefault) { <span class="language-badge is-default">Default</span> }
+                    else if (language.IsEnabled) { <span class="language-badge is-enabled">Enabled</span> }
+                    else { <span class="language-badge is-disabled">Disabled</span> }
+                    <span class="table-secondary">Order @language.DisplayOrder</span>
                 </td>
-                <td><div class="row-actions"><button class="text-action" type="button" @onclick="() => EditLanguage(language)">Editar</button><button class="text-action danger-action" type="button" disabled="@IsEnglish(language)" @onclick="() => AskDelete(language)">Excluir</button></div></td>
+                <td><div class="row-actions"><button class="text-action" type="button" @onclick="() => EditLanguage(language)">Edit</button><button class="text-action danger-action" type="button" disabled="@IsEnglish(language)" @onclick="() => AskDelete(language)">Delete</button></div></td>
             </tr>
         </Row>
     </AdminDataTable>
 </section>
 
-<AdminModal @bind-IsOpen="formOpen" Title="@(form.Id == 0 ? "Adicionar idioma" : "Editar idioma")">
+<AdminModal @bind-IsOpen="formOpen" Title="@(form.Id == 0 ? "Add language" : "Edit language")">
     <ChildContent>
         <EditForm Model="form" FormName="site-language-form" OnValidSubmit="SaveLanguage">
             <DataAnnotationsValidator />
             <ValidationSummary class="validation-summary" />
             <div class="form-grid">
-                <div class="field"><label for="language-code">Código BCP 47 <span>*</span></label><InputText id="language-code" @bind-Value="form.Code" placeholder="pt-BR" maxlength="8" readonly="@IsEnglish(form)" /><ValidationMessage For="@(() => form.Code)" /></div>
-                <div class="field"><label for="language-name">Nome <span>*</span></label><InputText id="language-name" @bind-Value="form.Name" maxlength="100" /><ValidationMessage For="@(() => form.Name)" /></div>
-                <div class="field"><label for="language-native-name">Nome nativo <span>*</span></label><InputText id="language-native-name" @bind-Value="form.NativeName" maxlength="100" /><ValidationMessage For="@(() => form.NativeName)" /></div>
-                <div class="field"><label for="language-order">Ordem</label><InputNumber id="language-order" @bind-Value="form.DisplayOrder" min="0" /></div>
+                <div class="field"><label for="language-code">Language code (BCP 47) <span>*</span></label><InputText id="language-code" @bind-Value="form.Code" placeholder="pt-BR" maxlength="8" readonly="@IsEnglish(form)" /><ValidationMessage For="@(() => form.Code)" /></div>
+                <div class="field"><label for="language-name">Name <span>*</span></label><InputText id="language-name" @bind-Value="form.Name" maxlength="100" /><ValidationMessage For="@(() => form.Name)" /></div>
+                <div class="field"><label for="language-native-name">Native name <span>*</span></label><InputText id="language-native-name" @bind-Value="form.NativeName" maxlength="100" /><ValidationMessage For="@(() => form.NativeName)" /></div>
+                <div class="field"><label for="language-order">Display order</label><InputNumber id="language-order" @bind-Value="form.DisplayOrder" min="0" /></div>
             </div>
             <div class="language-form-options">
-                <label class="admin-checkbox"><InputCheckbox @bind-Value="form.IsDefault" disabled="@(!IsEnglish(form))" />Idioma padrão (inglês)</label>
-                <label class="admin-checkbox"><InputCheckbox @bind-Value="form.IsEnabled" disabled="@IsEnglish(form)" />Idioma ativo</label>
+                <label class="admin-checkbox"><InputCheckbox @bind-Value="form.IsDefault" disabled="@(!IsEnglish(form))" />Default language (English)</label>
+                <label class="admin-checkbox"><InputCheckbox @bind-Value="form.IsEnabled" disabled="@IsEnglish(form)" />Enabled</label>
             </div>
-            <div class="form-actions"><button class="admin-primary-button" type="submit" disabled="@saving">@(saving ? "Salvando…" : "Salvar idioma")</button><button class="secondary-button" type="button" @onclick="CloseForm">Cancelar</button></div>
+            <div class="form-actions"><button class="admin-primary-button" type="submit" disabled="@saving">@(saving ? "Saving…" : "Save language")</button><button class="secondary-button" type="button" @onclick="CloseForm">Cancel</button></div>
         </EditForm>
     </ChildContent>
 </AdminModal>
 
-<AdminConfirmDialog @bind-IsOpen="deleteDialogOpen" Title="Excluir idioma" Message="@deleteMessage" ConfirmLabel="Excluir" OnConfirm="DeleteLanguage" />
+<AdminConfirmDialog @bind-IsOpen="deleteDialogOpen" Title="Delete language" Message="@deleteMessage" ConfirmLabel="Delete" OnConfirm="DeleteLanguage" />
 
 @code {
     private List<SiteLanguage> items = [];
@@ -85,7 +85,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load site languages.");
-            SetMessage("Não foi possível carregar os idiomas do site. Verifique a conexão com o banco e tente novamente.", "error");
+            SetMessage("Could not load site languages. Check the database connection and try again.", "error");
         }
     }
 
@@ -147,7 +147,7 @@
             if (language.IsDefault)
                 EditingLanguage.Set(language.Id);
             formOpen = false;
-            SetMessage("Idioma salvo com sucesso.");
+            SetMessage("Language saved.");
         }
         catch (InvalidOperationException ex)
         {
@@ -156,7 +156,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save site language.");
-            SetMessage("Não foi possível salvar o idioma. Verifique os dados e tente novamente.", "error");
+            SetMessage("Could not save the language. Check the entered values and try again.", "error");
         }
         finally
         {
@@ -168,8 +168,8 @@
     {
         deleteId = language.Id;
         deleteMessage = IsEnglish(language)
-            ? "O inglês é o idioma padrão permanente e não pode ser removido."
-            : $"Excluir {language.NativeName}? Idiomas com traduções vinculadas não podem ser excluídos; desative-os para preservar o conteúdo.";
+            ? "English is the permanent default language and cannot be deleted."
+            : $"Delete {language.NativeName}? Languages with linked translations cannot be deleted; disable them to preserve their content.";
         deleteDialogOpen = !IsEnglish(language);
     }
 
@@ -189,7 +189,7 @@
                 EditingLanguage.Set(items.FirstOrDefault(x => x.IsDefault)?.Id);
             await LoadAsync();
             EditingLanguage.NotifyLanguagesChanged();
-            SetMessage("Idioma excluído com sucesso.");
+            SetMessage("Language deleted.");
         }
         catch (InvalidOperationException ex)
         {
@@ -198,7 +198,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to delete site language {SiteLanguageId}.", id);
-            SetMessage("Não foi possível excluir o idioma. Se houver conteúdo associado, desative-o para preservá-lo.", "error");
+            SetMessage("Could not delete the language. Disable it to preserve any linked content.", "error");
         }
         finally
         {
@@ -234,9 +234,9 @@
     private string TranslationClass(int languageId) => GetSettingsState(languageId).ToString().ToLowerInvariant();
     private string TranslationLabel(int languageId) => GetSettingsState(languageId) switch
     {
-        AdminTranslationTabs.TranslationState.Complete => "Completa",
-        AdminTranslationTabs.TranslationState.Pending => "Pendente",
-        _ => "Sem conteúdo"
+        AdminTranslationTabs.TranslationState.Complete => "Complete",
+        AdminTranslationTabs.TranslationState.Pending => "Pending",
+        _ => "No content"
     };
 
     private void CloseForm() => formOpen = false;
@@ -247,13 +247,13 @@
     private sealed class SiteLanguageForm
     {
         public int Id { get; set; }
-        [Required(ErrorMessage = "Informe o código do idioma.")]
+        [Required(ErrorMessage = "Enter the language code.")]
         public string Code { get; set; } = "";
-        [Required(ErrorMessage = "Informe o nome do idioma.")]
+        [Required(ErrorMessage = "Enter the language name.")]
         public string Name { get; set; } = "";
-        [Required(ErrorMessage = "Informe o nome nativo do idioma.")]
+        [Required(ErrorMessage = "Enter the native language name.")]
         public string NativeName { get; set; } = "";
-        [Range(0, int.MaxValue, ErrorMessage = "A ordem não pode ser negativa.")]
+        [Range(0, int.MaxValue, ErrorMessage = "Display order cannot be negative.")]
         public int DisplayOrder { get; set; }
         public bool IsDefault { get; set; }
         public bool IsEnabled { get; set; } = true;

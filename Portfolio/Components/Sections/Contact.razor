@@ -1,13 +1,17 @@
-@using Microsoft.JSInterop
 @using Portfolio.Services
-@inject IJSRuntime JavaScript
+@using Microsoft.JSInterop
 @inject IPublicPortfolioDataService Content
+@inject IJSRuntime JavaScript
+@inject ILogger<Contact> Logger
+@implements IAsyncDisposable
 
 <section id="contato" class="contact-section portfolio-section" aria-labelledby="contact-title">
     <div class="contact-container">
         <div class="contact-content">
-            <h2 id="contact-title" class="contact-title public-heading">@(SectionTitle ?? labels.ContactTitle)</h2>
-            <p class="contact-description">@labels.SectionDescription</p>
+            <header class="contact-header">
+                <h2 id="contact-title" class="contact-title public-heading">@(SectionTitle ?? labels.ContactTitle)</h2>
+                <p class="contact-description">@labels.SectionDescription</p>
+            </header>
 
             @if (contacts.Any(contact =>
                 !string.IsNullOrWhiteSpace(contact.Name)
@@ -27,30 +31,36 @@
                                href="@contact.Url"
                                target="@(isEmail ? null : "_blank")"
                                rel="@(isEmail ? null : "noopener noreferrer")"
-                               aria-label="@($"{contact.Name}: {destination}")">
-                                <span class="contact-link-icon">
-                                    <ContactIcon Icon="@contact.Icon" />
-                                </span>
-                                <span class="contact-link-copy">
-                                    <strong>@contact.Name</strong>
-                                    @if (!string.IsNullOrWhiteSpace(destination))
-                                    {
-                                        <span class="contact-link-value">@destination</span>
-                                    }
-                                </span>
+                               aria-label="@(isEmail ? destination : contact.Name)"
+                               data-contact-name="@(isEmail ? null : contact.Name)">
+                                @if (isEmail)
+                                {
+                                    <span class="contact-link-value">@destination</span>
+                                }
+                                else
+                                {
+                                    <span class="contact-link-icon" aria-hidden="true">
+                                        <ContactIcon Icon="@contact.Icon" />
+                                    </span>
+                                }
                             </a>
                             @if (isEmail)
                             {
-                                <button type="button"
-                                        class="contact-copy-button"
-                                        @onclick="() => CopyEmail(email)"
-                                        aria-label="@($"{labels.CopyEmail}: {email}")"
-                                        title="@labels.CopyEmail">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                        <rect x="8" y="2" width="11" height="15" rx="2" />
-                                        <path d="M16 7v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1" />
+                                <button class="contact-copy-button"
+                                        type="button"
+                                        aria-label="@labels.CopyEmail"
+                                        disabled="@isCopyingEmail"
+                                        @onclick="() => CopyEmailAsync(destination)">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+                                        <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path>
                                     </svg>
                                 </button>
+                                @if (string.Equals(copyStatusEmail, destination, StringComparison.Ordinal)
+                                    && !string.IsNullOrWhiteSpace(emailCopyStatus))
+                                {
+                                    <span class="contact-copy-status" role="status">@emailCopyStatus</span>
+                                }
                             }
                         </li>
                     }
@@ -67,6 +77,10 @@
 
     private IReadOnlyList<ContactLinkView> contacts = [];
     private ContactSectionLabels labels = ContactSectionLabels.ForLanguage(null);
+    private IJSObjectReference? clipboardModule;
+    private string? copyStatusEmail;
+    private string? emailCopyStatus;
+    private bool isCopyingEmail;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -74,8 +88,43 @@
         contacts = await Content.GetContactLinksAsync(SiteLanguageId);
     }
 
-    private Task CopyEmail(string email)
-        => JavaScript.InvokeVoidAsync("navigator.clipboard.writeText", email).AsTask();
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            clipboardModule = await JavaScript.InvokeAsync<IJSObjectReference>("import", "./js/contactActions.js");
+    }
+
+    private async Task CopyEmailAsync(string email)
+    {
+        if (isCopyingEmail)
+            return;
+
+        copyStatusEmail = email;
+        emailCopyStatus = null;
+        isCopyingEmail = true;
+        try
+        {
+            if (clipboardModule is null)
+                throw new InvalidOperationException("The email clipboard action is unavailable.");
+
+            await clipboardModule.InvokeVoidAsync("copyText", email);
+            emailCopyStatus = labels.EmailCopied;
+        }
+        catch (JSException exception)
+        {
+            Logger.LogWarning(exception, "Could not copy the contact email address.");
+            emailCopyStatus = labels.EmailCopyFailed;
+        }
+        catch (InvalidOperationException exception)
+        {
+            Logger.LogError(exception, "The email clipboard module was not initialized.");
+            emailCopyStatus = labels.EmailCopyFailed;
+        }
+        finally
+        {
+            isCopyingEmail = false;
+        }
+    }
 
     private static string GetWebDestination(string url)
     {
@@ -85,5 +134,19 @@
 
         var path = uri.AbsolutePath.Trim('/');
         return path.Length == 0 ? uri.Host : $"{uri.Host}/{path}";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (clipboardModule is null)
+            return;
+
+        try
+        {
+            await clipboardModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
     }
 }

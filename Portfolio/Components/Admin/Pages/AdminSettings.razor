@@ -10,7 +10,7 @@
 @inject IAssetService AssetManager
 @inject ILogger<AdminSettings> Logger
 
-<AdminPageHeader Title="Configurações gerais" Description="Edite os dados principais do site, as traduções, os arquivos e as informações de SEO." />
+<AdminPageHeader Title="General settings" Description="Manage site details, translations, assets, and SEO information." />
 
 @if (!string.IsNullOrWhiteSpace(message))
 {
@@ -19,11 +19,11 @@
 
 @if (loading)
 {
-    <section class="admin-panel"><div class="loading-state">Carregando configurações…</div></section>
+    <section class="admin-panel"><div class="loading-state">Loading settings…</div></section>
 }
 else if (languages.Count == 0)
 {
-    <section class="admin-panel"><div class="empty-state"><span>文</span><h2>Cadastre o idioma do site</h2><p>As configurações traduzíveis precisam de pelo menos um idioma e de um idioma padrão.</p><a class="secondary-button" href="/admin/site-languages">Gerenciar idiomas do site</a></div></section>
+    <section class="admin-panel"><div class="empty-state"><span>文</span><h2>Add a site language</h2><p>Translatable settings require at least one language and a default language.</p><a class="secondary-button" href="/admin/site-languages">Manage site languages</a></div></section>
 }
 else
 {
@@ -31,57 +31,57 @@ else
         <DataAnnotationsValidator />
         <ValidationSummary class="validation-summary" />
         <section class="admin-panel editor-panel settings-panel">
-            <div class="panel-heading"><div><h2>Informações principais</h2><p>Os campos textuais abaixo possuem tradução independente por idioma.</p></div></div>
+            <div class="panel-heading"><div><h2>Basic information</h2><p>Each text field below can be translated independently for every language.</p></div></div>
             <div class="settings-form-content">
                 <div class="field">
-                    <AdminTranslatedField Label="Nome do portfólio" Languages="languages" @bind-Values="draft.SiteName" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="160" />
+                    <AdminTranslatedField Label="Portfolio name" Languages="languages" @bind-Values="draft.SiteName" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="160" />
                 </div>
                 <div class="field">
-                    <AdminTranslatedField Label="Nome de exibição" Languages="languages" @bind-Values="draft.DisplayName" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="160" />
+                    <AdminTranslatedField Label="Display name" Languages="languages" @bind-Values="draft.DisplayName" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="160" />
                 </div>
                 <div class="field">
-                    <AdminTranslatedField Label="Cargo ou descrição profissional" Languages="languages" @bind-Values="draft.ProfessionalTitle" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="240" />
+                    <AdminTranslatedField Label="Professional title" Languages="languages" @bind-Values="draft.ProfessionalTitle" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="240" />
                 </div>
                 <div class="field">
-                    <AdminTranslatedField Label="Texto principal do Hero" Languages="languages" @bind-Values="draft.HeroTitle" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="240" />
+                    <AdminTranslatedField Label="Hero subtitle" Languages="languages" @bind-Values="draft.HeroTitle" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="240" />
                 </div>
                 <div class="field field-wide">
-                    <AdminTranslatedField Label="Descrição curta do Hero" Languages="languages" @bind-Values="draft.HeroDescription" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="4" MaxLength="2000" />
+                    <AdminTranslatedField Label="Hero description" Languages="languages" @bind-Values="draft.HeroDescription" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="4" MaxLength="2000" />
                 </div>
                 <div class="field">
-                    <label for="settings-email">E-mail principal <span>*</span></label>
+                    <label for="settings-email">Primary email <span>*</span></label>
                     <InputText id="settings-email" type="email" @bind-Value="form.Email" maxlength="254" />
                     <ValidationMessage For="@(() => form.Email)" />
                 </div>
                 <div class="field">
-                    <AdminTranslatedField Label="Título de SEO" Languages="languages" @bind-Values="draft.SeoTitle" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="240" />
+                    <AdminTranslatedField Label="SEO title" Languages="languages" @bind-Values="draft.SeoTitle" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="240" />
                 </div>
                 <div class="field field-wide">
-                    <AdminTranslatedField Label="Descrição de SEO" Languages="languages" @bind-Values="draft.SeoDescription" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="1000" />
+                    <AdminTranslatedField Label="SEO description" Languages="languages" @bind-Values="draft.SeoDescription" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="1000" />
                 </div>
             </div>
         </section>
 
         <section class="admin-panel editor-panel settings-panel">
-            <div class="panel-heading"><div><h2>Arquivos do site</h2><p>Uploads são validados no servidor e ficam vinculados ao registro após salvar.</p></div></div>
+            <div class="panel-heading"><div><h2>Site assets</h2><p>Uploads are validated on the server and linked to this record when you save.</p></div></div>
             <div class="settings-form-content">
                 <div class="field field-wide">
                     <label>Logo</label>
                     <AdminImageUpload Kind="profile" Value="@form.LogoUrl" ValueChanged="LogoUrlChanged" AssetId="form.LogoAssetId" AssetIdChanged="LogoAssetChanged" />
                 </div>
                 <div class="field field-wide">
-                    <label>Foto de perfil</label>
+                    <label>Profile image</label>
                     <AdminImageUpload Kind="profile" Value="@form.ProfileImageUrl" ValueChanged="ProfileImageUrlChanged" AssetId="form.ProfileImageAssetId" AssetIdChanged="ProfileImageAssetChanged" />
                 </div>
                 <div class="field field-wide">
-                    <label>Currículo em PDF</label>
-                    <AdminFileUpload Kind="Document" Accept=".pdf,application/pdf" Label="Selecionar PDF" Value="@form.ResumeUrl" ValueChanged="ResumeUrlChanged" AssetId="form.ResumeAssetId" AssetIdChanged="ResumeAssetChanged" />
+                    <label>Résumé (PDF)</label>
+                    <AdminFileUpload Kind="Document" Accept=".pdf,application/pdf" Label="Select PDF" Value="@form.ResumeUrl" ValueChanged="ResumeUrlChanged" AssetId="form.ResumeAssetId" AssetIdChanged="ResumeAssetChanged" />
                 </div>
             </div>
         </section>
 
         <div class="form-actions settings-save-actions">
-            <button class="admin-primary-button" type="submit" disabled="@saving">@(saving ? "Salvando…" : "Salvar configurações")</button>
+            <button class="admin-primary-button" type="submit" disabled="@saving">@(saving ? "Saving…" : "Save settings")</button>
         </div>
     </EditForm>
 }
@@ -116,7 +116,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load general settings.");
-            SetMessage("Não foi possível carregar as configurações. Verifique a conexão com o banco e tente novamente.", "error");
+            SetMessage("Could not load settings. Check the database connection and try again.", "error");
         }
         finally
         {
@@ -206,7 +206,7 @@ else
             await Admin.SaveSettingsTranslationsAsync(input, values);
             pendingAssets.Clear();
             await LoadAsync();
-            SetMessage("Configurações salvas com sucesso.");
+            SetMessage("Settings saved.");
         }
         catch (InvalidOperationException ex)
         {
@@ -215,7 +215,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save general settings.");
-            SetMessage("Não foi possível salvar as configurações. Os dados e arquivos enviados foram mantidos para uma nova tentativa.", "error");
+            SetMessage("Could not save settings. Your changes and uploaded files were kept so you can try again.", "error");
         }
         finally
         {
@@ -278,8 +278,8 @@ else
     private sealed class SettingsForm
     {
         public int Id { get; set; }
-        [Required(ErrorMessage = "Informe um e-mail.")]
-        [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]
+        [Required(ErrorMessage = "Enter an email address.")]
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
         public string Email { get; set; } = "";
         public int? LogoAssetId { get; set; }
         public int? ProfileImageAssetId { get; set; }

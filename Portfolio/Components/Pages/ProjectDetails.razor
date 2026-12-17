@@ -8,7 +8,7 @@
 @inject IHttpContextAccessor HttpContextAccessor
 @inject ILogger<ProjectDetails> Logger
 
-<PageTitle>@(projectDetail?.Name ?? labels.NotFoundTitle)</PageTitle>
+<PageTitle>@($"{siteName ?? "Portfolio"} | {projectDetail?.Name ?? labels.NotFoundTitle}")</PageTitle>
 
 <header class="project-detail-topbar">
     <a class="project-detail-brand"
@@ -100,10 +100,12 @@ else
 {
     <main class="project-details-page">
         <div class="project-details-container">
-            <ProjectMediaGallery @key="projectDetail.Slug"
-                                 Media="projectDetail.Media"
-                                 ProjectName="projectDetail.Name"
-                                 Labels="labels" />
+            <div class="project-detail-gallery">
+                <ProjectMediaGallery @key="projectDetail.Slug"
+                                     Media="projectDetail.Media"
+                                     ProjectName="projectDetail.Name"
+                                     Labels="labels" />
+            </div>
 
             <section class="project-detail-content" aria-labelledby="project-description-heading">
                 <h2 id="project-description-heading">@labels.Description</h2>
@@ -200,6 +202,7 @@ else
     private SiteLanguage? _selectedLanguage;
     private string? _languageCode;
     private string? logoUrl;
+    private string? siteName;
     private bool isLoading = true;
     private string? loadError;
     private string HomeHref
@@ -244,6 +247,7 @@ else
             _languageCode = _selectedLanguage?.Code ?? defaultLanguage?.Code;
             labels = ProjectDetailLabels.ForLanguage(_languageCode);
             var hero = await Content.GetPublicHeroContentAsync(_selectedLanguage?.Id, defaultLanguage?.Id);
+            siteName = string.IsNullOrWhiteSpace(hero?.SiteName) ? null : hero.SiteName.Trim();
             logoUrl = PublicProjectUrls.NormalizeResourceUrl(hero?.LogoUrl);
             if (!PublicProjectRoutes.IsValidSlug(Slug))
             {

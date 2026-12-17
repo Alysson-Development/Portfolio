@@ -8,7 +8,7 @@
 @inject ILogger<AdminTheme> Logger
 @inject IJSRuntime JS
 
-<AdminPageHeader Title="Aparência e tema" Description="Defina a paleta e as fontes usadas globalmente pelo portfólio." />
+<AdminPageHeader Title="Appearance and theme" Description="Configure the portfolio's global color palette and fonts." />
 
 @if (!string.IsNullOrWhiteSpace(message))
 {
@@ -16,40 +16,39 @@
 }
 
 <section class="admin-panel editor-panel theme-editor">
-    <div class="panel-heading"><div><h2>Paleta do site</h2><p>Configure exatamente três cores. Preto e branco permanecem fixos; opacidades são derivadas automaticamente.</p></div></div>
+    <div class="panel-heading"><div><h2>Site palette</h2><p>Configure the three semantic colors. Supporting shades and opacity variants are derived automatically.</p></div></div>
     <div class="settings-form-content">
         <div class="theme-color-grid">
-            <AdminColorPicker Label="Cor principal 1" @bind-Value="theme.PrimaryColor1" />
-            <AdminColorPicker Label="Cor principal 2" @bind-Value="theme.PrimaryColor2" />
-            <AdminColorPicker Label="Cor principal 3" @bind-Value="theme.PrimaryColor3" />
+            <AdminColorPicker Label="Color 1 — dark brown (text and outlines)" @bind-Value="theme.PrimaryColor1" />
+            <AdminColorPicker Label="Color 2 — beige (backgrounds)" @bind-Value="theme.PrimaryColor2" />
+            <AdminColorPicker Label="Color 3 — caramel (cards and accents)" @bind-Value="theme.PrimaryColor3" />
         </div>
-        <div class="theme-fixed-colors"><span><i class="fixed-black-swatch"></i>Preto fixo #000000</span><span><i class="fixed-white-swatch"></i>Branco fixo #FFFFFF</span></div>
         <div class="theme-preview" style="@PreviewStyle">
             <div class="theme-preview-swatches"><span style="background:@SafePreviewColor(theme.PrimaryColor1)"></span><span style="background:@SafePreviewColor(theme.PrimaryColor2)"></span><span style="background:@SafePreviewColor(theme.PrimaryColor3)"></span></div>
-            <h3>Prévia do tema</h3>
-            <p>As variações translúcidas da paleta são geradas pelo tema global.</p>
-            <button type="button" class="theme-preview-button">Ação principal</button>
+            <h3>Theme preview</h3>
+            <p>Text, surfaces, borders, and interaction states adapt to this palette.</p>
+            <button type="button" class="theme-preview-button">Primary action</button>
         </div>
-        <div class="form-actions"><button class="admin-primary-button" type="button" disabled="@savingTheme" @onclick="SaveTheme">@(savingTheme ? "Salvando…" : "Salvar paleta")</button><button class="secondary-button" type="button" disabled="@savingTheme" @onclick="ResetTheme">Restaurar padrão</button></div>
+        <div class="form-actions"><button class="admin-primary-button" type="button" disabled="@savingTheme" @onclick="SaveTheme">@(savingTheme ? "Saving…" : "Save palette")</button><button class="secondary-button" type="button" disabled="@savingTheme" @onclick="ResetTheme">Restore defaults</button></div>
     </div>
 </section>
 
 <section class="admin-panel editor-panel theme-editor">
-    <div class="panel-heading"><div><h2>Tipografia</h2><p>Envie fontes WOFF2 para títulos e descrições. Arquivos anteriores são removidos com segurança após salvar.</p></div></div>
+    <div class="panel-heading"><div><h2>Typography</h2><p>Upload TTF fonts for headings and body text. Previous files are removed safely after saving.</p></div></div>
     <div class="settings-form-content">
         <div class="theme-font-grid">
             <div class="theme-font-card">
-                <h3>Fonte dos títulos</h3>
-                <div class="field"><label for="heading-font-family">Nome da família</label><InputText id="heading-font-family" @bind-Value="fonts.HeadingFontFamily" maxlength="80" placeholder="PortfolioHeading" /></div>
+                <h3>Heading font</h3>
+                <div class="field"><label for="heading-font-family">Font family</label><InputText id="heading-font-family" @bind-Value="fonts.HeadingFontFamily" maxlength="80" placeholder="PortfolioHeading" /></div>
                 <AdminFontUploader FontUrl="headingFontUrl" FontUrlChanged="HeadingFontUrlChanged" AssetId="fonts.HeadingFontAssetId" AssetIdChanged="HeadingFontAssetChanged" FontFamily="@PreviewFamily(fonts.HeadingFontFamily, "PortfolioHeading")" />
             </div>
             <div class="theme-font-card">
-                <h3>Fonte das descrições</h3>
-                <div class="field"><label for="description-font-family">Nome da família</label><InputText id="description-font-family" @bind-Value="fonts.DescriptionFontFamily" maxlength="80" placeholder="PortfolioDescription" /></div>
+                <h3>Body font</h3>
+                <div class="field"><label for="description-font-family">Font family</label><InputText id="description-font-family" @bind-Value="fonts.DescriptionFontFamily" maxlength="80" placeholder="PortfolioDescription" /></div>
                 <AdminFontUploader FontUrl="descriptionFontUrl" FontUrlChanged="DescriptionFontUrlChanged" AssetId="fonts.DescriptionFontAssetId" AssetIdChanged="DescriptionFontAssetChanged" FontFamily="@PreviewFamily(fonts.DescriptionFontFamily, "PortfolioDescription")" />
             </div>
         </div>
-        <div class="form-actions"><button class="admin-primary-button" type="button" disabled="@savingFonts" @onclick="SaveFonts">@(savingFonts ? "Salvando…" : "Salvar tipografia")</button></div>
+        <div class="form-actions"><button class="admin-primary-button" type="button" disabled="@savingFonts" @onclick="SaveFonts">@(savingFonts ? "Saving…" : "Save typography")</button></div>
     </div>
 </section>
 
@@ -77,7 +76,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load theme settings.");
-            SetMessage("Não foi possível carregar as configurações de aparência. Verifique a conexão com o banco e tente novamente.", "error");
+            SetMessage("Could not load appearance settings. Check the database connection and try again.", "error");
         }
     }
 
@@ -108,7 +107,7 @@
         {
             await Admin.SaveThemeAsync(theme);
             await RefreshThemeAsync();
-            SetMessage("Paleta salva e aplicada globalmente.");
+            SetMessage("Palette saved and applied globally.");
         }
         catch (InvalidOperationException ex)
         {
@@ -117,7 +116,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save the site theme.");
-            SetMessage("Não foi possível salvar a paleta. Tente novamente.", "error");
+            SetMessage("Could not save the palette. Try again.", "error");
         }
         finally
         {
@@ -133,12 +132,12 @@
             await Admin.ResetThemeAsync();
             theme = await Admin.GetThemeAsync();
             await RefreshThemeAsync();
-            SetMessage("Paleta padrão restaurada.");
+            SetMessage("Default palette restored.");
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to reset the site theme.");
-            SetMessage("Não foi possível restaurar a paleta padrão.", "error");
+            SetMessage("Could not restore the default palette.", "error");
         }
         finally
         {
@@ -155,7 +154,7 @@
             pendingAssets.Clear();
             await LoadAsync();
             await RefreshThemeAsync();
-            SetMessage("Tipografia salva e aplicada globalmente.");
+            SetMessage("Typography saved and applied globally.");
         }
         catch (InvalidOperationException ex)
         {
@@ -164,7 +163,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save theme fonts.");
-            SetMessage("Não foi possível salvar as fontes. Os arquivos enviados foram mantidos para uma nova tentativa.", "error");
+            SetMessage("Could not save the fonts. Uploaded files were kept so you can try again.", "error");
         }
         finally
         {

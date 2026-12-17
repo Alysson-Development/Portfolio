@@ -6,7 +6,7 @@
     display: flex;
     align-items: center;
     overflow: clip;
-    padding: calc(var(--public-navbar-offset, var(--navbar-height, 6.25rem)) + clamp(1rem, 4vh, 3rem)) clamp(1.5rem, 6vw, 7rem) 4.5rem;
+    padding: calc(var(--public-navbar-offset, var(--navbar-height, 7.1875rem)) + clamp(1rem, 4vh, 3rem)) clamp(1.5rem, 3.7vw, 4.65rem) 4.5rem;
     background: var(--color-background);
     color: var(--color-text);
 }
@@ -17,71 +17,66 @@
     z-index: -1;
     pointer-events: none;
     background: linear-gradient(
-            180deg,
-            color-mix(in srgb, var(--color-primary) 18%, transparent),
-            transparent 34%);
+        180deg,
+        color-mix(in srgb, var(--color-accent) 34%, transparent) 0%,
+        color-mix(in srgb, var(--color-accent) 34%, transparent) 10%,
+        transparent 22%
+    );
 }
 
 .hero-container {
-    width: min(100%, 112rem);
-    min-height: calc(100svh - var(--public-navbar-offset, var(--navbar-height, 6.25rem)));
+    width: min(100%, 120rem);
+    min-height: 0;
     margin-inline: auto;
     display: grid;
-    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     align-items: center;
-    gap: clamp(1rem, 4vw, 5rem);
+    gap: clamp(1rem, 2.4vw, 3rem);
 }
 
 .hero-content {
     position: relative;
     z-index: 2;
     width: min(100%, 45rem);
+    transform: translateY(1.5rem);
 }
 
 .hero-title {
-    max-width: 9ch;
+    max-width: 7.5ch;
     color: var(--color-text);
     font-family: var(--font-family-heading, "Adumu", Impact, sans-serif);
-    font-size: clamp(3.5rem, 7vw, 8.5rem);
+    font-size: clamp(3.5rem, 8vw, 10rem);
     font-weight: 400;
-    line-height: 0.98;
+    line-height: 1.07;
     letter-spacing: 0;
-    overflow-wrap: anywhere;
+    text-wrap: balance;
+    transform: scaleX(0.975);
+    transform-origin: left top;
 }
 
 .hero-subtitle {
-    max-width: 34rem;
-    margin-top: clamp(1rem, 2.5vh, 1.8rem);
-    color: var(--color-accent-text);
-    font-family: var(--font-family-base, "Jockey One", "Arial Narrow", sans-serif);
+    max-width: 40rem;
+    margin-top: -0.625rem;
+    color: var(--color-accent);
+    font-family: var(--font-family-heading, "Adumu", Impact, sans-serif);
     font-size: clamp(1.25rem, 2.2vw, 2.2rem);
-    font-weight: 700;
+    font-weight: 400;
     line-height: 1.15;
-}
-
-.hero-description {
-    max-width: 34rem;
-    margin-top: 0.75rem;
-    color: var(--color-text);
-    font-family: var(--font-family-base, "Jockey One", "Arial Narrow", sans-serif);
-    font-size: clamp(1.05rem, 1.5vw, 1.45rem);
-    line-height: 1.45;
 }
 
 .hero-cv-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 3.25rem;
-    margin-top: clamp(1.5rem, 3vh, 2.5rem);
-    padding: 0.7rem 1.8rem;
-    border: 3px solid var(--color-accent);
-    border-radius: var(--portfolio-control-radius, 0.2rem);
-    background: var(--color-primary);
-    box-shadow: var(--portfolio-control-shadow);
-    color: var(--color-on-primary);
+    min-height: 6.5rem;
+    margin-top: clamp(3rem, 3.6vw, 4.5rem);
+    padding: 1rem 3.45rem;
+    border: 6px solid var(--color-primary);
+    border-radius: 0;
+    background: var(--color-accent);
+    color: var(--color-primary);
     font-family: var(--font-family-heading, "Adumu", Impact, sans-serif);
-    font-size: 1.15rem;
+    font-size: 1.9rem;
     line-height: 1;
     text-decoration: none;
     transition: transform var(--portfolio-transition),
@@ -92,7 +87,8 @@
 .hero-cv-button:hover,
 .hero-cv-button:focus-visible {
     transform: translateY(-2px);
-    box-shadow: 0 0.45rem 0 var(--color-accent);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
 }
 
 .hero-cv-button:focus-visible {
@@ -115,13 +111,14 @@
     height: 100%;
     object-fit: contain;
     object-position: center;
-    background: var(--color-image-placeholder);
+    background: transparent;
 }
 
 .hero-art-placeholder {
     width: 100%;
     height: 100%;
-    border-radius: var(--radius-lg);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-background) 86%, var(--color-accent));
 }
 
 @media (max-width: 900px) {
@@ -131,6 +128,7 @@
 
     .hero-content {
         width: 100%;
+        transform: none;
     }
 
     .hero-art {
@@ -146,7 +144,6 @@
     }
 
     .hero-container {
-        min-height: 0;
         grid-template-columns: minmax(0, 1fr);
         align-content: center;
         gap: 0.5rem;
@@ -157,8 +154,9 @@
     }
 
     .hero-title {
-        max-width: 12ch;
+        max-width: 7.5ch;
         font-size: clamp(3rem, 13vw, 5rem);
+        line-height: 0.98;
     }
 
     .hero-subtitle {
@@ -172,14 +170,14 @@
         margin: 0.25rem auto 0;
     }
 
-    .hero-description {
-        font-size: 1.05rem;
+    .hero-cv-button {
+        min-height: 3.25rem;
+        margin-top: 1.5rem;
+        padding: 0.7rem 1.2rem;
+        border-width: 3px;
+        font-size: 1.15rem;
     }
 
-    .hero-scroll-indicator {
-        right: 1.25rem;
-        bottom: 1rem;
-    }
 }
 
 @media (max-width: 900px) and (max-height: 450px) {
@@ -207,10 +205,10 @@
 .hero-scroll-indicator {
     position: absolute;
     z-index: 3;
-    right: clamp(1.5rem, 3.5vw, 4rem);
+    right: clamp(1.5rem, 2.5vw, 3rem);
     bottom: clamp(1.25rem, 3vh, 2.5rem);
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 3.5rem;
+    height: 3.5rem;
     display: grid;
     place-items: center;
     color: var(--color-text);
@@ -219,11 +217,11 @@
 }
 
 .hero-scroll-indicator span {
-    width: 0.85rem;
-    height: 0.85rem;
+    width: 2.25rem;
+    height: 2.25rem;
     transform: translateY(-0.15rem) rotate(45deg);
-    border-right: 3px solid currentColor;
-    border-bottom: 3px solid currentColor;
+    border-right: 6px solid currentColor;
+    border-bottom: 6px solid currentColor;
     animation: hero-scroll 1.6s ease-in-out infinite;
 }
 
@@ -254,5 +252,20 @@
     .hero-scroll-indicator span {
         animation: none;
         transition: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .hero-scroll-indicator {
+        right: 1.25rem;
+        bottom: 1rem;
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+
+    .hero-scroll-indicator span {
+        width: 1rem;
+        height: 1rem;
+        border-width: 3px;
     }
 }

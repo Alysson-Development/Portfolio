@@ -1,8 +1,8 @@
 @namespace Portfolio.Components.Admin
 
 <div class="admin-youtube-input">
-    <input type="url" value="@Value" @oninput="Update" placeholder="https://www.youtube.com/watch?v=…" aria-label="URL do vídeo no YouTube" />
-    <small class="@(IsValid ? "is-valid" : "is-invalid")">@(IsValid ? "URL do YouTube válida" : "Informe uma URL HTTPS válida do YouTube")</small>
+    <input type="url" value="@Value" @oninput="Update" placeholder="https://www.youtube.com/watch?v=…" aria-label="YouTube video URL" />
+    <small class="@(IsValid ? "is-valid" : "is-invalid")">@(IsValid ? "Valid YouTube URL" : "Enter a valid HTTPS YouTube URL")</small>
 </div>
 
 @code {

@@ -27,22 +27,22 @@ public sealed class ExperienceAdminService(
     {
         ArgumentNullException.ThrowIfNull(category);
         if (category.DisplayOrder < 0)
-            throw new InvalidOperationException("A ordem de exibição não pode ser negativa.");
+            throw new InvalidOperationException("Display order cannot be negative.");
         var slug = NormalizeSlug(category.Slug);
 
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var (defaultLanguageId, languageIds) = await GetLanguageContextAsync(db, cancellationToken);
         ValidateLanguageIds(category.Translations.Keys, languageIds);
         if (string.IsNullOrWhiteSpace(category.Translations.GetValueOrDefault(defaultLanguageId)?.Name))
-            throw new InvalidOperationException("Informe o nome da categoria no idioma padrão.");
+            throw new InvalidOperationException("Enter the category name in the default language.");
         if (await db.ExperienceCategories.AnyAsync(x => x.Slug == slug && x.Id != category.Id, cancellationToken))
-            throw new InvalidOperationException("Esse slug já está sendo usado por outra categoria.");
+            throw new InvalidOperationException("This slug is already used by another category.");
 
         var entity = category.Id == 0
             ? new ExperienceCategory()
             : await db.ExperienceCategories.Include(x => x.Translations)
                 .SingleOrDefaultAsync(x => x.Id == category.Id, cancellationToken)
-                ?? throw new InvalidOperationException("A categoria de experiência não foi encontrada.");
+                ?? throw new InvalidOperationException("The experience category was not found.");
 
         entity.Slug = slug;
         entity.DisplayOrder = category.DisplayOrder;
@@ -70,9 +70,9 @@ public sealed class ExperienceAdminService(
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var category = await db.ExperienceCategories.SingleOrDefaultAsync(x => x.Id == categoryId, cancellationToken)
-            ?? throw new InvalidOperationException("A categoria de experiência não foi encontrada.");
+            ?? throw new InvalidOperationException("The experience category was not found.");
         if (await db.Experiences.AnyAsync(x => x.ExperienceCategoryId == categoryId, cancellationToken))
-            throw new InvalidOperationException("A categoria não pode ser excluída enquanto houver experiências associadas.");
+            throw new InvalidOperationException("The category cannot be deleted while experiences are associated with it.");
 
         db.ExperienceCategories.Remove(category);
         await db.SaveChangesAsync(cancellationToken);
@@ -130,7 +130,7 @@ public sealed class ExperienceAdminService(
             return new ExperienceListItem
             {
                 Id = experience.Id,
-                Name = translation?.Name ?? "(sem nome)",
+                Name = translation?.Name ?? "(unnamed)",
                 Institution = translation?.Institution,
                 CategoryName = categoryTranslation?.Name,
                 StartDate = experience.StartDate,
@@ -150,7 +150,7 @@ public sealed class ExperienceAdminService(
         var experience = await ExperienceQuery(db)
             .AsNoTracking()
             .SingleOrDefaultAsync(x => x.Id == experienceId, cancellationToken)
-            ?? throw new InvalidOperationException("A experiência não foi encontrada.");
+            ?? throw new InvalidOperationException("The experience was not found.");
 
         return new ExperienceEdit
         {
@@ -193,9 +193,9 @@ public sealed class ExperienceAdminService(
     {
         ArgumentNullException.ThrowIfNull(input);
         if (input.DisplayOrder < 0)
-            throw new InvalidOperationException("A ordem de exibição não pode ser negativa.");
+            throw new InvalidOperationException("Display order cannot be negative.");
         if (input.StartDate.HasValue && input.EndDate.HasValue && input.EndDate < input.StartDate)
-            throw new InvalidOperationException("A data final não pode ser anterior à data inicial.");
+            throw new InvalidOperationException("The end date cannot be earlier than the start date.");
 
         var status = NormalizeStatus(input.Status);
         var externalUrl = NormalizeExternalUrl(input.ExternalUrl);
@@ -204,37 +204,37 @@ public sealed class ExperienceAdminService(
         ValidateLanguageIds(input.Translations.Keys, languageIds);
         var defaultTranslation = input.Translations.GetValueOrDefault(defaultLanguageId);
         if (string.IsNullOrWhiteSpace(defaultTranslation?.Name))
-            throw new InvalidOperationException("Informe o nome da experiência no idioma padrão.");
+            throw new InvalidOperationException("Enter the experience name in the default language.");
         if (input.ExperienceCategoryId is not int categoryId
             || !await db.ExperienceCategories.AnyAsync(x => x.Id == categoryId, cancellationToken))
-            throw new InvalidOperationException("Selecione uma categoria de experiência existente.");
+            throw new InvalidOperationException("Select an existing experience category.");
 
         var projectIds = input.ProjectIds.Distinct().ToArray();
         if (projectIds.Length > 0
             && await db.Projects.CountAsync(x => projectIds.Contains(x.Id), cancellationToken) != projectIds.Length)
-            throw new InvalidOperationException("Um ou mais projetos selecionados não existem.");
+            throw new InvalidOperationException("One or more selected projects do not exist.");
 
         var entity = input.Id == 0
             ? new Experience()
             : await ExperienceQuery(db).SingleOrDefaultAsync(x => x.Id == input.Id, cancellationToken)
-                ?? throw new InvalidOperationException("A experiência não foi encontrada.");
+                ?? throw new InvalidOperationException("The experience was not found.");
         var oldAssetIds = new HashSet<int>();
         var mediaDrafts = input.Media.OrderBy(x => x.DisplayOrder).ThenBy(x => x.Id).ToList();
         var existingMedia = entity.Media.ToDictionary(x => x.Id);
         var requestedMediaIds = mediaDrafts.Where(x => x.Id > 0).Select(x => x.Id).ToArray();
         if (requestedMediaIds.Distinct().Count() != requestedMediaIds.Length
             || requestedMediaIds.Any(id => !existingMedia.ContainsKey(id)))
-            throw new InvalidOperationException("A galeria contém uma mídia inválida ou duplicada.");
+            throw new InvalidOperationException("The gallery contains invalid or duplicate media.");
 
         foreach (var draft in mediaDrafts)
         {
             if (!Enum.IsDefined(draft.MediaType))
-                throw new InvalidOperationException("A galeria contém um tipo de mídia inválido.");
+                throw new InvalidOperationException("The gallery contains an invalid media type.");
             if (draft.MediaType == MediaType.YouTube
                 && (draft.AssetId.HasValue || !ExternalMediaValidator.TryNormalizeYouTubeUrl(draft.ExternalUrl, out _)))
-                throw new InvalidOperationException("Informe uma URL HTTPS válida de vídeo do YouTube.");
+                throw new InvalidOperationException("Enter a valid HTTPS YouTube video URL.");
             if (draft.MediaType == MediaType.Image && !draft.AssetId.HasValue)
-                throw new InvalidOperationException("Cada imagem precisa referenciar um arquivo válido.");
+                throw new InvalidOperationException("Each image must reference a valid file.");
         }
 
         var assetIds = mediaDrafts
@@ -247,7 +247,7 @@ public sealed class ExperienceAdminService(
             : await db.Assets.Where(x => assetIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, cancellationToken);
         if (assets.Count != assetIds.Length
             || assets.Values.Any(x => x.Kind != AssetKind.Image || x.DeletionStatus != AssetDeletionStatus.Active))
-            throw new InvalidOperationException("A galeria contém uma imagem inexistente ou inativa.");
+            throw new InvalidOperationException("The gallery contains a missing or inactive image.");
 
         ValidateContentBlocks(input.ContentBlocks, languageIds);
 
@@ -346,7 +346,7 @@ public sealed class ExperienceAdminService(
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var experience = await ExperienceQuery(db).SingleOrDefaultAsync(x => x.Id == experienceId, cancellationToken)
-            ?? throw new InvalidOperationException("A experiência não foi encontrada.");
+            ?? throw new InvalidOperationException("The experience was not found.");
         var assetIds = experience.Media.Where(x => x.AssetId.HasValue).Select(x => x.AssetId!.Value).Distinct().ToHashSet();
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -368,12 +368,12 @@ public sealed class ExperienceAdminService(
             {
                 var result = await assetService.RequestDeletionAsync(assetId, cancellationToken);
                 if (result.RetryScheduled)
-                    warnings.Add("A alteração foi persistida, mas uma mídia ficou pendente de exclusão.");
+                    warnings.Add("The change was saved, but one media file is still pending deletion.");
             }
             catch (Exception ex)
             {
                 logger.LogError(ex, "Experience changes were persisted, but cleanup for asset {AssetId} failed.", assetId);
-                warnings.Add("A alteração foi persistida, mas não foi possível concluir a limpeza de uma mídia.");
+                warnings.Add("The change was saved, but a media file could not be cleaned up.");
             }
         }
         return warnings.Distinct().ToArray();
@@ -394,7 +394,7 @@ public sealed class ExperienceAdminService(
         var requestedIds = drafts.Where(x => x.Id > 0).Select(x => x.Id).ToArray();
         if (requestedIds.Distinct().Count() != requestedIds.Length
             || requestedIds.Any(id => !existing.ContainsKey(id)))
-            throw new InvalidOperationException("A descrição contém um bloco inválido ou duplicado.");
+            throw new InvalidOperationException("The description contains an invalid or duplicate block.");
 
         foreach (var block in experience.ContentBlocks.Where(x => x.Id > 0 && !requestedIds.Contains(x.Id)).ToList())
         {
@@ -408,7 +408,7 @@ public sealed class ExperienceAdminService(
         {
             var draft = orderedDrafts[index];
             if (draft.DisplayOrder < 0)
-                throw new InvalidOperationException("A ordem dos blocos não pode ser negativa.");
+                throw new InvalidOperationException("Block order cannot be negative.");
             ExperienceContentBlock block;
             if (draft.Id > 0)
             {
@@ -449,7 +449,7 @@ public sealed class ExperienceAdminService(
             foreach (var translation in draft.Translations.Values)
             {
                 if (translation.Content.Length > 100_000)
-                    throw new InvalidOperationException("O conteúdo de cada bloco deve ter no máximo 100.000 caracteres.");
+                    throw new InvalidOperationException("Each block can contain up to 100,000 characters.");
             }
         }
     }
@@ -526,21 +526,21 @@ public sealed class ExperienceAdminService(
     {
         var languages = await db.SiteLanguages.AsNoTracking().ToListAsync(cancellationToken);
         var defaultLanguage = languages.SingleOrDefault(x => x.IsDefault)
-            ?? throw new InvalidOperationException("Configure um idioma padrão antes de gerenciar experiências.");
+            ?? throw new InvalidOperationException("Configure a default site language before managing experiences.");
         return (defaultLanguage.Id, languages.Select(x => x.Id).ToHashSet());
     }
 
     private static void ValidateLanguageIds(IEnumerable<int> ids, HashSet<int> languageIds)
     {
         if (ids.Any(id => !languageIds.Contains(id)))
-            throw new InvalidOperationException("Uma tradução referencia um idioma inexistente.");
+            throw new InvalidOperationException("A translation references a language that does not exist.");
     }
 
     private static string NormalizeSlug(string? value)
     {
         var slug = value?.Trim().ToLowerInvariant() ?? "";
         if (slug.Length is < 1 or > 160 || !SlugPattern.IsMatch(slug))
-            throw new InvalidOperationException("Informe um slug com letras minúsculas, números e hífens.");
+            throw new InvalidOperationException("Enter a slug using lowercase letters, numbers, and hyphens.");
         return slug;
     }
 
@@ -554,7 +554,7 @@ public sealed class ExperienceAdminService(
             _ => ""
         };
         if (!AllowedStatuses.Contains(status))
-            throw new InvalidOperationException("Selecione um status válido para a experiência.");
+            throw new InvalidOperationException("Select a valid experience status.");
         return status;
     }
 
@@ -565,10 +565,10 @@ public sealed class ExperienceAdminService(
         if (!Uri.TryCreate(input, UriKind.Absolute, out var uri)
             || uri.Scheme is not ("http" or "https")
             || string.IsNullOrWhiteSpace(uri.Host))
-            throw new InvalidOperationException("A URL externa deve ser uma URL HTTP ou HTTPS válida.");
+            throw new InvalidOperationException("The external URL must be a valid HTTP or HTTPS URL.");
         var normalized = uri.AbsoluteUri;
         if (normalized.Length > 2000)
-            throw new InvalidOperationException("A URL externa deve ter no máximo 2.000 caracteres.");
+            throw new InvalidOperationException("The external URL can contain up to 2,000 characters.");
         return normalized;
     }
 
@@ -577,7 +577,7 @@ public sealed class ExperienceAdminService(
     {
         var text = value ?? "";
         if (text.Length > maxLength)
-            throw new InvalidOperationException($"O texto deve ter no máximo {maxLength:N0} caracteres.");
+            throw new InvalidOperationException($"Text can contain up to {maxLength:N0} characters.");
         return text;
     }
 }

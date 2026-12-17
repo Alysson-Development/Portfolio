@@ -16,10 +16,10 @@ public sealed class ContactLinkEdit : IValidatableObject
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (DisplayOrder < 0)
-            yield return new ValidationResult("A ordem de exibição não pode ser negativa.", [nameof(DisplayOrder)]);
+            yield return new ValidationResult("Display order cannot be negative.", [nameof(DisplayOrder)]);
 
         if (!ContactIconCatalog.IsKnown(Icon))
-            yield return new ValidationResult("Selecione um ícone válido.", [nameof(Icon)]);
+            yield return new ValidationResult("Select a valid icon.", [nameof(Icon)]);
 
         if (!ContactDestinationValidator.TryNormalize(Url, out _, out var error))
             yield return new ValidationResult(error, [nameof(Url)]);
@@ -28,12 +28,12 @@ public sealed class ContactLinkEdit : IValidatableObject
             && (!Translations.TryGetValue(defaultLanguageId, out var defaultName)
                 || string.IsNullOrWhiteSpace(defaultName)))
             yield return new ValidationResult(
-                "Informe o rótulo no idioma padrão do site.",
+                "Enter the label in the default site language.",
                 [nameof(Translations)]);
 
         if (Translations.Values.Any(value => value?.Length > 200))
             yield return new ValidationResult(
-                "Cada rótulo deve ter no máximo 200 caracteres.",
+                "Each label can contain up to 200 characters.",
                 [nameof(Translations)]);
     }
 }
@@ -70,7 +70,7 @@ public static class ContactIconCatalog
         new("instagram", "Instagram"),
         new("globe", "Site"),
         new("phone", "Telefone"),
-        new("link", "Link genérico")
+        new("link", "Generic link")
     ];
 
     public static bool IsKnown(string? key)
@@ -95,7 +95,7 @@ public static class ContactDestinationValidator
     public static bool TryNormalize(string? value, out string normalized, out string error)
     {
         normalized = "";
-        error = "Informe um e-mail válido ou uma URL HTTP(S).";
+        error = "Enter a valid email address or HTTP(S) URL.";
 
         var input = value?.Trim();
         if (string.IsNullOrWhiteSpace(input) || input.Length > MaxLength || input.Any(char.IsControl))

@@ -14,7 +14,7 @@ public sealed class ContactAdminService(
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var languages = await db.SiteLanguages.AsNoTracking().ToListAsync(cancellationToken);
         var defaultLanguageId = languages.SingleOrDefault(x => x.IsDefault)?.Id
-            ?? throw new InvalidOperationException("Configure um idioma padrão do site antes de gerenciar contatos.");
+            ?? throw new InvalidOperationException("Configure a default site language before managing contact links.");
         var languageId = siteLanguageId is int selected && languages.Any(x => x.Id == selected)
             ? selected
             : defaultLanguageId;
@@ -44,28 +44,28 @@ public sealed class ContactAdminService(
     {
         ArgumentNullException.ThrowIfNull(contact);
         if (contact.DisplayOrder < 0)
-            throw new InvalidOperationException("A ordem de exibição não pode ser negativa.");
+            throw new InvalidOperationException("Display order cannot be negative.");
         if (!ContactIconCatalog.IsKnown(contact.Icon))
-            throw new InvalidOperationException("Selecione um ícone válido.");
+            throw new InvalidOperationException("Select a valid icon.");
         var normalizedUrl = ContactDestinationValidator.Normalize(contact.Url);
 
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var languages = await db.SiteLanguages.AsNoTracking().ToListAsync(cancellationToken);
         var defaultLanguageId = languages.SingleOrDefault(x => x.IsDefault)?.Id
-            ?? throw new InvalidOperationException("Configure um idioma padrão do site antes de salvar contatos.");
+            ?? throw new InvalidOperationException("Configure a default site language before saving contact links.");
         var languageIds = languages.Select(x => x.Id).ToHashSet();
         if (contact.Translations.Keys.Any(id => !languageIds.Contains(id)))
-            throw new InvalidOperationException("Uma tradução referencia um idioma inexistente.");
+            throw new InvalidOperationException("A translation references a language that does not exist.");
 
         var defaultName = Clean(contact.Translations.GetValueOrDefault(defaultLanguageId));
         if (defaultName is null)
-            throw new InvalidOperationException("Informe o rótulo no idioma padrão do site.");
+            throw new InvalidOperationException("Enter the label in the default site language.");
 
         var entity = contact.Id == 0
             ? new ContactLink()
             : await db.ContactLinks.Include(x => x.Translations)
                 .SingleOrDefaultAsync(x => x.Id == contact.Id, cancellationToken)
-                ?? throw new InvalidOperationException("O contato não foi encontrado.");
+                ?? throw new InvalidOperationException("The contact link was not found.");
 
         entity.Icon = ContactIconCatalog.NormalizeOrDefault(contact.Icon);
         entity.Url = normalizedUrl;
@@ -78,7 +78,7 @@ public sealed class ContactAdminService(
         {
             var name = Clean(value);
             if (name?.Length > 200)
-                throw new InvalidOperationException("O rótulo deve ter no máximo 200 caracteres.");
+                throw new InvalidOperationException("The label can contain up to 200 characters.");
 
             var translation = entity.Translations.SingleOrDefault(x => x.SiteLanguageId == languageId);
             if (translation is null)
@@ -99,7 +99,7 @@ public sealed class ContactAdminService(
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var entity = await db.ContactLinks.SingleOrDefaultAsync(x => x.Id == contactLinkId, cancellationToken)
-            ?? throw new InvalidOperationException("O contato não foi encontrado.");
+            ?? throw new InvalidOperationException("The contact link was not found.");
         db.ContactLinks.Remove(entity);
         await db.SaveChangesAsync(cancellationToken);
     }

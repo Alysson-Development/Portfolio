@@ -18,7 +18,7 @@ var databaseConfigured = !string.IsNullOrWhiteSpace(connectionString);
 if (!databaseConfigured && !builder.Environment.IsDevelopment())
 {
     throw new InvalidOperationException(
-        "ConnectionStrings:Portfolio não configurada.");
+        "ConnectionStrings:Portfolio is not configured.");
 }
 
 if (databaseConfigured && builder.Environment.IsProduction())
@@ -147,7 +147,7 @@ app.MapPost("/admin/session", async (HttpContext ctx, IServiceProvider services,
 {
     var storedHash = services.GetRequiredService<AdminPasswordHash>().Value;
     if (string.IsNullOrEmpty(storedHash))
-        return Results.Problem("Configure Admin__Password no ambiente antes do login.", statusCode: 503);
+        return Results.Problem("Configure Admin__Password in the environment before signing in.", statusCode: 503);
     var form = await ctx.Request.ReadFormAsync();
     var candidate = form["password"].ToString();
     if (hasher.VerifyHashedPassword("admin", storedHash, candidate) == PasswordVerificationResult.Failed)
@@ -168,13 +168,20 @@ app.MapPost("/admin/assets/upload/{assetKind}", async (string assetKind, HttpReq
         return Results.Problem(persistence.UnavailableMessage, statusCode: StatusCodes.Status503ServiceUnavailable);
 
     if (!Enum.TryParse<Portfolio.Models.AssetKind>(assetKind, true, out var kind))
-        return Results.BadRequest("Tipo de ativo inválido.");
+        return Results.BadRequest("Invalid asset type.");
     var form = await request.ReadFormAsync();
     var file = form.Files.GetFile("file");
-    if (file is null) return Results.BadRequest("Arquivo ausente.");
+    if (file is null) return Results.BadRequest("No file was supplied.");
     await using var content = file.OpenReadStream();
-    var asset = await assets.UploadAsync(new Portfolio.Services.AssetUpload(content, file.FileName, file.ContentType, kind, file.Length), request.HttpContext.RequestAborted);
-    return Results.Ok(new { asset.Id, url = asset.BlobUrl, asset.ContentType, asset.Kind });
+    try
+    {
+        var asset = await assets.UploadAsync(new Portfolio.Services.AssetUpload(content, file.FileName, file.ContentType, kind, file.Length), request.HttpContext.RequestAborted);
+        return Results.Ok(new { asset.Id, url = asset.BlobUrl, asset.ContentType, asset.Kind });
+    }
+    catch (InvalidOperationException exception)
+    {
+        return Results.BadRequest(new { detail = exception.Message });
+    }
 }).RequireAuthorization();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/assets/fonts/{assetId:int}", async (int assetId, IAssetService assets, IPersistenceAvailability persistence, HttpContext context) =>
@@ -187,7 +194,7 @@ app.MapGet("/assets/fonts/{assetId:int}", async (int assetId, IAssetService asse
         return Results.NotFound();
 
     context.Response.Headers.CacheControl = "public, max-age=3600";
-    return Results.Stream(font, "font/woff2");
+    return Results.Stream(font, "font/ttf");
 });
 app.MapGet("/theme.css", async (ThemeCssService themes, HttpContext context) =>
 {

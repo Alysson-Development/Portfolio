@@ -10,8 +10,8 @@
 @inject IAssetService AssetManager
 @inject ILogger<AdminExperience> Logger
 
-<AdminPageHeader Title="Experiências" Description="Gerencie experiências, traduções, projetos relacionados e galerias de mídia.">
-    <button class="admin-primary-button" type="button" @onclick="NewExperience">＋ Nova experiência</button>
+<AdminPageHeader Title="Experience" Description="Manage experience entries, translations, related projects, and media galleries.">
+    <button class="admin-primary-button" type="button" @onclick="NewExperience">＋ Add experience</button>
 </AdminPageHeader>
 
 @if (!string.IsNullOrWhiteSpace(message))
@@ -21,97 +21,97 @@
 
 <section class="admin-panel list-panel">
     <div class="panel-heading">
-        <div><h2>Experiências cadastradas</h2><p>@FilteredItems.Count @(FilteredItems.Count == 1 ? "registro" : "registros")</p></div>
+        <div><h2>Experience entries</h2><p>@FilteredItems.Count @(FilteredItems.Count == 1 ? "entry" : "entries")</p></div>
     </div>
     <div class="form-grid admin-list-filters">
-        <div class="field"><label for="experience-search">Pesquisar</label><input id="experience-search" class="form-control" @bind="searchText" @bind:event="oninput" placeholder="Nome, instituição ou categoria" /></div>
-        <div class="field"><label for="experience-status-filter">Status</label><InputSelect id="experience-status-filter" class="form-select" @bind-Value="statusFilter"><option value="">Todos</option><option value="Planned">Planejada</option><option value="Ongoing">Em andamento</option><option value="Completed">Concluída</option></InputSelect></div>
-        <div class="field"><label for="experience-publication-filter">Publicação</label><InputSelect id="experience-publication-filter" class="form-select" @bind-Value="publicationFilter"><option value="">Todas</option><option value="published">Publicadas</option><option value="draft">Rascunhos</option></InputSelect></div>
-        <div class="field"><label for="experience-sort">Ordenar por</label><InputSelect id="experience-sort" class="form-select" @bind-Value="sortOrder"><option value="order">Ordem de exibição</option><option value="recent">Data mais recente</option><option value="name">Nome</option></InputSelect></div>
+        <div class="field"><label for="experience-search">Search</label><input id="experience-search" class="form-control" @bind="searchText" @bind:event="oninput" placeholder="Name, organization, or category" /></div>
+        <div class="field"><label for="experience-status-filter">Status</label><InputSelect id="experience-status-filter" class="form-select" @bind-Value="statusFilter"><option value="">All</option><option value="Planned">Planned</option><option value="Ongoing">Ongoing</option><option value="Completed">Completed</option></InputSelect></div>
+        <div class="field"><label for="experience-publication-filter">Publication</label><InputSelect id="experience-publication-filter" class="form-select" @bind-Value="publicationFilter"><option value="">All</option><option value="published">Published</option><option value="draft">Drafts</option></InputSelect></div>
+        <div class="field"><label for="experience-sort">Sort by</label><InputSelect id="experience-sort" class="form-select" @bind-Value="sortOrder"><option value="order">Display order</option><option value="recent">Most recent</option><option value="name">Name</option></InputSelect></div>
     </div>
     @if (loading)
     {
-        <div class="loading-state">Carregando experiências…</div>
+        <div class="loading-state">Loading experience entries…</div>
     }
     else
     {
-        <AdminDataTable Items="FilteredItems" ColumnCount="8" EmptyMessage="Nenhuma experiência corresponde aos filtros atuais.">
-            <Header><tr><th>Experiência</th><th>Categoria</th><th>Período</th><th>Status</th><th>Projetos</th><th>Publicação</th><th>Ordem</th><th class="actions-column">Ações</th></tr></Header>
+        <AdminDataTable Items="FilteredItems" ColumnCount="8" EmptyMessage="No experience entries match the current filters.">
+            <Header><tr><th>Experience</th><th>Category</th><th>Period</th><th>Status</th><th>Projects</th><th>Publication</th><th>Order</th><th class="actions-column">Actions</th></tr></Header>
             <Row Context="item">
                 <tr>
                     <td>
                         <div class="record-with-image">
                             <div class="record-thumbnail">@if (!string.IsNullOrWhiteSpace(item.CoverUrl)) { <img src="@item.CoverUrl" alt="" data-portfolio-image="true" /> } else { <span class="portfolio-image-placeholder" aria-hidden="true"></span> }</div>
-                            <div><strong>@item.Name</strong><small>@(string.IsNullOrWhiteSpace(item.Institution) ? "Sem instituição" : item.Institution)</small></div>
+                            <div><strong>@item.Name</strong><small>@(string.IsNullOrWhiteSpace(item.Institution) ? "No organization" : item.Institution)</small></div>
                         </div>
                     </td>
                     <td>@(item.CategoryName ?? "—")</td>
                     <td>@FormatRange(item.StartDate, item.EndDate, item.Status)</td>
                     <td><span class="status-pill">@StatusLabel(item.Status)</span></td>
                     <td>@item.ProjectCount</td>
-                    <td><span class="status-pill">@(item.IsPublished ? "Publicada" : "Rascunho")</span></td>
+                    <td><span class="status-pill">@(item.IsPublished ? "Published" : "Draft")</span></td>
                     <td>@item.DisplayOrder</td>
-                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => Edit(item)">Editar</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Excluir</button></div></td>
+                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => Edit(item)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Delete</button></div></td>
                 </tr>
             </Row>
         </AdminDataTable>
     }
 </section>
 
-<AdminCategoryManager Title="Categorias de experiências" Categories="categoryModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" RequiresSlug="true" OnSave="SaveCategory" OnDelete="DeleteCategory" />
+<AdminCategoryManager Title="Experience categories" Categories="categoryModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" RequiresSlug="true" OnSave="SaveCategory" OnDelete="DeleteCategory" />
 
-<AdminModal IsOpen="showForm" IsOpenChanged="SetFormOpen" Title="@(form.Id == 0 ? "Nova experiência" : "Editar experiência")">
+<AdminModal IsOpen="showForm" IsOpenChanged="SetFormOpen" Title="@(form.Id == 0 ? "Add experience" : "Edit experience")">
     <ChildContent>
         <EditForm Model="form" FormName="admin-experience-form">
             <DataAnnotationsValidator />
             <div class="form-grid">
-                <div class="field field-wide"><AdminTranslatedField Label="Nome da experiência" Languages="languages" @bind-Values="formNames" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="300" /></div>
-                <div class="field field-wide"><AdminTranslatedField Label="Instituição / organização" Languages="languages" @bind-Values="formInstitutions" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="300" /></div>
+                <div class="field field-wide"><AdminTranslatedField Label="Experience title" Languages="languages" @bind-Values="formNames" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="300" /></div>
+                <div class="field field-wide"><AdminTranslatedField Label="Institution / organization" Languages="languages" @bind-Values="formInstitutions" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="300" /></div>
                 <div class="field">
-                    <label>Categoria <span>*</span></label>
+                    <label>Category <span>*</span></label>
                     <InputSelect class="form-select" @bind-Value="form.ExperienceCategoryId">
-                        <option value="">Selecione uma categoria</option>
+                        <option value="">Select a category</option>
                         @foreach (var category in categories)
                         {
                             <option value="@category.Id">@NameFor(category.Translations)@(category.IsActive ? "" : " (inativa)")</option>
                         }
                     </InputSelect>
-                    @if (categories.Count == 0) { <small>Crie uma categoria abaixo antes de cadastrar experiências.</small> }
+                    @if (categories.Count == 0) { <small>Add a category below before creating experience entries.</small> }
                 </div>
-                <div class="field"><AdminTranslatedField Label="Descrição curta" Languages="languages" @bind-Values="formDescriptions" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="4000" /></div>
-                <div class="field"><label>Data inicial</label><InputDate class="form-control" @bind-Value="form.StartDate" /></div>
-                <div class="field"><label>Data final</label><InputDate class="form-control" @bind-Value="form.EndDate" /><small>Deixe em branco para uma experiência de data única ou ainda em andamento.</small></div>
+                <div class="field"><AdminTranslatedField Label="Short description" Languages="languages" @bind-Values="formDescriptions" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="4000" /></div>
+                <div class="field"><label>Start date</label><InputDate class="form-control" @bind-Value="form.StartDate" /></div>
+                <div class="field"><label>End date</label><InputDate class="form-control" @bind-Value="form.EndDate" /><small>Leave blank for a single-date or ongoing experience.</small></div>
                 <div class="field">
                     <label>Status</label>
                     <InputSelect class="form-select" @bind-Value="form.Status">
-                        <option value="Planned">Planejada</option><option value="Ongoing">Em andamento</option><option value="Completed">Concluída</option>
+                        <option value="Planned">Planned</option><option value="Ongoing">Ongoing</option><option value="Completed">Completed</option>
                     </InputSelect>
                 </div>
-                <div class="field"><label>Ordem de exibição</label><InputNumber class="form-control" @bind-Value="form.DisplayOrder" min="0" /></div>
-                <div class="field"><label>URL externa</label><InputText class="form-control" @bind-Value="form.ExternalUrl" type="url" maxlength="2000" placeholder="https://" /></div>
-                <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsPublished" /> Experiência publicada</label></div>
+                <div class="field"><label>Display order</label><InputNumber class="form-control" @bind-Value="form.DisplayOrder" min="0" /></div>
+                <div class="field"><label>External URL</label><InputText class="form-control" @bind-Value="form.ExternalUrl" type="url" maxlength="2000" placeholder="https://" /></div>
+                <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsPublished" /> Published</label></div>
                 <div class="field field-wide">
-                    <label>Descrição completa</label>
+                    <label>Full description</label>
                     <AdminRichTextBlocks @bind-Blocks="contentBlockModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" />
                 </div>
                 <div class="field field-wide">
-                    <label>Projetos relacionados</label>
+                    <label>Related projects</label>
                     <AdminProjectPicker Items="projectOptions" @bind-SelectedIds="form.ProjectIds" />
                 </div>
                 <div class="field field-wide">
-                    <label>Galeria de mídia</label>
+                    <label>Media gallery</label>
                     <AdminMediaGallery TMedia="ExperienceMedia" Items="form.Media" ItemsChanged="MediaChanged" AssetUploaded="RegisterPendingAsset" DiscardTemporaryAsset="DiscardPendingAsset" />
                 </div>
             </div>
         </EditForm>
     </ChildContent>
     <Footer>
-        <button type="button" class="secondary-button" @onclick="CancelForm">Cancelar</button>
-        <button type="button" class="admin-primary-button" disabled="@saving" @onclick="Save">@(saving ? "Salvando…" : form.Id == 0 ? "Criar experiência" : "Salvar alterações")</button>
+        <button type="button" class="secondary-button" @onclick="CancelForm">Cancel</button>
+        <button type="button" class="admin-primary-button" disabled="@saving" @onclick="Save">@(saving ? "Saving…" : form.Id == 0 ? "Create entry" : "Save changes")</button>
     </Footer>
 </AdminModal>
 
-<AdminConfirmDialog IsOpen="confirmDelete" IsOpenChanged="SetConfirmDelete" Title="Excluir experiência" Message="@deleteMessage" ConfirmLabel="Excluir" OnConfirm="Delete" />
+<AdminConfirmDialog IsOpen="confirmDelete" IsOpenChanged="SetConfirmDelete" Title="Delete experience" Message="@deleteMessage" ConfirmLabel="Delete" OnConfirm="Delete" />
 
 @code {
     private List<ExperienceListItem> items = [];
@@ -176,12 +176,12 @@
             globalLanguageId = EditingLanguage.SiteLanguageId ?? siteDefaultLanguageId ?? languages.FirstOrDefault()?.Id;
             if (EditingLanguage.SiteLanguageId != globalLanguageId) EditingLanguage.Set(globalLanguageId);
             if (globalLanguageId is int) await LoadAsync();
-            else SetMessage("Configure um idioma padrão antes de gerenciar experiências.", "error");
+            else SetMessage("Configure a default language before managing experience entries.", "error");
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to initialize experience administration.");
-            SetMessage("Não foi possível carregar as experiências. Verifique a disponibilidade do banco e tente novamente.", "error");
+            SetMessage("Could not load experience entries. Check database availability and try again.", "error");
         }
         finally { loading = false; }
     }
@@ -229,7 +229,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load experience {ExperienceId} for editing.", item.Id);
-            SetMessage("Não foi possível abrir a experiência para edição.", "error");
+            SetMessage("Could not open the experience for editing.", "error");
         }
     }
 
@@ -289,20 +289,20 @@
                 await LoadAsync();
                 SetMessage(warnings.Count > 0
                     ? string.Join(" ", warnings)
-                    : isNew ? "Experiência criada com sucesso." : "Experiência atualizada com sucesso.",
+                    : isNew ? "Experience created successfully." : "Experience updated successfully.",
                     warnings.Count > 0 ? "warning" : "success");
             }
             catch (Exception ex)
             {
                 Logger.LogError(ex, "Experience {ExperienceId} was saved, but the list could not be refreshed.", form.Id);
-                SetMessage("A experiência foi salva, mas a lista não pôde ser atualizada.", "warning");
+                SetMessage("The experience was saved, but the list could not be refreshed.", "warning");
             }
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save experience {ExperienceId}.", form.Id);
-            SetMessage("Não foi possível salvar a experiência. Os dados e arquivos enviados foram mantidos para nova tentativa.", "error");
+            SetMessage("Could not save the experience. Your changes and uploaded files were kept so you can try again.", "error");
         }
         finally { saving = false; }
     }
@@ -363,7 +363,7 @@
     private void AskDelete(ExperienceListItem item)
     {
         deleteTarget = item;
-        deleteMessage = $"Excluir “{item.Name}”? Os projetos associados não serão excluídos; apenas os vínculos serão removidos.";
+        deleteMessage = $"Delete “{item.Name}”? Associated projects will not be deleted; only their links will be removed.";
         confirmDelete = true;
     }
 
@@ -379,20 +379,20 @@
                 await LoadAsync();
                 SetMessage(warnings.Count > 0
                     ? string.Join(" ", warnings)
-                    : "Experiência excluída com sucesso.",
+                    : "Experience deleted successfully.",
                     warnings.Count > 0 ? "warning" : "success");
             }
             catch (Exception ex)
             {
                 Logger.LogError(ex, "Experience {ExperienceId} was deleted, but the list could not be refreshed.", target.Id);
-                SetMessage("A experiência foi excluída, mas a lista não pôde ser atualizada.", "warning");
+                SetMessage("The experience was deleted, but the list could not be refreshed.", "warning");
             }
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to delete experience {ExperienceId}.", target.Id);
-            SetMessage("Não foi possível excluir a experiência. Tente novamente.", "error");
+            SetMessage("Could not delete the experience. Try again.", "error");
         }
         finally { deleteTarget = null; }
     }
@@ -407,19 +407,19 @@
             try
             {
                 await LoadAsync();
-                SetMessage("Categoria de experiência salva com sucesso.");
+                SetMessage("Experience category saved successfully.");
             }
             catch (Exception ex)
             {
                 Logger.LogError(ex, "Experience category {CategoryId} was saved, but the list could not be refreshed.", input.Id);
-                SetMessage("A categoria foi salva, mas a lista não pôde ser atualizada.", "warning");
+                SetMessage("The category was saved, but the list could not be refreshed.", "warning");
             }
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); throw; }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save experience category.");
-            SetMessage("Não foi possível salvar a categoria. Tente novamente.", "error");
+            SetMessage("Could not save the category. Try again.", "error");
             throw;
         }
     }
@@ -432,19 +432,19 @@
             try
             {
                 await LoadAsync();
-                SetMessage("Categoria de experiência excluída com sucesso.");
+                SetMessage("Experience category deleted successfully.");
             }
             catch (Exception ex)
             {
                 Logger.LogError(ex, "Experience category {CategoryId} was deleted, but the list could not be refreshed.", categoryId);
-                SetMessage("A categoria foi excluída, mas a lista não pôde ser atualizada.", "warning");
+                SetMessage("The category was deleted, but the list could not be refreshed.", "warning");
             }
         }
         catch (InvalidOperationException ex) { SetMessage(ex.Message, "error"); throw; }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to delete experience category {CategoryId}.", categoryId);
-            SetMessage("Não foi possível excluir a categoria. Tente novamente.", "error");
+            SetMessage("Could not delete the category. Try again.", "error");
             throw;
         }
     }
@@ -480,7 +480,7 @@
             return current.Name;
         if (siteDefaultLanguageId is int fallback && translations.TryGetValue(fallback, out var defaultText))
             return defaultText.Name;
-        return translations.Values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Name))?.Name ?? "(sem nome)";
+        return translations.Values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Name))?.Name ?? "(unnamed)";
     }
 
     private void OnEditingLanguageChanged()
@@ -495,17 +495,17 @@
 
     private static string StatusLabel(string? status) => status switch
     {
-        "Ongoing" => "Em andamento",
-        "Completed" => "Concluída",
-        _ => "Planejada"
+        "Ongoing" => "Ongoing",
+        "Completed" => "Completed",
+        _ => "Planned"
     };
 
     private static string FormatRange(DateOnly? start, DateOnly? end, string? status)
     {
-        if (start is null && end is null) return "Sem data";
+        if (start is null && end is null) return "No date";
         if (start is null) return end!.Value.ToString("dd/MM/yyyy");
         if (end is null)
-            return status == "Ongoing" ? $"{start.Value:dd/MM/yyyy} – atual" : start.Value.ToString("dd/MM/yyyy");
+            return status == "Ongoing" ? $"{start.Value:dd/MM/yyyy} – present" : start.Value.ToString("dd/MM/yyyy");
         return $"{start.Value:dd/MM/yyyy} – {end.Value:dd/MM/yyyy}";
     }
 

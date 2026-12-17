@@ -24,22 +24,22 @@ public sealed class ProjectAdminService(
     public async Task SaveCategoryAsync(ProjectCategoryEdit category, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(category);
-        if (category.DisplayOrder < 0) throw new InvalidOperationException("A ordem de exibição não pode ser negativa.");
+        if (category.DisplayOrder < 0) throw new InvalidOperationException("Display order cannot be negative.");
         var slug = NormalizeSlug(category.Slug, "slug da categoria");
 
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var (defaultLanguageId, languageIds) = await GetLanguageContextAsync(db, cancellationToken);
         ValidateLanguageIds(category.Translations.Keys, languageIds);
         if (string.IsNullOrWhiteSpace(category.Translations.GetValueOrDefault(defaultLanguageId)?.Name))
-            throw new InvalidOperationException("Informe o nome da categoria no idioma padrão.");
+            throw new InvalidOperationException("Enter the category name in the default language.");
         if (await db.ProjectCategories.AnyAsync(x => x.Slug == slug && x.Id != category.Id, cancellationToken))
-            throw new InvalidOperationException("Esse slug já está sendo usado por outra categoria.");
+            throw new InvalidOperationException("This slug is already used by another category.");
 
         var entity = category.Id == 0
             ? new ProjectCategory()
             : await db.ProjectCategories.Include(x => x.Translations)
                 .SingleOrDefaultAsync(x => x.Id == category.Id, cancellationToken)
-                ?? throw new InvalidOperationException("A categoria de projeto não foi encontrada.");
+                ?? throw new InvalidOperationException("The project category was not found.");
         entity.Slug = slug;
         entity.DisplayOrder = category.DisplayOrder;
         entity.IsActive = category.IsActive;
@@ -66,9 +66,9 @@ public sealed class ProjectAdminService(
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var category = await db.ProjectCategories.SingleOrDefaultAsync(x => x.Id == categoryId, cancellationToken)
-            ?? throw new InvalidOperationException("A categoria de projeto não foi encontrada.");
+            ?? throw new InvalidOperationException("The project category was not found.");
         if (await db.Projects.AnyAsync(x => x.ProjectCategoryId == categoryId, cancellationToken))
-            throw new InvalidOperationException("A categoria não pode ser excluída enquanto houver projetos associados.");
+            throw new InvalidOperationException("The category cannot be deleted while projects are associated with it.");
         db.ProjectCategories.Remove(category);
         await db.SaveChangesAsync(cancellationToken);
     }
@@ -114,7 +114,7 @@ public sealed class ProjectAdminService(
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var project = await ProjectQuery(db)
             .SingleOrDefaultAsync(x => x.Id == projectId && x.Slug != null, cancellationToken)
-            ?? throw new InvalidOperationException("O projeto não foi encontrado.");
+            ?? throw new InvalidOperationException("The project was not found.");
         var (defaultLanguageId, _) = await GetLanguageContextAsync(db, cancellationToken);
         var translations = project.Translations.ToDictionary(
             x => x.SiteLanguageId,
@@ -163,13 +163,13 @@ public sealed class ProjectAdminService(
     public async Task SaveProjectAsync(ProjectEdit input, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (input.DisplayOrder < 0) throw new InvalidOperationException("A ordem de exibição não pode ser negativa.");
-        if (!Enum.IsDefined(input.Type)) throw new InvalidOperationException("Selecione um tipo de projeto válido.");
+        if (input.DisplayOrder < 0) throw new InvalidOperationException("Display order cannot be negative.");
+        if (!Enum.IsDefined(input.Type)) throw new InvalidOperationException("Select a valid project type.");
         if (input.StartDate.HasValue && input.EndDate.HasValue && input.EndDate < input.StartDate)
-            throw new InvalidOperationException("A data final não pode ser anterior à data inicial.");
+            throw new InvalidOperationException("The end date cannot be earlier than the start date.");
 
         var slug = NormalizeSlug(input.Slug, "slug do projeto");
-        var repositoryUrl = NormalizeExternalUrl(input.RepositoryUrl, "URL do repositório");
+        var repositoryUrl = NormalizeExternalUrl(input.RepositoryUrl, "Repository URL");
         var playUrl = NormalizeExternalUrl(input.PlayUrl, "URL do projeto");
 
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -177,27 +177,27 @@ public sealed class ProjectAdminService(
         ValidateLanguageIds(input.Translations.Keys, languageIds);
         var defaultTranslation = input.Translations.GetValueOrDefault(defaultLanguageId);
         if (string.IsNullOrWhiteSpace(defaultTranslation?.Name))
-            throw new InvalidOperationException("Informe o nome do projeto no idioma padrão.");
+            throw new InvalidOperationException("Enter the project name in the default language.");
         if (await db.Projects.AnyAsync(x => x.Slug == slug && x.Id != input.Id, cancellationToken))
-            throw new InvalidOperationException("Esse slug já está sendo usado por outro projeto.");
+            throw new InvalidOperationException("This slug is already used by another project.");
         if (input.ProjectCategoryId is int categoryId
             && !await db.ProjectCategories.AnyAsync(x => x.Id == categoryId, cancellationToken))
-            throw new InvalidOperationException("A categoria selecionada não existe.");
+            throw new InvalidOperationException("The selected category does not exist.");
         if (input.Id == 0 && input.ProjectCategoryId is null)
-            throw new InvalidOperationException("Selecione uma categoria para o projeto.");
+            throw new InvalidOperationException("Select a category for the project.");
 
         var technologyIds = input.TechnologyIds.Distinct().ToArray();
         if (technologyIds.Length != 0)
         {
             var foundTechnologyCount = await db.Technologies.CountAsync(x => technologyIds.Contains(x.Id), cancellationToken);
             if (foundTechnologyCount != technologyIds.Length)
-                throw new InvalidOperationException("Uma ou mais tecnologias selecionadas não existem.");
+                throw new InvalidOperationException("One or more selected technologies do not exist.");
         }
 
         var entity = input.Id == 0
             ? new Project()
             : await ProjectQuery(db).SingleOrDefaultAsync(x => x.Id == input.Id, cancellationToken)
-                ?? throw new InvalidOperationException("O projeto não foi encontrado.");
+                ?? throw new InvalidOperationException("The project was not found.");
         var oldAssetIds = new HashSet<int>();
 
         var mediaDrafts = input.Media
@@ -207,7 +207,7 @@ public sealed class ProjectAdminService(
         var requestedMediaIds = mediaDrafts.Where(x => x.Id > 0).Select(x => x.Id).ToArray();
         if (requestedMediaIds.Distinct().Count() != requestedMediaIds.Length
             || requestedMediaIds.Any(id => !existingMedia.ContainsKey(id)))
-            throw new InvalidOperationException("A galeria contém uma mídia inválida ou duplicada.");
+            throw new InvalidOperationException("The gallery contains invalid or duplicate media.");
 
         var assetIds = mediaDrafts
             .Where(x => x.MediaType == MediaType.Image && x.AssetId.HasValue)
@@ -219,7 +219,7 @@ public sealed class ProjectAdminService(
             : await db.Assets.Where(x => assetIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, cancellationToken);
         if (assets.Count != assetIds.Length
             || assets.Values.Any(x => x.Kind != AssetKind.Image || x.DeletionStatus != AssetDeletionStatus.Active))
-            throw new InvalidOperationException("A galeria contém uma imagem inexistente ou inativa.");
+            throw new InvalidOperationException("The gallery contains a missing or inactive image.");
 
         ValidateContentBlocks(input.ContentBlocks, languageIds);
 
@@ -279,7 +279,7 @@ public sealed class ProjectAdminService(
         for (var index = 0; index < mediaDrafts.Count; index++)
         {
             var draft = mediaDrafts[index];
-            if (!Enum.IsDefined(draft.MediaType)) throw new InvalidOperationException("A galeria contém um tipo de mídia inválido.");
+            if (!Enum.IsDefined(draft.MediaType)) throw new InvalidOperationException("The gallery contains an invalid media type.");
             ProjectMedia media;
             if (draft.Id > 0)
             {
@@ -299,16 +299,16 @@ public sealed class ProjectAdminService(
             if (draft.MediaType == MediaType.Image)
             {
                 if (draft.AssetId is not int imageAssetId || !assets.TryGetValue(imageAssetId, out var asset))
-                    throw new InvalidOperationException("Cada imagem precisa referenciar um arquivo válido.");
+                    throw new InvalidOperationException("Each image must reference a valid file.");
                 media.AssetId = imageAssetId;
                 media.Asset = asset;
                 media.ExternalUrl = null;
             }
             else
             {
-                if (draft.AssetId.HasValue) throw new InvalidOperationException("Vídeos não podem usar arquivos de imagem.");
+                if (draft.AssetId.HasValue) throw new InvalidOperationException("Videos cannot use image files.");
                 if (!ExternalMediaValidator.TryNormalizeYouTubeUrl(draft.ExternalUrl, out var normalizedUrl))
-                    throw new InvalidOperationException("Informe uma URL HTTPS válida de vídeo do YouTube.");
+                    throw new InvalidOperationException("Enter a valid HTTPS YouTube video URL.");
                 media.AssetId = null;
                 media.Asset = null;
                 media.ExternalUrl = normalizedUrl;
@@ -339,9 +339,9 @@ public sealed class ProjectAdminService(
         var project = await ProjectQuery(db).SingleOrDefaultAsync(
                 x => x.Id == projectId && x.Slug != null,
                 cancellationToken)
-            ?? throw new InvalidOperationException("O projeto não foi encontrado.");
+            ?? throw new InvalidOperationException("The project was not found.");
         if (await db.ExperienceProjects.AnyAsync(x => x.ProjectId == projectId, cancellationToken))
-            throw new InvalidOperationException("O projeto está associado a uma experiência. Remova a associação antes de excluí-lo.");
+            throw new InvalidOperationException("The project is associated with an experience. Remove the association before deleting it.");
         var assetIds = project.Media.Where(x => x.AssetId.HasValue).Select(x => x.AssetId!.Value).Distinct().ToArray();
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -368,7 +368,7 @@ public sealed class ProjectAdminService(
         var requestedIds = drafts.Where(x => x.Id > 0).Select(x => x.Id).ToArray();
         if (requestedIds.Distinct().Count() != requestedIds.Length
             || requestedIds.Any(id => !existing.ContainsKey(id)))
-            throw new InvalidOperationException("A descrição contém um bloco inválido ou duplicado.");
+            throw new InvalidOperationException("The description contains an invalid or duplicate block.");
 
         foreach (var block in project.ContentBlocks.Where(x => x.Id > 0 && !requestedIds.Contains(x.Id)).ToList())
         {
@@ -381,7 +381,7 @@ public sealed class ProjectAdminService(
         for (var index = 0; index < orderedDrafts.Count; index++)
         {
             var draft = orderedDrafts[index];
-            if (draft.DisplayOrder < 0) throw new InvalidOperationException("A ordem dos blocos não pode ser negativa.");
+            if (draft.DisplayOrder < 0) throw new InvalidOperationException("Block order cannot be negative.");
             ProjectContentBlock block;
             if (draft.Id > 0)
             {
@@ -406,7 +406,7 @@ public sealed class ProjectAdminService(
             foreach (var translation in draft.Translations.Values)
             {
                 if (translation.Content.Length > 100_000)
-                    throw new InvalidOperationException("O conteúdo de cada bloco deve ter no máximo 100.000 caracteres.");
+                    throw new InvalidOperationException("Each block can contain up to 100,000 characters.");
             }
         }
     }
@@ -440,7 +440,7 @@ public sealed class ProjectAdminService(
     {
         var slug = value?.Trim().ToLowerInvariant() ?? "";
         if (slug.Length is < 1 or > 160 || !SlugPattern.IsMatch(slug))
-            throw new InvalidOperationException($"Informe um {fieldName} com letras minúsculas, números e hífens.");
+            throw new InvalidOperationException($"Enter a {fieldName} using lowercase letters, numbers, and hyphens.");
         return slug;
     }
 
@@ -451,9 +451,9 @@ public sealed class ProjectAdminService(
         if (!Uri.TryCreate(input, UriKind.Absolute, out var uri)
             || uri.Scheme is not ("http" or "https")
             || string.IsNullOrWhiteSpace(uri.Host))
-            throw new InvalidOperationException($"{fieldName} deve ser uma URL HTTP ou HTTPS válida.");
+            throw new InvalidOperationException($"{fieldName} must be a valid HTTP or HTTPS URL.");
         var normalized = uri.AbsoluteUri;
-        if (normalized.Length > 2000) throw new InvalidOperationException($"{fieldName} deve ter no máximo 2.000 caracteres.");
+        if (normalized.Length > 2000) throw new InvalidOperationException($"{fieldName} can contain up to 2,000 characters.");
         return normalized;
     }
 
@@ -479,21 +479,21 @@ public sealed class ProjectAdminService(
     {
         var languages = await db.SiteLanguages.AsNoTracking().ToListAsync(cancellationToken);
         var defaultLanguage = languages.SingleOrDefault(x => x.IsDefault)
-            ?? throw new InvalidOperationException("Configure um idioma padrão antes de gerenciar projetos.");
+            ?? throw new InvalidOperationException("Configure a default site language before managing projects.");
         return (defaultLanguage.Id, languages.Select(x => x.Id).ToHashSet());
     }
 
     private static void ValidateLanguageIds(IEnumerable<int> ids, HashSet<int> languageIds)
     {
         if (ids.Any(id => !languageIds.Contains(id)))
-            throw new InvalidOperationException("Uma tradução referencia um idioma inexistente.");
+            throw new InvalidOperationException("A translation references a language that does not exist.");
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     private static string Limit(string? value, int maxLength)
     {
         var text = value ?? "";
-        if (text.Length > maxLength) throw new InvalidOperationException($"O texto deve ter no máximo {maxLength:N0} caracteres.");
+        if (text.Length > maxLength) throw new InvalidOperationException($"Text can contain up to {maxLength:N0} characters.");
         return text;
     }
 }

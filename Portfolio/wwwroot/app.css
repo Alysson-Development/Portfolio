@@ -9,7 +9,7 @@
     font-family: "Open Sans";
     src: url("fonts/OpenSans-Variable.ttf") format("truetype");
     font-style: normal;
-    font-weight: 300 800;
+    font-weight: 400;
     font-display: swap;
 }
 
@@ -17,7 +17,7 @@
     font-family: "Open Sans";
     src: url("fonts/OpenSans-Italic-Variable.ttf") format("truetype");
     font-style: italic;
-    font-weight: 300 800;
+    font-weight: 400;
     font-display: swap;
 }
 

@@ -5,20 +5,20 @@
 <div class="admin-media-gallery">
     <div class="admin-media-add">
         <div class="field field-wide">
-            <label>Adicionar imagem</label>
+            <label>Add image</label>
             <AdminImageUpload Kind="project-gallery" Value="candidateUrl" ValueChanged="SetCandidateUrl" AssetId="candidateAssetId" AssetIdChanged="SetCandidateAsset" />
-            <button type="button" class="secondary-button" disabled="@(candidateAssetId is null)" @onclick="AddImage">Adicionar à galeria</button>
+            <button type="button" class="secondary-button" disabled="@(candidateAssetId is null)" @onclick="AddImage">Add to gallery</button>
         </div>
         <div class="field field-wide">
-            <label>Adicionar vídeo do YouTube</label>
+            <label>Add YouTube video</label>
             <AdminYouTubeInput @bind-Value="youtubeUrl" />
-            <button type="button" class="secondary-button" disabled="@(!Portfolio.Services.ExternalMediaValidator.TryNormalizeYouTubeUrl(youtubeUrl, out _))" @onclick="AddYouTube">Adicionar vídeo</button>
+            <button type="button" class="secondary-button" disabled="@(!Portfolio.Services.ExternalMediaValidator.TryNormalizeYouTubeUrl(youtubeUrl, out _))" @onclick="AddYouTube">Add video</button>
         </div>
     </div>
 
     @if (OrderedItems.Count == 0)
     {
-        <p class="admin-media-empty">Adicione imagens ou vídeos. A primeira imagem na ordem da galeria será usada como capa; vídeos nunca são capas.</p>
+        <p class="admin-media-empty">Add images or videos. The first image in the gallery order is used as the cover; videos are never used as covers.</p>
     }
     else
     {
@@ -32,20 +32,20 @@
                         @if (!string.IsNullOrWhiteSpace(item.Asset?.BlobUrl)) { <img src="@item.Asset.BlobUrl" alt="@item.Caption" data-portfolio-image="true" /> }
                         else { <span class="portfolio-image-placeholder" aria-hidden="true"></span> }
                     </div>
-                    <span class="media-kind">Imagem</span>
-                    <span class="media-cover">@(IsCover(item) ? "Capa" : "")</span>
+                    <span class="media-kind">Image</span>
+                    <span class="media-cover">@(IsCover(item) ? "Cover" : "")</span>
                 }
                 else
                 {
                     <span class="media-kind">YouTube</span>
-                    <a href="@item.ExternalUrl" target="_blank" rel="noopener noreferrer">Abrir vídeo</a>
+                    <a href="@item.ExternalUrl" target="_blank" rel="noopener noreferrer">Open video</a>
                     <span class="media-cover"></span>
                 }
-                <div class="media-caption"><label>Legenda</label><InputText @bind-Value="item.Caption" maxlength="500" /></div>
+                <div class="media-caption"><label>Caption</label><InputText @bind-Value="item.Caption" maxlength="500" /></div>
                 <div class="media-actions">
-                    <button type="button" class="text-action" aria-label="Mover mídia para cima" disabled="@(item.DisplayOrder == 0)" @onclick="() => Move(item, -1)">↑</button>
-                    <button type="button" class="text-action" aria-label="Mover mídia para baixo" disabled="@(item.DisplayOrder == OrderedItems.Count - 1)" @onclick="() => Move(item, 1)">↓</button>
-                    <button type="button" class="text-action danger-action" @onclick="() => Remove(item)">Remover</button>
+                    <button type="button" class="text-action" aria-label="Move media up" disabled="@(item.DisplayOrder == 0)" @onclick="() => Move(item, -1)">↑</button>
+                    <button type="button" class="text-action" aria-label="Move media down" disabled="@(item.DisplayOrder == OrderedItems.Count - 1)" @onclick="() => Move(item, 1)">↓</button>
+                    <button type="button" class="text-action danger-action" @onclick="() => Remove(item)">Remove</button>
                 </div>
             </article>
         }
