@@ -207,7 +207,7 @@ app.MapGet("/theme.css", async (ThemeCssService themes, HttpContext context) =>
     return Results.Content(css, "text/css");
 });
 var applyMigrationsOnStartup = builder.Configuration.GetValue<bool?>("Database:ApplyMigrationsOnStartup")
-    ?? app.Environment.IsDevelopment();
+    ?? databaseConfigured;
 
 if (persistenceAvailability.IsAvailable)
 {
@@ -217,8 +217,21 @@ if (persistenceAvailability.IsAvailable)
 
     await using var db = await factory.CreateDbContextAsync();
 
-    if (applyMigrationsOnStartup)
+    var pendingMigrations = (await db.Database.GetPendingMigrationsAsync()).ToArray();
+    if (pendingMigrations.Length > 0)
+    {
+        if (!applyMigrationsOnStartup)
+        {
+            throw new InvalidOperationException(
+                $"The database has pending migrations ({string.Join(", ", pendingMigrations)}). "
+                + "Apply them before starting the site or set Database:ApplyMigrationsOnStartup=true.");
+        }
+
+        app.Logger.LogInformation(
+            "Applying pending database migrations: {Migrations}",
+            string.Join(", ", pendingMigrations));
         await db.Database.MigrateAsync();
+    }
 
     var appliedMigrations = await db.Database.GetAppliedMigrationsAsync();
     if (appliedMigrations.Contains(
