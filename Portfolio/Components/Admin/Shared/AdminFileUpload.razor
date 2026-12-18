@@ -168,9 +168,12 @@
                 "Failed to upload Admin file ({FileKind})",
                 Kind);
 
-            _error = Kind.Equals("Font", StringComparison.OrdinalIgnoreCase)
-                ? "Could not upload the font. Use a valid TTF file up to 5 MB."
-                : "Could not upload the file. Check its allowed format and size.";
+            _error = ex is Microsoft.JSInterop.JSException
+                     && !string.IsNullOrWhiteSpace(ex.Message)
+                ? ex.Message
+                : Kind.Equals("Font", StringComparison.OrdinalIgnoreCase)
+                    ? "Could not upload the font. Check the server logs for details."
+                    : "Could not upload the file. Check its allowed format and size.";
         }
         finally
         {

@@ -194,7 +194,7 @@ public sealed class AssetService(
                 : "The file exceeds the maximum allowed size.");
         if (!validContentType)
             throw new InvalidOperationException(upload.Kind == AssetKind.Font
-                ? "Only TTF font files with a supported TTF Content-Type are allowed."
+                ? "Only TTF font files are allowed."
                 : "The supplied Content-Type does not match an allowed format.");
     }
 

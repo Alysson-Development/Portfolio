@@ -13,13 +13,27 @@ export function preview(input) {
 export async function uploadAssetInput(input, kind) {
     const file = input.files?.[0];
     if (!file) throw new Error("Select a file first.");
-    if (kind.toLowerCase() === "font" && !/\.ttf$/i.test(file.name)) {
-        throw new Error("Only TTF font files are allowed.");
+    const isFont = kind.toLowerCase() === "font";
+    if (isFont) {
+        if (!/\.ttf$/i.test(file.name)) {
+            throw new Error("Only TTF font files are allowed.");
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            throw new Error("TTF font files must not exceed 5 MB.");
+        }
     }
     const data = new FormData(); data.append("file", file);
     const response = await fetch(`/admin/assets/upload/${encodeURIComponent(kind)}`, { method: "POST", body: data });
     const payload = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(payload?.detail ?? "Falha ao enviar ativo.");
+    if (!response.ok) {
+        const detail = typeof payload?.detail === "string" && payload.detail.trim()
+            ? payload.detail
+            : `Upload failed (HTTP ${response.status}).`;
+        throw new Error(detail);
+    }
+    if (!payload || !Number.isInteger(payload.id) || typeof payload.url !== "string" || !payload.url) {
+        throw new Error("The server returned an invalid upload response.");
+    }
     return payload;
 }
 
