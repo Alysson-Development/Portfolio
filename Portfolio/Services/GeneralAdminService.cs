@@ -365,10 +365,7 @@ public sealed class GeneralAdminService(
                 || string.IsNullOrWhiteSpace(translation.SiteName)
                 || string.IsNullOrWhiteSpace(translation.DisplayName)
                 || string.IsNullOrWhiteSpace(translation.ProfessionalTitle)
-                || string.IsNullOrWhiteSpace(translation.HeroTitle)
-                || string.IsNullOrWhiteSpace(translation.HeroDescription)
-                || string.IsNullOrWhiteSpace(translation.SeoTitle)
-                || string.IsNullOrWhiteSpace(translation.SeoDescription);
+                || string.IsNullOrWhiteSpace(translation.HeroTitle);
         });
     }
 

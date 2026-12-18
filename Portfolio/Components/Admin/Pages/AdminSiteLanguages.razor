@@ -218,10 +218,7 @@
             translation.SiteName,
             translation.DisplayName,
             translation.ProfessionalTitle,
-            translation.HeroTitle,
-            translation.HeroDescription,
-            translation.SeoTitle,
-            translation.SeoDescription
+            translation.HeroTitle
         };
         var filled = fields.Count(x => !string.IsNullOrWhiteSpace(x));
         return filled == 0

@@ -50,14 +50,27 @@ else
 
         <AdminDataTable Items="filteredItems" ColumnCount="7" EmptyMessage="No contacts found.">
             <Header>
-                <tr><th>ID</th><th>Type / label</th><th>Destination</th><th>Icon</th><th>Order</th><th>Status</th><th class="actions-column">Actions</th></tr>
+                <tr><th>ID</th><th>Name</th><th>Destination</th><th>Icon</th><th>Order</th><th>Status</th><th class="actions-column">Actions</th></tr>
             </Header>
             <Row Context="item">
                 <tr>
                     <td><code>#@item.Id</code></td>
                     <td><strong>@(string.IsNullOrWhiteSpace(item.Name) ? "No label" : item.Name)</strong></td>
                     <td><span class="contact-admin-destination">@item.Url</span></td>
-                    <td><span class="contact-admin-icon"><ContactIcon Icon="@item.Icon" />@IconLabel(item.Icon)</span></td>
+                    <td>
+                        @if (!string.IsNullOrWhiteSpace(item.IconUrl))
+                        {
+                            <img class="contact-admin-icon-image" src="@item.IconUrl" alt="" data-portfolio-image="true" />
+                        }
+                        else if (ContactDestinationValidator.TryGetEmail(item.Url, out _))
+                        {
+                            <span>Email</span>
+                        }
+                        else
+                        {
+                            <span>No icon</span>
+                        }
+                    </td>
                     <td>@item.DisplayOrder</td>
                     <td><span class="status-pill">@(item.IsVisible ? "Active" : "Inactive")</span></td>
                     <td>
@@ -81,8 +94,8 @@ else
                 <ValidationSummary class="validation-summary" />
                 <div class="form-grid">
                     <div class="field field-wide">
-                        <AdminTranslatedField Label="Contact name / type" Languages="languages" @bind-Values="form.Translations" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="200" />
-                        <small>Use any label; there is no fixed list of social networks or categories.</small>
+                        <AdminTranslatedField Label="Contact name" Languages="languages" @bind-Values="form.Translations" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="200" />
+                        <small>This name appears when visitors hover over the icon.</small>
                     </div>
                     <div class="field field-wide">
                         <label for="contact-destination">URL or email address</label>
@@ -90,15 +103,11 @@ else
                         <ValidationMessage For="@(() => form.Url)" />
                         <small>HTTPS is recommended. HTTP URLs and plain email addresses (normalized to mailto:) are also supported.</small>
                     </div>
-                    <div class="field">
-                        <label for="contact-icon">Icon</label>
-                        <InputSelect id="contact-icon" @bind-Value="form.Icon">
-                            @foreach (var icon in ContactIconCatalog.Options)
-                            {
-                                <option value="@icon.Key">@icon.Label</option>
-                            }
-                        </InputSelect>
-                        <ValidationMessage For="@(() => form.Icon)" />
+                    <div class="field field-wide">
+                        <label>Icon image</label>
+                        <AdminImageUpload Kind="contact-icon" @bind-Value="form.IconUrl" />
+                        <ValidationMessage For="@(() => form.IconUrl)" />
+                        <small>Required for links. Email addresses keep the current email layout.</small>
                     </div>
                     <div class="field">
                         <label>Display order</label>
@@ -128,7 +137,7 @@ else
         : items.Where(item =>
                 item.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)
                 || item.Url.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)
-                || IconLabel(item.Icon).Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+                || (item.IconUrl?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false))
             .ToList();
     private ContactLinkEdit form = new();
     private EditContext? editContext;
@@ -188,7 +197,7 @@ else
 
         form = new ContactLinkEdit
         {
-            Icon = "link",
+            IconUrl = null,
             DisplayOrder = items.Count == 0 ? 0 : items.Max(x => x.DisplayOrder) + 1,
             SiteDefaultLanguageId = defaultLanguageId,
             Translations = languages.ToDictionary(x => x.Id, _ => (string?)null)
@@ -203,7 +212,7 @@ else
         form = new ContactLinkEdit
         {
             Id = item.Id,
-            Icon = item.Icon,
+            IconUrl = item.IconUrl,
             Url = item.Url,
             DisplayOrder = item.DisplayOrder,
             IsVisible = item.IsVisible,
@@ -318,10 +327,6 @@ else
             StateHasChanged();
         });
     }
-
-    private static string IconLabel(string? key)
-        => ContactIconCatalog.Options.FirstOrDefault(option =>
-            string.Equals(option.Key, key,             StringComparison.OrdinalIgnoreCase))?.Label ?? "Generic link";
 
     private void SetMessage(string text, string kind = "success")
     {

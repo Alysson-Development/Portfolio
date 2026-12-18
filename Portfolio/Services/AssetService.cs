@@ -163,6 +163,7 @@ public sealed class AssetService(
                || await db.EducationItems.AnyAsync(x => x.Image == blobUrl, cancellationToken)
                || await db.Projects.AnyAsync(x => x.Image == blobUrl, cancellationToken)
                || await db.Technologies.AnyAsync(x => x.IconAssetId == assetId || x.Icon == blobUrl, cancellationToken)
+               || await db.ContactLinks.AnyAsync(x => x.Icon == blobUrl, cancellationToken)
                || await db.FontSettings.AnyAsync(x => x.HeadingFontAssetId == assetId || x.DescriptionFontAssetId == assetId, cancellationToken)
                || await db.AboutSettings.AnyAsync(x => x.ProfileAssetId == assetId, cancellationToken)
                || await db.Languages.AnyAsync(x => x.CertificateAssetId == assetId, cancellationToken)
@@ -183,9 +184,7 @@ public sealed class AssetService(
             AssetKind.Image when extension is ".jpg" or ".jpeg" => upload.ContentType.Equals("image/jpeg", StringComparison.OrdinalIgnoreCase),
             AssetKind.Image when extension is ".webp" => upload.ContentType.Equals("image/webp", StringComparison.OrdinalIgnoreCase),
             AssetKind.Document when extension is ".pdf" => upload.ContentType.Equals("application/pdf", StringComparison.OrdinalIgnoreCase),
-            AssetKind.Font when extension is ".ttf" => upload.ContentType.Equals("font/ttf", StringComparison.OrdinalIgnoreCase)
-                                                        || upload.ContentType.Equals("application/x-font-ttf", StringComparison.OrdinalIgnoreCase)
-                                                        || upload.ContentType.Equals("application/octet-stream", StringComparison.OrdinalIgnoreCase),
+            AssetKind.Font when extension is ".ttf" => true,
             _ => false
         };
         var max = upload.Kind switch { AssetKind.Image => MaxImageBytes, AssetKind.Document => MaxPdfBytes, _ => MaxFontBytes };

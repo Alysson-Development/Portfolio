@@ -130,7 +130,7 @@ public class PortfolioContentService(
             {
                 Id = contact.Id,
                 Name = name,
-                Icon = ContactIconCatalog.NormalizeOrDefault(contact.Icon),
+                IconUrl = PublicProjectUrls.NormalizeResourceUrl(contact.Icon),
                 Url = url,
                 DisplayOrder = contact.DisplayOrder
             });

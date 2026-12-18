@@ -25,9 +25,8 @@
                         var isEmail = ContactDestinationValidator.TryGetEmail(contact.Url, out var email);
                         var destination = isEmail ? email : GetWebDestination(contact.Url);
 
-                        <li class="contact-link-item @(isEmail ? "contact-link-item--email" : null)"
-                            data-contact-icon="@ContactIconCatalog.NormalizeOrDefault(contact.Icon)">
-                            <a class="contact-link @(isEmail ? "contact-link--email" : null)"
+                        <li class="contact-link-item @(isEmail ? "contact-link-item--email" : null)">
+                            <a class="contact-link @(isEmail ? "contact-link--email" : string.IsNullOrWhiteSpace(contact.IconUrl) ? "contact-link--text" : null)"
                                href="@contact.Url"
                                target="@(isEmail ? null : "_blank")"
                                rel="@(isEmail ? null : "noopener noreferrer")"
@@ -37,11 +36,15 @@
                                 {
                                     <span class="contact-link-value">@destination</span>
                                 }
-                                else
+                                else if (!string.IsNullOrWhiteSpace(contact.IconUrl))
                                 {
                                     <span class="contact-link-icon" aria-hidden="true">
-                                        <ContactIcon Icon="@contact.Icon" />
+                                        <img src="@contact.IconUrl" alt="" data-portfolio-image="true" />
                                     </span>
+                                }
+                                else
+                                {
+                                    <span class="contact-link-name">@contact.Name</span>
                                 }
                             </a>
                             @if (isEmail)

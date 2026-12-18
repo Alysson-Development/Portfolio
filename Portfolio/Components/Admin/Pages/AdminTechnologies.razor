@@ -59,7 +59,6 @@ else
                     </InputSelect>
                     @if (areas.Count == 0) { <small>Add a group below before creating technologies.</small> }
                 </div>
-                <div class="field"><label>URL</label><InputText @bind-Value="form.Url" placeholder="https://" maxlength="2000" /></div>
                 <div class="field"><label>Display order</label><InputNumber @bind-Value="form.DisplayOrder" min="0" /></div>
                 <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsPortfolioTechnology" /> Show in the public Technologies section</label></div>
                 <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsActive" /> Active</label></div>

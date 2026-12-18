@@ -31,7 +31,7 @@ public sealed class ContactAdminService(
             {
                 Id = contact.Id,
                 Name = SelectName(translations, languageId, defaultLanguageId),
-                Icon = ContactIconCatalog.NormalizeOrDefault(contact.Icon),
+                IconUrl = PublicProjectUrls.NormalizeResourceUrl(contact.Icon),
                 Url = contact.Url,
                 DisplayOrder = contact.DisplayOrder,
                 IsVisible = contact.IsVisible,
@@ -45,9 +45,11 @@ public sealed class ContactAdminService(
         ArgumentNullException.ThrowIfNull(contact);
         if (contact.DisplayOrder < 0)
             throw new InvalidOperationException("Display order cannot be negative.");
-        if (!ContactIconCatalog.IsKnown(contact.Icon))
-            throw new InvalidOperationException("Select a valid icon.");
         var normalizedUrl = ContactDestinationValidator.Normalize(contact.Url);
+        var iconUrl = ContactDestinationValidator.TryGetEmail(normalizedUrl, out _)
+            ? null
+            : PublicProjectUrls.NormalizeResourceUrl(contact.IconUrl)
+                ?? throw new InvalidOperationException("Upload an icon image for this contact link.");
 
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var languages = await db.SiteLanguages.AsNoTracking().ToListAsync(cancellationToken);
@@ -67,7 +69,7 @@ public sealed class ContactAdminService(
                 .SingleOrDefaultAsync(x => x.Id == contact.Id, cancellationToken)
                 ?? throw new InvalidOperationException("The contact link was not found.");
 
-        entity.Icon = ContactIconCatalog.NormalizeOrDefault(contact.Icon);
+        entity.Icon = iconUrl ?? "";
         entity.Url = normalizedUrl;
         entity.DisplayOrder = contact.DisplayOrder;
         entity.IsVisible = contact.IsVisible;
@@ -92,7 +94,7 @@ public sealed class ContactAdminService(
         await db.SaveChangesAsync(cancellationToken);
         contact.Id = entity.Id;
         contact.Url = normalizedUrl;
-        contact.Icon = entity.Icon;
+        contact.IconUrl = iconUrl;
     }
 
     public async Task DeleteContactLinkAsync(int contactLinkId, CancellationToken cancellationToken = default)

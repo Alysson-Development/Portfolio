@@ -10,7 +10,7 @@
 @inject IAssetService AssetManager
 @inject ILogger<AdminSettings> Logger
 
-<AdminPageHeader Title="General settings" Description="Manage site details, translations, assets, and SEO information." />
+<AdminPageHeader Title="General settings" Description="Manage site details, translations, and assets." />
 
 @if (!string.IsNullOrWhiteSpace(message))
 {
@@ -45,19 +45,10 @@ else
                 <div class="field">
                     <AdminTranslatedField Label="Hero subtitle" Languages="languages" @bind-Values="draft.HeroTitle" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="240" />
                 </div>
-                <div class="field field-wide">
-                    <AdminTranslatedField Label="Hero description" Languages="languages" @bind-Values="draft.HeroDescription" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="4" MaxLength="2000" />
-                </div>
                 <div class="field">
                     <label for="settings-email">Primary email <span>*</span></label>
                     <InputText id="settings-email" type="email" @bind-Value="form.Email" maxlength="254" />
                     <ValidationMessage For="@(() => form.Email)" />
-                </div>
-                <div class="field">
-                    <AdminTranslatedField Label="SEO title" Languages="languages" @bind-Values="draft.SeoTitle" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="240" />
-                </div>
-                <div class="field field-wide">
-                    <AdminTranslatedField Label="SEO description" Languages="languages" @bind-Values="draft.SeoDescription" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="1000" />
                 </div>
             </div>
         </section>

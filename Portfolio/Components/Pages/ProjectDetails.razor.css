@@ -3,12 +3,12 @@
     z-index: 100;
     top: 0;
     display: grid;
-    grid-template-columns: 5rem minmax(0, 0.9fr) minmax(0, 2fr) minmax(0, 0.9fr) 5rem;
+    grid-template-columns: 6.25rem minmax(0, 0.9fr) minmax(0, 2fr) minmax(0, 0.9fr) 6.25rem;
     grid-template-areas: "brand category title period language";
     align-items: center;
     gap: clamp(0.65rem, 1.5vw, 1.5rem);
     min-height: var(--navbar-height, 6.25rem);
-    padding: 0 clamp(1rem, 3vw, 3.75rem);
+    padding: 0 1.5rem;
     border-bottom: 1px solid var(--border-default);
     background: var(--color-accent);
     box-shadow: 0 0.25rem 0.75rem var(--glow-primary-subtle);
@@ -17,8 +17,8 @@
 .project-detail-brand {
     grid-area: brand;
     display: grid;
-    width: 5rem;
-    height: 5rem;
+    width: 6.25rem;
+    height: 6.25rem;
     place-items: center;
 }
 
@@ -93,9 +93,9 @@
 .project-detail-language {
     grid-area: language;
     justify-self: end;
-    width: 5rem;
-    height: 5rem;
-    padding: 0.5rem;
+    width: 6.25rem;
+    height: 6.25rem;
+    padding: 0.6875rem 0.5rem 0.3125rem;
     appearance: none;
     border: 3px solid var(--color-primary);
     border-radius: 50%;
@@ -342,9 +342,21 @@
 
 @media (max-width: 900px) {
     .project-detail-topbar {
-        grid-template-columns: 3.5rem minmax(0, 0.9fr) minmax(0, 2fr) minmax(0, 0.9fr) 3.5rem;
+        grid-template-columns: 6.25rem minmax(0, 0.9fr) minmax(0, 2fr) minmax(0, 0.9fr) 6.25rem;
         gap: 0.75rem;
-        padding-inline: 0.75rem;
+        padding-inline: 1.5rem;
+    }
+
+    .project-details-container {
+        grid-template-columns: minmax(0, 1.2fr) minmax(15rem, 0.8fr);
+        gap: 1.5rem;
+    }
+}
+
+@media (max-width: 800px) {
+    .project-detail-topbar {
+        grid-template-columns: 3.5rem minmax(0, 0.9fr) minmax(0, 2fr) minmax(0, 0.9fr) 3.5rem;
+        padding-inline: 0.5rem;
     }
 
     .project-detail-brand,
@@ -354,14 +366,9 @@
     }
 
     .project-detail-language {
-        padding: 0.25rem;
-        box-shadow: 0 0.15rem 0 var(--color-primary);
+        padding: 0.4375rem 0.25rem 0.0625rem;
+        box-shadow: 0 0.15rem 0 var(--color-accent);
         font-size: 0.8rem;
-    }
-
-    .project-details-container {
-        grid-template-columns: minmax(0, 1.2fr) minmax(15rem, 0.8fr);
-        gap: 1.5rem;
     }
 }
 
@@ -373,7 +380,7 @@
             "category category period period";
         gap: 0.35rem 0.45rem;
         min-height: 0;
-        padding: 0.35rem 0.55rem 0.55rem;
+        padding: 0.35rem 0.5rem 0.55rem;
     }
 
     .project-details-container {

@@ -191,14 +191,18 @@
     height: 1.75rem;
 }
 
-.contact-link-icon svg {
+.contact-link-icon img {
     width: 100%;
     height: 100%;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    object-fit: contain;
+}
+
+.contact-link--text {
+    width: auto;
+    height: auto;
+    min-height: 3.5rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-sm, 0.25rem);
 }
 
 .contact-link-icon svg .filled {

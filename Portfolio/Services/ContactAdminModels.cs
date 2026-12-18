@@ -6,7 +6,7 @@ namespace Portfolio.Services;
 public sealed class ContactLinkEdit : IValidatableObject
 {
     public int Id { get; set; }
-    public string Icon { get; set; } = "link";
+    public string? IconUrl { get; set; }
     public string Url { get; set; } = "";
     public int DisplayOrder { get; set; }
     public bool IsVisible { get; set; } = true;
@@ -18,11 +18,14 @@ public sealed class ContactLinkEdit : IValidatableObject
         if (DisplayOrder < 0)
             yield return new ValidationResult("Display order cannot be negative.", [nameof(DisplayOrder)]);
 
-        if (!ContactIconCatalog.IsKnown(Icon))
-            yield return new ValidationResult("Select a valid icon.", [nameof(Icon)]);
-
-        if (!ContactDestinationValidator.TryNormalize(Url, out _, out var error))
+        var validDestination = ContactDestinationValidator.TryNormalize(Url, out var normalizedUrl, out var error);
+        if (!validDestination)
             yield return new ValidationResult(error, [nameof(Url)]);
+        else if (!ContactDestinationValidator.TryGetEmail(normalizedUrl, out _)
+                 && PublicProjectUrls.NormalizeResourceUrl(IconUrl) is null)
+            yield return new ValidationResult(
+                "Upload an icon image for this contact link.",
+                [nameof(IconUrl)]);
 
         if (SiteDefaultLanguageId is int defaultLanguageId
             && (!Translations.TryGetValue(defaultLanguageId, out var defaultName)
@@ -42,7 +45,7 @@ public sealed class ContactLinkListItem
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
-    public string Icon { get; set; } = "link";
+    public string? IconUrl { get; set; }
     public string Url { get; set; } = "";
     public int DisplayOrder { get; set; }
     public bool IsVisible { get; set; }
@@ -53,32 +56,9 @@ public sealed class ContactLinkView
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
-    public string Icon { get; set; } = "link";
+    public string? IconUrl { get; set; }
     public string Url { get; set; } = "";
     public int DisplayOrder { get; set; }
-}
-
-public sealed record ContactIconOption(string Key, string Label);
-
-public static class ContactIconCatalog
-{
-    public static IReadOnlyList<ContactIconOption> Options { get; } =
-    [
-        new("mail", "E-mail"),
-        new("github", "GitHub"),
-        new("linkedin", "LinkedIn"),
-        new("instagram", "Instagram"),
-        new("globe", "Site"),
-        new("phone", "Telefone"),
-        new("link", "Generic link")
-    ];
-
-    public static bool IsKnown(string? key)
-        => Options.Any(option => string.Equals(option.Key, key, StringComparison.OrdinalIgnoreCase));
-
-    public static string NormalizeOrDefault(string? key)
-        => Options.FirstOrDefault(option => string.Equals(option.Key, key, StringComparison.OrdinalIgnoreCase))?.Key
-            ?? "link";
 }
 
 public static class ContactDestinationValidator

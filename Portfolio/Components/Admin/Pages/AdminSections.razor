@@ -57,7 +57,6 @@ else
                     <label class="admin-checkbox"><input type="checkbox" @bind="selectedSection.ShowInNavigation" />Show in navigation</label>
                 </div>
                 <div class="field"><AdminTranslatedField Label="Section title" Languages="languages" @bind-Values="draft.Title" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="160" /></div>
-                <div class="field"><AdminTranslatedField Label="Description" Languages="languages" @bind-Values="draft.Description" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="2000" /></div>
                 <div class="field"><AdminTranslatedField Label="@NavigationFieldLabel" Languages="languages" @bind-Values="draft.NavigationLabel" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="80" /></div>
                 <div class="form-actions"><button class="admin-primary-button" type="button" @onclick="SaveSection" disabled="@saving">@(saving ? "Saving…" : "Save section")</button></div>
             </div>

@@ -157,6 +157,13 @@
 
 .portfolio-navbar--sections {
     transform: translateY(0.875rem);
+    background: transparent;
+}
+
+.portfolio-navbar--sections::before {
+    position: absolute;
+    z-index: -1;
+    inset: -0.875rem 0 0;
     background: linear-gradient(
         180deg,
         color-mix(in srgb, var(--color-accent) 48%, transparent) 0%,
@@ -164,6 +171,8 @@
         color-mix(in srgb, var(--color-accent) 16%, transparent) 78%,
         transparent 100%
     );
+    content: "";
+    pointer-events: none;
 }
 
 .portfolio-navbar--sections .navbar-navigation {
@@ -203,6 +212,10 @@
 
     .portfolio-navbar--sections {
         transform: none;
+    }
+
+    .portfolio-navbar--sections::before {
+        inset: 0;
     }
 
     .navbar-brand {

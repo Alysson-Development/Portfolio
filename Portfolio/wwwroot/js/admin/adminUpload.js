@@ -16,10 +16,6 @@ export async function uploadAssetInput(input, kind) {
     if (kind.toLowerCase() === "font" && !/\.ttf$/i.test(file.name)) {
         throw new Error("Only TTF font files are allowed.");
     }
-    if (kind.toLowerCase() === "font"
-        && !["font/ttf", "application/x-font-ttf", "application/octet-stream"].includes(file.type.toLowerCase())) {
-        throw new Error("The selected file must have a supported TTF content type.");
-    }
     const data = new FormData(); data.append("file", file);
     const response = await fetch(`/admin/assets/upload/${encodeURIComponent(kind)}`, { method: "POST", body: data });
     const payload = await response.json().catch(() => null);

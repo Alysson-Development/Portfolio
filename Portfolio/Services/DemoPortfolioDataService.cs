@@ -253,9 +253,9 @@ public sealed class DemoPortfolioDataService : IPublicPortfolioDataService
     public Task<IReadOnlyList<ContactLinkView>> GetContactLinksAsync(int? siteLanguageId = null)
         => Task.FromResult<IReadOnlyList<ContactLinkView>>(
         [
-            new() { Id = 1, Name = "Demo email", Icon = "mail", Url = "mailto:hello@demo.invalid", DisplayOrder = 1 },
-            new() { Id = 2, Name = "Demo website", Icon = "globe", Url = "https://demo.invalid/website", DisplayOrder = 2 },
-            new() { Id = 3, Name = "Demo repository", Icon = "github", Url = "https://demo.invalid/repository", DisplayOrder = 3 }
+            new() { Id = 1, Name = "Demo email", Url = "mailto:hello@demo.invalid", DisplayOrder = 1 },
+            new() { Id = 2, Name = "Demo website", Url = "https://demo.invalid/website", DisplayOrder = 2 },
+            new() { Id = 3, Name = "Demo repository", Url = "https://demo.invalid/repository", DisplayOrder = 3 }
         ]);
 
     public Task<List<Project>> GetProjectsAsync(int? siteLanguageId = null)
