@@ -1,6 +1,7 @@
 .technology-item {
+    position: relative;
     width: 100%;
-    min-height: 5.5rem;
+    min-height: 4.25rem;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -20,11 +21,13 @@
 .technology-item:hover {
     background: color-mix(in srgb, var(--color-accent) 84%, var(--color-primary));
     border-color: var(--color-border);
+    z-index: 1;
 }
 
 .technology-item:focus-visible {
     outline: 3px solid var(--color-accent);
     outline-offset: 3px;
+    z-index: 1;
 }
 
 .technology-item img {
@@ -34,11 +37,38 @@
 }
 
 .technology-item-name {
-    max-width: 100%;
-    overflow-wrap: anywhere;
-    font-size: 0.95rem;
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + 0.35rem);
+    left: 50%;
+    width: max-content;
+    max-width: min(12rem, calc(100vw - 2rem));
+    padding: 0.35rem 0.55rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.3rem;
+    background: var(--color-primary);
+    box-shadow: 0 0.35rem 0.9rem var(--glow-primary-subtle);
+    color: var(--color-on-primary);
+    font-size: 0.8rem;
     font-weight: 400;
     line-height: 1.25;
+    overflow-wrap: anywhere;
+    text-align: center;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, -0.15rem);
+    transition:
+        opacity var(--transition-fast),
+        transform var(--transition-fast),
+        visibility var(--transition-fast);
+    pointer-events: none;
+}
+
+.technology-item:hover .technology-item-name,
+.technology-item:focus-visible .technology-item-name {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
 }
 
 .technology-item-fallback {
