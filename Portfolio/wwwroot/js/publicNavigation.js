@@ -109,7 +109,9 @@ export function initialize(configuredSections) {
             }
         }
 
-        document.title = active.title ? `${baseTitle} | ${active.title}` : baseTitle;
+        document.title = isHeroActive || !active.title
+            ? baseTitle
+            : `${baseTitle} | ${active.title}`;
     };
 
     const scheduleUpdate = () => {

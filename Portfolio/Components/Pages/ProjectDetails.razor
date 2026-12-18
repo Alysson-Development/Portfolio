@@ -204,7 +204,7 @@ else
     [Parameter] public string? Slug { get; set; }
 
     private PublicProjectDetail? projectDetail;
-    private ProjectDetailLabels labels = ProjectDetailLabels.ForLanguage(null);
+    private ProjectDetailLabels labels = ProjectDetailLabels.EmptyLabels;
     private IReadOnlyList<SiteLanguage> _languages = [];
     private SiteLanguage? _selectedLanguage;
     private string? _languageCode;
@@ -252,7 +252,8 @@ else
                 ?? defaultLanguage;
 
             _languageCode = _selectedLanguage?.Code ?? defaultLanguage?.Code;
-            labels = ProjectDetailLabels.ForLanguage(_languageCode);
+            labels = ProjectDetailLabels.From(
+                await Content.GetPublicInterfaceTextsAsync(_selectedLanguage?.Id, defaultLanguage?.Id));
             var hero = await Content.GetPublicHeroContentAsync(_selectedLanguage?.Id, defaultLanguage?.Id);
             siteName = string.IsNullOrWhiteSpace(hero?.SiteName) ? null : hero.SiteName.Trim();
             logoUrl = PublicProjectUrls.NormalizeResourceUrl(hero?.LogoUrl);

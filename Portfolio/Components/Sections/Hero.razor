@@ -61,18 +61,19 @@
     [Parameter] public string? NextSectionHref { get; set; }
     [Parameter] public string? NextSectionLabel { get; set; }
     [Parameter] public string? ResumeButtonLabel { get; set; }
-    [Parameter] public string? LanguageCode { get; set; }
 
-    private bool IsPortuguese
-        => LanguageCode?.StartsWith("pt", StringComparison.OrdinalIgnoreCase) == true;
     private string ResumeLabel => string.IsNullOrWhiteSpace(ResumeButtonLabel)
-        ? IsPortuguese ? "Baixar currículo" : "Download résumé"
+        ? ""
         : ResumeButtonLabel;
-    private string HeroImageAlt => IsPortuguese ? "Imagem de perfil" : "Profile image";
-    private string NextSectionAriaLabel => IsPortuguese
-        ? $"Ir para {NextSectionLabel}"
-        : $"Scroll to {NextSectionLabel}";
+    private string HeroImageAlt { get; set; } = "";
+    private string NextSectionPrefix { get; set; } = "";
+    private string NextSectionAriaLabel => $"{NextSectionPrefix} {NextSectionLabel}";
 
     protected override async Task OnInitializedAsync()
-        => hero = await Content.GetPublicHeroContentAsync(SiteLanguageId, DefaultLanguageId);
+    {
+        var texts = await Content.GetPublicInterfaceTextsAsync(SiteLanguageId, DefaultLanguageId);
+        HeroImageAlt = SiteInterfaceTextCatalog.Text(texts, "hero.profileImageAlt");
+        NextSectionPrefix = SiteInterfaceTextCatalog.Text(texts, "hero.nextSectionPrefix");
+        hero = await Content.GetPublicHeroContentAsync(SiteLanguageId, DefaultLanguageId);
+    }
 }

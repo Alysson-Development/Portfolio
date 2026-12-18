@@ -39,6 +39,7 @@ builder.Services.AddScoped<IAssetService, AssetService>();
 builder.Services.AddScoped<ISiteLanguageService, SiteLanguageService>();
 builder.Services.AddScoped<AdminEditingLanguageState>();
 builder.Services.AddScoped<IGeneralAdminService, GeneralAdminService>();
+builder.Services.AddScoped<ISiteInterfaceTextAdminService, SiteInterfaceTextAdminService>();
 builder.Services.AddScoped<IAboutAdminService, AboutAdminService>();
 builder.Services.AddScoped<IContactAdminService, ContactAdminService>();
 builder.Services.AddScoped<ITechnologyAdminService, TechnologyAdminService>();

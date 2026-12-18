@@ -9,6 +9,10 @@
     <div class="about-container portfolio-container">
         <header class="about-header">
             <h2 id="about-title" class="about-title public-heading">@(SectionTitle ?? about?.Title ?? "About")</h2>
+            @if (!string.IsNullOrWhiteSpace(SectionDescription))
+            {
+                <p class="about-description">@SectionDescription</p>
+            }
         </header>
 
         @if (isLoading)
@@ -129,12 +133,13 @@
 
 @code {
     [Parameter] public string? SectionTitle { get; set; }
+    [Parameter] public string? SectionDescription { get; set; }
     [Parameter] public int? SiteLanguageId { get; set; }
-    [Parameter] public string? LanguageCode { get; set; }
+    [Parameter] public int? DefaultLanguageId { get; set; }
 
     private AboutSectionView? about;
     private PersonalLanguageView? selectedLanguage;
-    private AboutSectionLabels labels = AboutSectionLabels.ForLanguage(null);
+    private AboutSectionLabels labels = AboutSectionLabels.EmptyLabels;
     private int? loadedSiteLanguageId;
     private bool hasLoaded;
     private bool isLoading = true;
@@ -142,7 +147,8 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        labels = AboutSectionLabels.ForLanguage(LanguageCode);
+        labels = AboutSectionLabels.From(
+            await Content.GetPublicInterfaceTextsAsync(SiteLanguageId, DefaultLanguageId));
         if (hasLoaded && loadedSiteLanguageId == SiteLanguageId)
             return;
 

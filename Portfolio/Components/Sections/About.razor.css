@@ -23,6 +23,13 @@
     overflow-wrap: anywhere;
 }
 
+.about-description {
+    margin: 0.75rem 0 0;
+    color: var(--color-text-secondary);
+    font-size: clamp(1rem, 1.6vw, 1.25rem);
+    line-height: 1.6;
+}
+
 .about-content {
     display: grid;
     grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.8fr);

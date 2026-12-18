@@ -916,6 +916,35 @@ namespace Portfolio.Migrations
                     b.ToTable("ProjectTranslations");
                 });
 
+            modelBuilder.Entity("Portfolio.Models.SiteInterfaceTextTranslation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SiteLanguageId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteLanguageId");
+
+                    b.HasIndex("Key", "SiteLanguageId")
+                        .IsUnique();
+
+                    b.ToTable("SiteInterfaceTextTranslations");
+                });
+
             modelBuilder.Entity("Portfolio.Models.SiteLanguage", b =>
                 {
                     b.Property<int>("Id")
@@ -1005,6 +1034,9 @@ namespace Portfolio.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("NavigationLabel")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ResumeButtonLabel")
                         .HasColumnType("text");
 
                     b.Property<int>("SiteLanguageId")
@@ -1932,6 +1964,17 @@ namespace Portfolio.Migrations
                         .IsRequired();
 
                     b.Navigation("Project");
+
+                    b.Navigation("SiteLanguage");
+                });
+
+            modelBuilder.Entity("Portfolio.Models.SiteInterfaceTextTranslation", b =>
+                {
+                    b.HasOne("Portfolio.Models.SiteLanguage", "SiteLanguage")
+                        .WithMany()
+                        .HasForeignKey("SiteLanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("SiteLanguage");
                 });

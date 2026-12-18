@@ -70,7 +70,7 @@
 
 @code {
     [Parameter] public PersonalLanguageView? Language { get; set; }
-[Parameter] public AboutSectionLabels Labels { get; set; } = AboutSectionLabels.ForLanguage(null);
+[Parameter] public AboutSectionLabels Labels { get; set; } = AboutSectionLabels.EmptyLabels;
     [Parameter] public EventCallback OnClose { get; set; }
 
 private ElementReference dialog;

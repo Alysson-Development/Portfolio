@@ -192,7 +192,7 @@
 @code {
     [Parameter] public PublicExperienceView? Experience { get; set; }
     [Parameter] public string? LanguageCode { get; set; }
-    [Parameter] public ExperienceSectionLabels Labels { get; set; } = ExperienceSectionLabels.ForLanguage(null);
+    [Parameter] public ExperienceSectionLabels Labels { get; set; } = ExperienceSectionLabels.EmptyLabels;
     [Parameter] public EventCallback OnClose { get; set; }
 
     private ElementReference dialog;

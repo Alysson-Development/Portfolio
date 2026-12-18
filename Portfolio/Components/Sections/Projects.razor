@@ -11,7 +11,10 @@
     <div class="projects-container portfolio-container">
         <header class="projects-header">
             <h2 class="projects-title public-heading">@(SectionTitle ?? "Projects")</h2>
-            <p class="projects-description">@labels.Description</p>
+            @if (!string.IsNullOrWhiteSpace(SectionDescription))
+            {
+                <p class="projects-description">@SectionDescription</p>
+            }
         </header>
 
         <div class="projects-filters public-filters" role="group" aria-label="@labels.CategoryFilters">
@@ -33,7 +36,7 @@
             }
         </div>
 
-        <p class="visually-hidden" aria-live="polite">@labels.ResultsCountPrefix@FilteredProjects.Count</p>
+        <p class="visually-hidden" aria-live="polite">@labels.ResultsCountPrefix @FilteredProjects.Count</p>
 
         @if (isLoading)
         {
@@ -97,6 +100,7 @@
 
 @code {
     [Parameter] public string? SectionTitle { get; set; }
+    [Parameter] public string? SectionDescription { get; set; }
     [Parameter] public int? SiteLanguageId { get; set; }
     [Parameter] public int? DefaultLanguageId { get; set; }
 
@@ -105,7 +109,7 @@
     private DotNetObjectReference<Projects>? _dotNetReference;
     private List<Project> ProjectItems = [];
     private IReadOnlyList<PublicProjectCategory> Categories = [];
-    private ProjectSectionLabels labels = ProjectSectionLabels.ForLanguage(null);
+    private ProjectSectionLabels labels = ProjectSectionLabels.EmptyLabels;
     private string? _selectedLanguageCode;
     private int? _selectedCategoryId;
     private bool _refreshScrollState;
@@ -132,7 +136,8 @@
                 ?? languages.FirstOrDefault(language => language.Id == DefaultLanguageId)
                 ?? languages.FirstOrDefault(language => language.IsDefault);
             _selectedLanguageCode = selectedLanguage?.Code;
-            labels = ProjectSectionLabels.ForLanguage(selectedLanguage?.Code);
+            labels = ProjectSectionLabels.From(
+                await Content.GetPublicInterfaceTextsAsync(SiteLanguageId, DefaultLanguageId));
 
             var projectsTask = Content.GetProjectsAsync(SiteLanguageId);
             var categoriesTask = Content.GetProjectCategoriesAsync(SiteLanguageId, DefaultLanguageId);

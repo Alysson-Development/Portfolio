@@ -220,6 +220,8 @@ public sealed class GeneralAdminService(
             : null;
         if (string.IsNullOrWhiteSpace(defaultTranslation?.Title))
             throw new InvalidOperationException("The section title is required in the default language.");
+        if (section.Key == "hero" && string.IsNullOrWhiteSpace(defaultTranslation?.ResumeButtonLabel))
+            throw new InvalidOperationException("The CV download button text is required in the default language.");
 
         section.IsVisible = input.IsVisible;
         section.ShowInNavigation = input.ShowInNavigation;
@@ -229,6 +231,7 @@ public sealed class GeneralAdminService(
             ValidateMaxLength(value.Title, 160, "Title");
             ValidateMaxLength(value.Description, 2000, "Description");
             ValidateMaxLength(value.NavigationLabel, 80, "Nome da Navbar");
+            ValidateMaxLength(value.ResumeButtonLabel, 120, "CV download button text");
             var translation = section.Translations.SingleOrDefault(x => x.SiteLanguageId == languageId);
             if (translation is null)
             {
@@ -239,6 +242,7 @@ public sealed class GeneralAdminService(
             translation.Title = value.Title?.Trim() ?? "";
             translation.Description = Trim(value.Description);
             translation.NavigationLabel = Trim(value.NavigationLabel);
+            translation.ResumeButtonLabel = Trim(value.ResumeButtonLabel);
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -421,7 +425,8 @@ public sealed class GeneralAdminService(
             SiteLanguageId = translation?.SiteLanguageId ?? 0,
             Title = translation?.Title ?? section.Key,
             Description = translation?.Description,
-            NavigationLabel = translation?.NavigationLabel
+            NavigationLabel = translation?.NavigationLabel,
+            ResumeButtonLabel = translation?.ResumeButtonLabel
         };
 
     private static async Task ValidateAssetAsync(

@@ -10,7 +10,10 @@
         <div class="contact-content">
             <header class="contact-header">
                 <h2 id="contact-title" class="contact-title public-heading">@(SectionTitle ?? labels.ContactTitle)</h2>
-                <p class="contact-description">@labels.SectionDescription</p>
+                @if (!string.IsNullOrWhiteSpace(SectionDescription))
+                {
+                    <p class="contact-description">@SectionDescription</p>
+                }
             </header>
 
             @if (contacts.Any(contact =>
@@ -75,11 +78,12 @@
 
 @code {
     [Parameter] public string? SectionTitle { get; set; }
+    [Parameter] public string? SectionDescription { get; set; }
     [Parameter] public int? SiteLanguageId { get; set; }
-    [Parameter] public string? LanguageCode { get; set; }
+    [Parameter] public int? DefaultLanguageId { get; set; }
 
     private IReadOnlyList<ContactLinkView> contacts = [];
-    private ContactSectionLabels labels = ContactSectionLabels.ForLanguage(null);
+    private ContactSectionLabels labels = ContactSectionLabels.EmptyLabels;
     private IJSObjectReference? clipboardModule;
     private string? copyStatusEmail;
     private string? emailCopyStatus;
@@ -87,7 +91,8 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        labels = ContactSectionLabels.ForLanguage(LanguageCode);
+        labels = ContactSectionLabels.From(
+            await Content.GetPublicInterfaceTextsAsync(SiteLanguageId, DefaultLanguageId));
         contacts = await Content.GetContactLinksAsync(SiteLanguageId);
     }
 

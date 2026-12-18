@@ -202,10 +202,18 @@ public sealed class DemoPortfolioDataService : IPublicPortfolioDataService
                     x.Key,
                     x.Route,
                     x.Title,
+                    "",
                     x.NavigationLabel,
+                    "",
                     x.DisplayOrder,
                     true))
                 .ToList());
+
+    public Task<IReadOnlyDictionary<string, string>> GetPublicInterfaceTextsAsync(
+        int? siteLanguageId,
+        int? defaultLanguageId)
+        => Task.FromResult(SiteInterfaceTextCatalog.DefaultsFor(
+            siteLanguageId == 2 ? "pt" : "en"));
 
     public async Task<IReadOnlyList<PublicNavigationItem>> GetPublicNavigationAsync(
         int? siteLanguageId,

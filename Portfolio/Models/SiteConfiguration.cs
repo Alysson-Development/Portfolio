@@ -49,6 +49,7 @@ public class SiteSectionTranslation
     public string Title { get; set; } = "";
     public string? Description { get; set; }
     public string? NavigationLabel { get; set; }
+    public string? ResumeButtonLabel { get; set; }
 }
 
 public class ThemeSettings

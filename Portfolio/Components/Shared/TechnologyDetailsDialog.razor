@@ -44,7 +44,7 @@
     [Parameter] public Technology? SelectedTechnology { get; set; }
     [Parameter] public int? SiteLanguageId { get; set; }
     [Parameter] public int? DefaultLanguageId { get; set; }
-    [Parameter] public TechnologySectionLabels Labels { get; set; } = TechnologySectionLabels.ForLanguage(null);
+    [Parameter] public TechnologySectionLabels Labels { get; set; } = TechnologySectionLabels.EmptyLabels;
     [Parameter] public EventCallback OnClose { get; set; }
 
     private ElementReference dialog;

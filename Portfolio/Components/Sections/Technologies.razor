@@ -7,7 +7,10 @@
     <div class="technologies-container portfolio-container">
         <header class="technologies-header">
             <h2 class="technologies-title public-heading">@(SectionTitle ?? "Technologies")</h2>
-            <p class="technologies-description">@labels.SectionDescription</p>
+            @if (!string.IsNullOrWhiteSpace(SectionDescription))
+            {
+                <p class="technologies-description">@SectionDescription</p>
+            }
         </header>
 
         @if (isLoading)
@@ -56,7 +59,7 @@
 
 @code {
     [Parameter] public string? SectionTitle { get; set; }
-    [Parameter] public string? LanguageCode { get; set; }
+    [Parameter] public string? SectionDescription { get; set; }
     [Parameter] public int? SiteLanguageId { get; set; }
     [Parameter] public int? DefaultLanguageId { get; set; }
 
@@ -64,14 +67,14 @@
     private Technology? selectedTechnology;
     private bool isLoading = true;
     private string? loadError;
-    private TechnologySectionLabels labels = TechnologySectionLabels.ForLanguage(null);
+    private TechnologySectionLabels labels = TechnologySectionLabels.EmptyLabels;
 
     protected override async Task OnInitializedAsync()
     {
-        labels = TechnologySectionLabels.ForLanguage(LanguageCode);
-
         try
         {
+            labels = TechnologySectionLabels.From(
+                await Content.GetPublicInterfaceTextsAsync(SiteLanguageId, DefaultLanguageId));
             var groups = await Content.GetPortfolioTechnologyGroupsAsync(
                 SiteLanguageId,
                 DefaultLanguageId);

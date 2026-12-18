@@ -1,0 +1,134 @@
+@namespace Portfolio.Components.Admin
+@page "/admin/interface-texts"
+@layout AdminLayout
+@implements IDisposable
+
+@inject ISiteInterfaceTextAdminService Admin
+@inject ISiteLanguageService SiteLanguages
+@inject AdminEditingLanguageState EditingLanguage
+@inject ILogger<AdminInterfaceTexts> Logger
+
+<AdminPageHeader Title="Interface text and translations"
+                 Description="Edit public section labels, buttons, accessibility text, and messages for every site language." />
+
+@if (!string.IsNullOrWhiteSpace(message))
+{
+    <AdminAlert Message="@message" Kind="@messageKind" OnDismiss="DismissMessage" />
+}
+
+@if (languages.Count == 0)
+{
+    <section class="admin-panel">
+        <div class="empty-state">
+            <h2>Add a site language</h2>
+            <p>Interface text translations require a default language.</p>
+            <a class="secondary-button" href="/admin/site-languages">Manage site languages</a>
+        </div>
+    </section>
+}
+else if (texts.Count > 0)
+{
+    @foreach (var group in textGroups)
+    {
+        <details class="admin-panel interface-text-group">
+            <summary><h2>@group.Key</h2></summary>
+            <div class="settings-form-content">
+                @foreach (var text in group)
+                {
+                    <div class="field field-wide">
+                        <AdminTranslatedField Label="@text.Label"
+                                              Languages="languages"
+                                              @bind-Values="text.Values"
+                                              DefaultLanguageId="globalLanguageId"
+                                              SiteDefaultLanguageId="siteDefaultLanguageId"
+                                              Multiline="text.Multiline"
+                                              MaxLength="text.MaxLength" />
+                    </div>
+                }
+            </div>
+        </details>
+    }
+
+    <div class="form-actions">
+        <button class="admin-primary-button" type="button" disabled="@saving" @onclick="Save">
+            @(saving ? "Saving…" : "Save translations")
+        </button>
+    </div>
+}
+
+@code {
+    private List<SiteInterfaceTextEdit> texts = [];
+    private IReadOnlyList<SiteLanguage> languages = [];
+    private int? globalLanguageId;
+    private int? siteDefaultLanguageId;
+    private bool saving;
+    private string message = "";
+    private string messageKind = "success";
+
+    private IEnumerable<IGrouping<string, SiteInterfaceTextEdit>> textGroups
+        => texts.GroupBy(text => text.Group);
+
+    protected override async Task OnInitializedAsync()
+    {
+        EditingLanguage.Changed += OnEditingLanguageChanged;
+        try
+        {
+            languages = await SiteLanguages.GetAllAsync();
+            siteDefaultLanguageId = languages.SingleOrDefault(language => language.IsDefault)?.Id;
+            globalLanguageId = EditingLanguage.SiteLanguageId
+                ?? siteDefaultLanguageId
+                ?? languages.FirstOrDefault()?.Id;
+            if (EditingLanguage.SiteLanguageId != globalLanguageId)
+                EditingLanguage.Set(globalLanguageId);
+            texts = (await Admin.GetTranslationsAsync()).ToList();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Failed to load public interface translations.");
+            SetMessage("Could not load interface translations. Check the database connection and try again.", "error");
+        }
+    }
+
+    private async Task Save()
+    {
+        saving = true;
+        try
+        {
+            await Admin.SaveTranslationsAsync(texts);
+            SetMessage("Interface translations saved.");
+        }
+        catch (InvalidOperationException exception)
+        {
+            SetMessage(exception.Message, "error");
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Failed to save public interface translations.");
+            SetMessage("Could not save interface translations. Try again.", "error");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void OnEditingLanguageChanged()
+    {
+        globalLanguageId = EditingLanguage.SiteLanguageId;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void SetMessage(string text, string kind = "success")
+    {
+        message = text;
+        messageKind = kind;
+    }
+
+    private Task DismissMessage()
+    {
+        message = "";
+        return Task.CompletedTask;
+    }
+
+    public void Dispose() => EditingLanguage.Changed -= OnEditingLanguageChanged;
+}

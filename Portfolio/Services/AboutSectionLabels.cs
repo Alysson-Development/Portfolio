@@ -22,54 +22,31 @@ public sealed record AboutSectionLabels(
     string IntermediateLevel,
     string AdvancedLevel)
 {
-    private static readonly AboutSectionLabels English = new(
-        "Loading About section...",
-        "The About section could not be loaded.",
-        "No About content is available yet.",
-        "Soft skills",
-        "Personal languages",
-        "Profile photo",
-        "View proficiency details",
-        "Close language details",
-        "Proficiency",
-        "General level",
-        "Listening",
-        "Reading",
-        "Writing",
-        "Speaking",
-        "View certificate",
-        "Certificate available.",
-        "No certificate has been added.",
-        "Basic",
-        "Intermediate",
-        "Advanced");
+    public static AboutSectionLabels EmptyLabels { get; } =
+        new("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
 
-    private static readonly AboutSectionLabels Portuguese = new(
-        "Carregando a seção Sobre...",
-        "Não foi possível carregar a seção Sobre.",
-        "Ainda não há conteúdo disponível para a seção Sobre.",
-        "Habilidades comportamentais",
-        "Idiomas pessoais",
-        "Foto de perfil",
-        "Ver níveis de proficiência",
-        "Fechar detalhes do idioma",
-        "Proficiência",
-        "Nível geral",
-        "Compreensão auditiva",
-        "Leitura",
-        "Escrita",
-        "Conversação",
-        "Ver certificado",
-        "Certificado disponível.",
-        "Nenhum certificado cadastrado.",
-        "Básico",
-        "Intermediário",
-        "Avançado");
-
-    public static AboutSectionLabels ForLanguage(string? languageCode)
-        => languageCode?.StartsWith("pt", StringComparison.OrdinalIgnoreCase) == true
-            ? Portuguese
-            : English;
+    public static AboutSectionLabels From(IReadOnlyDictionary<string, string> values)
+        => new(
+            SiteInterfaceTextCatalog.Text(values, "about.loading"),
+            SiteInterfaceTextCatalog.Text(values, "about.loadError"),
+            SiteInterfaceTextCatalog.Text(values, "about.emptyState"),
+            SiteInterfaceTextCatalog.Text(values, "about.softSkillsHeading"),
+            SiteInterfaceTextCatalog.Text(values, "about.personalLanguagesHeading"),
+            SiteInterfaceTextCatalog.Text(values, "about.profileImageAlt"),
+            SiteInterfaceTextCatalog.Text(values, "about.viewLanguageDetails"),
+            SiteInterfaceTextCatalog.Text(values, "about.closeDialog"),
+            SiteInterfaceTextCatalog.Text(values, "about.proficiency"),
+            SiteInterfaceTextCatalog.Text(values, "about.generalLevel"),
+            SiteInterfaceTextCatalog.Text(values, "about.listening"),
+            SiteInterfaceTextCatalog.Text(values, "about.reading"),
+            SiteInterfaceTextCatalog.Text(values, "about.writing"),
+            SiteInterfaceTextCatalog.Text(values, "about.speaking"),
+            SiteInterfaceTextCatalog.Text(values, "about.viewCertificate"),
+            SiteInterfaceTextCatalog.Text(values, "about.certificateAvailable"),
+            SiteInterfaceTextCatalog.Text(values, "about.noCertificate"),
+            SiteInterfaceTextCatalog.Text(values, "about.basicLevel"),
+            SiteInterfaceTextCatalog.Text(values, "about.intermediateLevel"),
+            SiteInterfaceTextCatalog.Text(values, "about.advancedLevel"));
 
     public string FormatLevel(string? level)
     {

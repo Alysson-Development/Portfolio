@@ -23,7 +23,18 @@ public sealed class GeneralSettingsEdit
 }
 public sealed class SectionEdit
 {
-    public int Id { get; set; } public string Key { get; set; } = ""; public string Route { get; set; } = ""; public int DisplayOrder { get; set; } public bool IsVisible { get; set; } public bool ShowInNavigation { get; set; } public bool IsProtected { get; set; } public int SiteLanguageId { get; set; } public string Title { get; set; } = ""; public string? Description { get; set; } public string? NavigationLabel { get; set; }
+    public int Id { get; set; }
+    public string Key { get; set; } = "";
+    public string Route { get; set; } = "";
+    public int DisplayOrder { get; set; }
+    public bool IsVisible { get; set; }
+    public bool ShowInNavigation { get; set; }
+    public bool IsProtected { get; set; }
+    public int SiteLanguageId { get; set; }
+    public string Title { get; set; } = "";
+    public string? Description { get; set; }
+    public string? NavigationLabel { get; set; }
+    public string? ResumeButtonLabel { get; set; }
 }
 
 public interface IGeneralAdminService

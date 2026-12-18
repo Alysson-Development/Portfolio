@@ -3,7 +3,6 @@ using Portfolio.Models;
 namespace Portfolio.Services;
 
 public sealed record ExperienceSectionLabels(
-    string SectionDescription,
     string Loading,
     string LoadError,
     string EmptyState,
@@ -22,50 +21,28 @@ public sealed record ExperienceSectionLabels(
     string RelatedProjects,
     string ViewProjectDetails)
 {
-    private static readonly ExperienceSectionLabels English = new(
-        "A selection of professional, learning, and community experiences.",
-        "Loading experiences...",
-        "Experiences could not be loaded.",
-        "No public experiences are available yet.",
-        "Filter experiences by category",
-        "All experiences",
-        "View details",
-        "Close experience details",
-        "Period",
-        "Present",
-        "Experience details",
-        "Experience images",
-        "Previous image",
-        "Next image",
-        "of",
-        "View publication",
-        "Related projects",
-        "View project details");
+    public static ExperienceSectionLabels EmptyLabels { get; } =
+        new("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
 
-    private static readonly ExperienceSectionLabels Portuguese = new(
-        "Uma seleção de experiências profissionais, acadêmicas e comunitárias.",
-        "Carregando experiências...",
-        "Não foi possível carregar as experiências.",
-        "Ainda não há experiências públicas disponíveis.",
-        "Filtrar experiências por categoria",
-        "Todas as experiências",
-        "Ver detalhes",
-        "Fechar detalhes da experiência",
-        "Período",
-        "Atual",
-        "Detalhes da experiência",
-        "Imagens da experiência",
-        "Imagem anterior",
-        "Próxima imagem",
-        "de",
-        "Ver publicação",
-        "Projetos relacionados",
-        "Ver detalhes do projeto");
-
-    public static ExperienceSectionLabels ForLanguage(string? languageCode)
-        => languageCode?.StartsWith("pt", StringComparison.OrdinalIgnoreCase) == true
-            ? Portuguese
-            : English;
+    public static ExperienceSectionLabels From(IReadOnlyDictionary<string, string> values)
+        => new(
+            SiteInterfaceTextCatalog.Text(values, "experience.loading"),
+            SiteInterfaceTextCatalog.Text(values, "experience.loadError"),
+            SiteInterfaceTextCatalog.Text(values, "experience.emptyState"),
+            SiteInterfaceTextCatalog.Text(values, "experience.categoryFilters"),
+            SiteInterfaceTextCatalog.Text(values, "experience.allCategories"),
+            SiteInterfaceTextCatalog.Text(values, "experience.viewDetails"),
+            SiteInterfaceTextCatalog.Text(values, "experience.close"),
+            SiteInterfaceTextCatalog.Text(values, "experience.period"),
+            SiteInterfaceTextCatalog.Text(values, "experience.current"),
+            SiteInterfaceTextCatalog.Text(values, "experience.details"),
+            SiteInterfaceTextCatalog.Text(values, "experience.gallery"),
+            SiteInterfaceTextCatalog.Text(values, "experience.previousImage"),
+            SiteInterfaceTextCatalog.Text(values, "experience.nextImage"),
+            SiteInterfaceTextCatalog.Text(values, "experience.of"),
+            SiteInterfaceTextCatalog.Text(values, "experience.viewPublication"),
+            SiteInterfaceTextCatalog.Text(values, "experience.relatedProjects"),
+            SiteInterfaceTextCatalog.Text(values, "experience.viewProjectDetails"));
 
     public string? FormatPeriod(PublicExperienceView experience)
     {

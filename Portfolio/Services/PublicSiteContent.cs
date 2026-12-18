@@ -58,7 +58,9 @@ public sealed record PublicSiteSection(
     string Key,
     string Route,
     string Title,
+    string Description,
     string NavigationLabel,
+    string ResumeButtonLabel,
     int DisplayOrder,
     bool ShowInNavigation);
 

@@ -68,11 +68,8 @@
     private string? loadError;
     private IJSObjectReference? navigationModule;
     private bool navigationInitialized;
-    private bool IsPortuguese
-        => selectedSiteLanguageCode?.StartsWith("pt", StringComparison.OrdinalIgnoreCase) == true;
-    private string LoadingMessage => IsPortuguese
-        ? "Carregando o conteúdo do portfólio…"
-        : "Loading portfolio content…";
+    private string LoadingMessage { get; set; } = "";
+    private string LoadErrorMessage { get; set; } = "";
 
     protected override async Task OnInitializedAsync()
     {
@@ -100,14 +97,17 @@
             selectedSiteLanguageId = selectedLanguage?.Id;
             defaultSiteLanguageId = defaultLanguage?.Id;
             selectedSiteLanguageCode = selectedLanguage?.Code ?? defaultLanguage?.Code;
+            var interfaceTexts = await Content.GetPublicInterfaceTextsAsync(
+                selectedSiteLanguageId,
+                defaultSiteLanguageId);
+            LoadingMessage = SiteInterfaceTextCatalog.Text(interfaceTexts, "home.loading");
+            LoadErrorMessage = SiteInterfaceTextCatalog.Text(interfaceTexts, "home.loadError");
             sections = await Content.GetPublicSectionsAsync(selectedSiteLanguageId, defaultSiteLanguageId);
         }
         catch (Exception exception)
         {
             Logger.LogError(exception, "Failed to load public site sections.");
-            loadError = IsPortuguese
-                ? "Não foi possível carregar as seções do portfólio."
-                : "Portfolio sections could not be loaded.";
+            loadError = LoadErrorMessage;
         }
         finally
         {
@@ -143,9 +143,7 @@
             parameters["SiteLanguageId"] = languageId;
         if (section.Key == "hero")
         {
-            parameters["ResumeButtonLabel"] = section.NavigationLabel;
-            if (!string.IsNullOrWhiteSpace(selectedSiteLanguageCode))
-                parameters["LanguageCode"] = selectedSiteLanguageCode;
+            parameters["ResumeButtonLabel"] = section.ResumeButtonLabel;
             if (defaultSiteLanguageId is int defaultLanguageId)
                 parameters["DefaultLanguageId"] = defaultLanguageId;
 
@@ -161,10 +159,11 @@
         else
         {
             parameters["SectionTitle"] = section.Title;
-            if (section.Key is "technologies" or "experience" or "about" or "contact")
+            parameters["SectionDescription"] = section.Description;
+            if (section.Key == "experience")
                 parameters["LanguageCode"] = selectedSiteLanguageCode ?? "en";
-            if (section.Key is "technologies" or "projects"
-                && defaultSiteLanguageId is int defaultLanguageId)
+            if (defaultSiteLanguageId is int defaultLanguageId
+                && (section.Key is "technologies" or "projects" or "experience" or "about" or "contact"))
                 parameters["DefaultLanguageId"] = defaultLanguageId;
         }
 

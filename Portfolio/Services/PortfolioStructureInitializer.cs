@@ -45,6 +45,30 @@ public sealed class PortfolioStructureInitializer(
             await db.SaveChangesAsync(cancellationToken);
         }
 
+        var storedInterfaceTexts = await db.SiteInterfaceTextTranslations
+            .Select(translation => new { translation.Key, translation.SiteLanguageId })
+            .ToListAsync(cancellationToken);
+        foreach (var language in languages.Append(english).DistinctBy(language => language.Id))
+        {
+            if (language.Code != "en" && !language.Code.StartsWith("pt", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var defaults = SiteInterfaceTextCatalog.DefaultsFor(language.Code);
+            foreach (var (key, value) in defaults)
+            {
+                if (storedInterfaceTexts.Any(item =>
+                    item.Key == key && item.SiteLanguageId == language.Id))
+                    continue;
+
+                db.SiteInterfaceTextTranslations.Add(new SiteInterfaceTextTranslation
+                {
+                    Key = key,
+                    SiteLanguageId = language.Id,
+                    Value = value
+                });
+            }
+        }
+
         var sections = await db.SiteSections
             .Include(x => x.Translations)
             .ToListAsync(cancellationToken);
@@ -102,7 +126,9 @@ public sealed class PortfolioStructureInitializer(
                 {
                     SiteLanguageId = english.Id,
                     Title = definition.Title,
-                    NavigationLabel = definition.NavigationLabel
+                    Description = InitialSectionDescription(definition.Key, english.Code),
+                    NavigationLabel = definition.NavigationLabel,
+                    ResumeButtonLabel = definition.Key == "hero" ? "Download résumé" : null
                 });
             }
         }
@@ -143,5 +169,22 @@ public sealed class PortfolioStructureInitializer(
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         logger.LogInformation("Portfolio structural records initialized.");
+    }
+
+    private static string? InitialSectionDescription(string sectionKey, string languageCode)
+    {
+        var isPortuguese = languageCode.StartsWith("pt", StringComparison.OrdinalIgnoreCase);
+        return (sectionKey, isPortuguese) switch
+        {
+            ("projects", false) => "Explore selected work across different categories and technologies.",
+            ("projects", true) => "Explore projetos selecionados de diferentes categorias e tecnologias.",
+            ("technologies", false) => "Browse the tools and technologies used across selected projects.",
+            ("technologies", true) => "Conheça as ferramentas e tecnologias utilizadas nos projetos selecionados.",
+            ("experience", false) => "A selection of professional, learning, and community experiences.",
+            ("experience", true) => "Uma seleção de experiências profissionais, acadêmicas e comunitárias.",
+            ("contact", false) => "Feel free to get in touch and connect!",
+            ("contact", true) => "Sinta-se à vontade para entrar em contato e se conectar!",
+            _ => null
+        };
     }
 }

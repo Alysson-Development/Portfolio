@@ -242,12 +242,42 @@ public class PortfolioContentService(
                 section.Key,
                 definition.Route,
                 title,
+                FirstNonBlank(selected?.Description, fallback?.Description) ?? "",
                 navigationLabel,
+                FirstNonBlank(selected?.ResumeButtonLabel, fallback?.ResumeButtonLabel) ?? "",
                 section.DisplayOrder,
                 section.ShowInNavigation));
         }
 
         return result;
+    }
+
+    public async Task<IReadOnlyDictionary<string, string>> GetPublicInterfaceTextsAsync(
+        int? siteLanguageId,
+        int? defaultLanguageId)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var languages = await db.SiteLanguages
+            .AsNoTracking()
+            .Where(language => language.IsEnabled)
+            .OrderBy(language => language.DisplayOrder)
+            .ToListAsync();
+        var fallbackLanguageId = ResolveDefaultLanguageId(languages, defaultLanguageId);
+        var selectedLanguageId = ResolveLanguageId(languages, siteLanguageId, fallbackLanguageId);
+        var storedValues = await db.SiteInterfaceTextTranslations
+            .AsNoTracking()
+            .Where(translation => translation.SiteLanguageId == selectedLanguageId
+                || translation.SiteLanguageId == fallbackLanguageId)
+            .ToListAsync();
+
+        return SiteInterfaceTextCatalog.Definitions.ToDictionary(
+            definition => definition.Key,
+            definition => FirstNonBlank(
+                storedValues.FirstOrDefault(value =>
+                    value.Key == definition.Key && value.SiteLanguageId == selectedLanguageId)?.Value,
+                storedValues.FirstOrDefault(value =>
+                    value.Key == definition.Key && value.SiteLanguageId == fallbackLanguageId)?.Value) ?? "",
+            StringComparer.Ordinal);
     }
 
     public async Task<IReadOnlyList<PublicNavigationItem>> GetPublicNavigationAsync(

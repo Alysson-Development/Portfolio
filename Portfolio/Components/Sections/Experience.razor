@@ -6,7 +6,10 @@
     <div class="experience-container portfolio-container">
         <header class="experience-header">
             <h2 class="experience-title public-heading">@(SectionTitle ?? "Experience")</h2>
-            <p class="experience-description">@labels.SectionDescription</p>
+            @if (!string.IsNullOrWhiteSpace(SectionDescription))
+            {
+                <p class="experience-description">@SectionDescription</p>
+            }
         </header>
 
         @if (isLoading)
@@ -62,7 +65,9 @@
 
 @code {
     [Parameter] public string? SectionTitle { get; set; }
+    [Parameter] public string? SectionDescription { get; set; }
     [Parameter] public int? SiteLanguageId { get; set; }
+    [Parameter] public int? DefaultLanguageId { get; set; }
     [Parameter] public string? LanguageCode { get; set; }
 
     private List<PublicExperienceView> ExperienceItems = [];
@@ -71,7 +76,7 @@
     private int? _selectedCategoryId;
     private bool isLoading = true;
     private string? loadError;
-    private ExperienceSectionLabels labels = ExperienceSectionLabels.ForLanguage(null);
+    private ExperienceSectionLabels labels = ExperienceSectionLabels.EmptyLabels;
 
     private IEnumerable<PublicExperienceView> FilteredExperienceItems
         => _selectedCategoryId is int categoryId
@@ -82,10 +87,10 @@
 
     protected override async Task OnInitializedAsync()
     {
-        labels = ExperienceSectionLabels.ForLanguage(LanguageCode);
-
         try
         {
+            labels = ExperienceSectionLabels.From(
+                await Content.GetPublicInterfaceTextsAsync(SiteLanguageId, DefaultLanguageId));
             ExperienceItems = (await Content.GetExperiencesAsync(SiteLanguageId))
                 .Where(experience => !string.IsNullOrWhiteSpace(experience.Position))
                 .OrderBy(experience => experience.DisplayOrder)

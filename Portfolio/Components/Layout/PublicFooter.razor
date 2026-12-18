@@ -18,7 +18,7 @@
 
 @code {
     private string? ownerName;
-    private ContactSectionLabels labels = ContactSectionLabels.ForLanguage(null);
+    private ContactSectionLabels labels = ContactSectionLabels.EmptyLabels;
 
     protected override async Task OnInitializedAsync()
     {
@@ -38,7 +38,8 @@
                 string.Equals(language.Code, requestedCode, StringComparison.OrdinalIgnoreCase))
                 ?? defaultLanguage;
 
-            labels = ContactSectionLabels.ForLanguage(selectedLanguage?.Code);
+            labels = ContactSectionLabels.From(
+                await Content.GetPublicInterfaceTextsAsync(selectedLanguage?.Id, defaultLanguage?.Id));
             var hero = await Content.GetPublicHeroContentAsync(selectedLanguage?.Id, defaultLanguage?.Id);
             ownerName = FirstNonBlank(hero?.DisplayName, hero?.SiteName);
         }

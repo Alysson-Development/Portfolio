@@ -25,58 +25,32 @@ public sealed record ProjectDetailLabels(
     string Home,
     string LanguageSelector)
 {
-    private static readonly ProjectDetailLabels English = new(
-        "Loading project...",
-        "The project could not be loaded right now.",
-        "Project not found",
-        "This project is unavailable or has not been published.",
-        "Back to projects",
-        "Period",
-        "Present",
-        "Project media",
-        "Previous media",
-        "Next media",
-        "of",
-        "Image",
-        "YouTube video",
-        "No media has been added to this project.",
-        "Description",
-        "Technologies",
-        "Play",
-        "Access",
-        "Repository",
-        "No public technologies are associated with this project.",
-        "Project information",
-        "Go to the homepage",
-        "Site language");
+    public static ProjectDetailLabels EmptyLabels { get; } =
+        new("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
 
-    private static readonly ProjectDetailLabels Portuguese = new(
-        "Carregando projeto...",
-        "Não foi possível carregar o projeto agora.",
-        "Projeto não encontrado",
-        "Este projeto não está disponível ou não foi publicado.",
-        "Voltar para projetos",
-        "Período",
-        "Atual",
-        "Mídias do projeto",
-        "Mídia anterior",
-        "Próxima mídia",
-        "de",
-        "Imagem",
-        "Vídeo do YouTube",
-        "Nenhuma mídia foi adicionada a este projeto.",
-        "Descrição",
-        "Tecnologias",
-        "Jogar",
-        "Acessar",
-        "Repositório",
-        "Nenhuma tecnologia pública está associada a este projeto.",
-        "Informações do projeto",
-        "Ir para a página inicial",
-        "Idioma do site");
-
-    public static ProjectDetailLabels ForLanguage(string? languageCode)
-        => languageCode?.StartsWith("pt", StringComparison.OrdinalIgnoreCase) == true
-            ? Portuguese
-            : English;
+    public static ProjectDetailLabels From(IReadOnlyDictionary<string, string> values)
+        => new(
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.loading"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.loadError"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.notFoundTitle"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.notFoundMessage"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.backToProjects"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.period"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.current"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.gallery"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.previousMedia"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.nextMedia"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.of"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.image"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.video"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.mediaUnavailable"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.description"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.technologies"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.play"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.access"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.repository"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.noTechnologies"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.information"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.home"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.languageSelector"));
 }

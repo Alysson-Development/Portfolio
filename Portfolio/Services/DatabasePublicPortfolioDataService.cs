@@ -15,6 +15,11 @@ public sealed class DatabasePublicPortfolioDataService(
         int? defaultLanguageId)
         => content.GetPublicSectionsAsync(siteLanguageId, defaultLanguageId);
 
+    public Task<IReadOnlyDictionary<string, string>> GetPublicInterfaceTextsAsync(
+        int? siteLanguageId,
+        int? defaultLanguageId)
+        => content.GetPublicInterfaceTextsAsync(siteLanguageId, defaultLanguageId);
+
     public Task<IReadOnlyList<PublicNavigationItem>> GetPublicNavigationAsync(
         int? siteLanguageId,
         int? defaultLanguageId)

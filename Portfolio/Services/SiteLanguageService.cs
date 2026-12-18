@@ -94,6 +94,7 @@ public sealed class SiteLanguageService(IDbContextFactory<PortfolioDbContext> co
     private static async Task<bool> HasTranslationsAsync(PortfolioDbContext db, int id, CancellationToken cancellationToken)
         => await db.SiteSettingsTranslations.AnyAsync(x => x.SiteLanguageId == id, cancellationToken)
            || await db.SiteSectionTranslations.AnyAsync(x => x.SiteLanguageId == id, cancellationToken)
+           || await db.SiteInterfaceTextTranslations.AnyAsync(x => x.SiteLanguageId == id, cancellationToken)
            || await db.TechnologyAreaTranslations.AnyAsync(x => x.SiteLanguageId == id, cancellationToken)
            || await db.TechnologyTranslations.AnyAsync(x => x.SiteLanguageId == id, cancellationToken)
            || await db.ProjectCategoryTranslations.AnyAsync(x => x.SiteLanguageId == id, cancellationToken)

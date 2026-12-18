@@ -8,7 +8,7 @@
 @inject AdminEditingLanguageState EditingLanguage
 @inject ILogger<AdminSections> Logger
 
-<AdminPageHeader Title="Navigation and sections" Description="The six structural sections are fixed. Edit their names, translations, order, and visibility." />
+<AdminPageHeader Title="Navigation and sections" Description="The six structural sections are fixed. Edit their titles, descriptions, navigation labels, order, and visibility." />
 
 @if (!string.IsNullOrWhiteSpace(message))
 {
@@ -46,7 +46,7 @@ else
     @if (selectedSection is not null)
     {
         <section class="admin-panel editor-panel section-editor">
-            <div class="panel-heading"><div><h2>Edit: @TitleFor(selectedSection)</h2><p>The section key and route are fixed. Only its title, translations, order, and visibility can be changed.</p></div></div>
+            <div class="panel-heading"><div><h2>Edit: @TitleFor(selectedSection)</h2><p>The section key and route are fixed. Edit its translated title, description, labels, order, and visibility.</p></div></div>
             <div class="settings-form-content">
                 <div class="section-structural-fields">
                     <div class="field"><label>Section key</label><input value="@selectedSection.Key" readonly /></div>
@@ -57,7 +57,15 @@ else
                     <label class="admin-checkbox"><input type="checkbox" @bind="selectedSection.ShowInNavigation" />Show in navigation</label>
                 </div>
                 <div class="field"><AdminTranslatedField Label="Section title" Languages="languages" @bind-Values="draft.Title" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="160" /></div>
-                <div class="field"><AdminTranslatedField Label="@NavigationFieldLabel" Languages="languages" @bind-Values="draft.NavigationLabel" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="80" /></div>
+                @if (selectedSection.Key == "hero")
+                {
+                    <div class="field"><AdminTranslatedField Label="CV download button text" Languages="languages" @bind-Values="draft.ResumeButtonLabel" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="120" /></div>
+                }
+                else
+                {
+                    <div class="field"><AdminTranslatedField Label="Navigation label" Languages="languages" @bind-Values="draft.NavigationLabel" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="80" /></div>
+                    <div class="field"><AdminTranslatedField Label="Section description" Languages="languages" @bind-Values="draft.Description" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="2000" /></div>
+                }
                 <div class="form-actions"><button class="admin-primary-button" type="button" @onclick="SaveSection" disabled="@saving">@(saving ? "Saving…" : "Save section")</button></div>
             </div>
         </section>
@@ -75,9 +83,6 @@ else
     private bool saving;
     private string message = "";
     private string messageKind = "success";
-    private string NavigationFieldLabel => selectedSection?.Key == "hero"
-        ? "Résumé download button text"
-        : "Navigation label";
 
     protected override async Task OnInitializedAsync()
     {
@@ -118,6 +123,7 @@ else
                 draft.Title[language.Id] = translation?.Title ?? "";
                 draft.Description[language.Id] = translation?.Description;
                 draft.NavigationLabel[language.Id] = translation?.NavigationLabel;
+                draft.ResumeButtonLabel[language.Id] = translation?.ResumeButtonLabel;
             }
         }
         catch (Exception ex)
@@ -142,7 +148,8 @@ else
                     SiteLanguageId = language.Id,
                     Title = ValueFor(draft.Title, language.Id),
                     Description = ValueFor(draft.Description, language.Id),
-                    NavigationLabel = ValueFor(draft.NavigationLabel, language.Id)
+                    NavigationLabel = ValueFor(draft.NavigationLabel, language.Id),
+                    ResumeButtonLabel = ValueFor(draft.ResumeButtonLabel, language.Id)
                 });
             var input = new SectionEdit
             {
@@ -233,5 +240,6 @@ else
         public Dictionary<int, string?> Title { get; set; } = [];
         public Dictionary<int, string?> Description { get; set; } = [];
         public Dictionary<int, string?> NavigationLabel { get; set; } = [];
+        public Dictionary<int, string?> ResumeButtonLabel { get; set; } = [];
     }
 }
