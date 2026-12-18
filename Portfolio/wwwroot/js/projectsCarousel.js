@@ -1,6 +1,6 @@
 const carouselHandlers = new WeakMap();
 
-export function initialize(track, dotNetReference, itemSelector = ".project-card") {
+export function initialize(track, dotNetReference, itemSelector = ".project-card", alignment = "center") {
     if (!track || !dotNetReference) {
         return;
     }
@@ -15,12 +15,15 @@ export function initialize(track, dotNetReference, itemSelector = ".project-card
 
         const items = Array.from(track.querySelectorAll(itemSelector));
         if (items.length > 0) {
-            const trackCenter = track.getBoundingClientRect().left + track.clientWidth / 2;
+            const trackBounds = track.getBoundingClientRect();
+            const trackCenter = trackBounds.left + track.clientWidth / 2;
             let centeredItem = items[0];
             let nearestDistance = Number.POSITIVE_INFINITY;
             for (const item of items) {
                 const bounds = item.getBoundingClientRect();
-                const distance = Math.abs(bounds.left + bounds.width / 2 - trackCenter);
+                const distance = alignment === "start"
+                    ? Math.abs(bounds.left - getStartAlignmentEdge(track, trackBounds))
+                    : Math.abs(bounds.left + bounds.width / 2 - trackCenter);
                 if (distance < nearestDistance) {
                     nearestDistance = distance;
                     centeredItem = item;
@@ -64,7 +67,8 @@ export function initialize(track, dotNetReference, itemSelector = ".project-card
                 track,
                 itemSelector,
                 event.key === "ArrowRight" ? 1 : -1,
-                getScrollBehavior());
+                getScrollBehavior(),
+                alignment);
         }
     };
 
@@ -77,9 +81,11 @@ export function initialize(track, dotNetReference, itemSelector = ".project-card
     window.addEventListener("resize", updateState, { passive: true });
 
     const items = track.querySelectorAll(itemSelector);
-    const initialItem = items[items.length > 2 ? 1 : 0];
+    const initialItem = alignment === "start"
+        ? items[0]
+        : items[items.length > 2 ? 1 : 0];
     if (initialItem) {
-        centerItem(track, initialItem, "auto");
+        alignItem(track, initialItem, "auto", alignment);
     }
 
     carouselHandlers.set(track, {
@@ -110,33 +116,35 @@ export function dispose(track) {
     carouselHandlers.delete(track);
 }
 
-export function scrollToStart(track, itemSelector = ".project-card") {
+export function scrollToStart(track, itemSelector = ".project-card", alignment = "center") {
     if (!track) {
         return;
     }
 
     const items = track.querySelectorAll(itemSelector);
-    const item = items[items.length > 2 ? 1 : 0];
+    const item = alignment === "start"
+        ? items[0]
+        : items[items.length > 2 ? 1 : 0];
     if (item) {
-        centerItem(track, item, getScrollBehavior());
+        alignItem(track, item, getScrollBehavior(), alignment);
     } else {
         track.scrollTo({ left: 0, behavior: getScrollBehavior() });
     }
 }
 
-export function scrollNext(track, itemSelector = ".project-card") {
+export function scrollNext(track, itemSelector = ".project-card", alignment = "center") {
     if (track) {
-        scrollToAdjacentItem(track, itemSelector, 1, getScrollBehavior());
+        scrollToAdjacentItem(track, itemSelector, 1, getScrollBehavior(), alignment);
     }
 }
 
-export function scrollPrevious(track, itemSelector = ".project-card") {
+export function scrollPrevious(track, itemSelector = ".project-card", alignment = "center") {
     if (track) {
-        scrollToAdjacentItem(track, itemSelector, -1, getScrollBehavior());
+        scrollToAdjacentItem(track, itemSelector, -1, getScrollBehavior(), alignment);
     }
 }
 
-function scrollToAdjacentItem(track, itemSelector, direction, behavior) {
+function scrollToAdjacentItem(track, itemSelector, direction, behavior, alignment = "center") {
     const items = Array.from(track.querySelectorAll(itemSelector));
     if (items.length < 2) {
         return;
@@ -149,7 +157,9 @@ function scrollToAdjacentItem(track, itemSelector, direction, behavior) {
     for (let index = 0; index < items.length; index++) {
         const item = items[index];
         const bounds = item.getBoundingClientRect();
-        const distance = Math.abs(bounds.left + bounds.width / 2 - trackCenter);
+        const distance = alignment === "start"
+            ? Math.abs(bounds.left - getStartAlignmentEdge(track, trackBounds))
+            : Math.abs(bounds.left + bounds.width / 2 - trackCenter);
         if (distance < nearestDistance) {
             currentIndex = index;
             nearestDistance = distance;
@@ -158,16 +168,23 @@ function scrollToAdjacentItem(track, itemSelector, direction, behavior) {
 
     const nextItem = items[currentIndex + direction];
     if (nextItem) {
-        centerItem(track, nextItem, behavior);
+        alignItem(track, nextItem, behavior, alignment);
     }
 }
 
-function centerItem(track, item, behavior) {
+function alignItem(track, item, behavior, alignment) {
     const trackBounds = track.getBoundingClientRect();
     const itemBounds = item.getBoundingClientRect();
-    const offset = itemBounds.left + itemBounds.width / 2
-        - (trackBounds.left + track.clientWidth / 2);
+    const offset = alignment === "start"
+        ? itemBounds.left - getStartAlignmentEdge(track, trackBounds)
+        : itemBounds.left + itemBounds.width / 2
+            - (trackBounds.left + track.clientWidth / 2);
     track.scrollTo({ left: track.scrollLeft + offset, behavior });
+}
+
+function getStartAlignmentEdge(track, trackBounds) {
+    const scrollPadding = Number.parseFloat(window.getComputedStyle(track).scrollPaddingLeft);
+    return trackBounds.left + (Number.isFinite(scrollPadding) ? scrollPadding : 0);
 }
 
 function getScrollBehavior() {

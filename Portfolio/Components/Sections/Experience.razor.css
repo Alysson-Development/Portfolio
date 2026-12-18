@@ -44,3 +44,9 @@
     color: var(--color-text-muted);
     line-height: 1.6;
 }
+
+@media (max-width: 741px) {
+    .experience-grid {
+        justify-content: center;
+    }
+}

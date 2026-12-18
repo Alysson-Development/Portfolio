@@ -43,6 +43,13 @@
     }
 </header>
 
+@if (!string.IsNullOrWhiteSpace(logoUrl))
+{
+    <HeadContent>
+        <link rel="icon" href="@logoUrl" />
+    </HeadContent>
+}
+
 @code {
     private static readonly string HeroRoute =
         SiteSectionCatalog.Sections.Single(section => section.Key == "hero").Route;
@@ -98,7 +105,7 @@
             .Select(section =>
             {
                 var definition = SiteSectionCatalog.Sections.Single(item => item.Key == section.Key);
-                return new PublicNavigationItem(definition.Route, definition.NavigationLabel);
+                return new PublicNavigationItem(definition.Route, section.NavigationLabel);
             })
             .ToList();
     }

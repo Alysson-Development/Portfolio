@@ -128,7 +128,7 @@
             .Select(section =>
             {
                 var definition = SiteSectionCatalog.Sections.Single(item => item.Key == section.Key);
-                return new { id = AnchorId(section.Key), title = definition.Title, route = definition.Route };
+                return new { id = AnchorId(section.Key), title = section.Title, route = definition.Route };
             })
             .ToArray();
         await navigationModule.InvokeVoidAsync("initialize", (object)navigationSections);

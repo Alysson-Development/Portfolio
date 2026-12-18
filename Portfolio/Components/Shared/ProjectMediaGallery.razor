@@ -96,19 +96,19 @@ else
 
         _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/projectsCarousel.js");
         _dotNetReference = DotNetObjectReference.Create(this);
-        await _module.InvokeVoidAsync("initialize", _track, _dotNetReference, ".project-gallery-slide");
+        await _module.InvokeVoidAsync("initialize", _track, _dotNetReference, ".project-gallery-slide", "start");
     }
 
     private async Task Next()
     {
         if (_module is not null)
-            await _module.InvokeVoidAsync("scrollNext", _track, ".project-gallery-slide");
+            await _module.InvokeVoidAsync("scrollNext", _track, ".project-gallery-slide", "start");
     }
 
     private async Task Previous()
     {
         if (_module is not null)
-            await _module.InvokeVoidAsync("scrollPrevious", _track, ".project-gallery-slide");
+            await _module.InvokeVoidAsync("scrollPrevious", _track, ".project-gallery-slide", "start");
     }
 
     [JSInvokable]

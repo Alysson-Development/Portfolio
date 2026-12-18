@@ -75,6 +75,13 @@
     </HeadContent>
 }
 
+@if (!string.IsNullOrWhiteSpace(logoUrl))
+{
+    <HeadContent>
+        <link rel="icon" href="@logoUrl" />
+    </HeadContent>
+}
+
 @if (isLoading)
 {
     <main class="project-details-state">
