@@ -1,6 +1,17 @@
 @namespace Portfolio.Components.Admin
 @inherits LayoutComponentBase
 @inject IJSRuntime JS
+@inject IServiceProvider Services
+@inject ILogger<AdminLayout> Logger
+@using Portfolio.Services
+
+@if (!string.IsNullOrWhiteSpace(faviconUrl))
+{
+    <HeadContent>
+        <link rel="icon" href="@faviconUrl" />
+    </HeadContent>
+}
+
 @if (!Persistence.IsAvailable)
 {
     <PersistenceNotice />
@@ -20,6 +31,7 @@
 </div>
 @code {
     private bool sidebarOpen;
+    private string? faviconUrl;
     [Inject] private NavigationManager Nav { get; set; } = default!;
     [Inject] private Portfolio.Services.IPersistenceAvailability Persistence { get; set; } = default!;
     private string UnhandledPageError => Persistence.IsAvailable ? "Could not load this page. Try again." : Persistence.UnavailableMessage;
@@ -40,6 +52,34 @@
     };
     private void ToggleSidebar() => sidebarOpen = !sidebarOpen;
     private void CloseSidebar() => sidebarOpen = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Persistence.IsAvailable && !Persistence.IsDemoMode)
+            return;
+
+        try
+        {
+            var content = Services.GetService(typeof(IPublicPortfolioDataService))
+                as IPublicPortfolioDataService;
+            if (content is null)
+                return;
+
+            var languages = (await content.GetSiteLanguagesAsync())
+                .Where(language => language.IsEnabled)
+                .ToList();
+            var defaultLanguage = languages.FirstOrDefault(language => language.IsDefault)
+                ?? languages.FirstOrDefault();
+            var hero = await content.GetPublicHeroContentAsync(
+                defaultLanguage?.Id,
+                defaultLanguage?.Id);
+            faviconUrl = PublicProjectUrls.NormalizeResourceUrl(hero?.LogoUrl);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not load the site logo for the admin favicon.");
+        }
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

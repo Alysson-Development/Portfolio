@@ -6,6 +6,7 @@ public sealed record AboutSectionLabels(
     string EmptyState,
     string SoftSkillsHeading,
     string PersonalLanguagesHeading,
+    string NativeLanguage,
     string ProfileImageAlt,
     string ViewLanguageDetails,
     string CloseDialog,
@@ -23,7 +24,7 @@ public sealed record AboutSectionLabels(
     string AdvancedLevel)
 {
     public static AboutSectionLabels EmptyLabels { get; } =
-        new("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
+        new("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
 
     public static AboutSectionLabels From(IReadOnlyDictionary<string, string> values)
         => new(
@@ -32,6 +33,7 @@ public sealed record AboutSectionLabels(
             SiteInterfaceTextCatalog.Text(values, "about.emptyState"),
             SiteInterfaceTextCatalog.Text(values, "about.softSkillsHeading"),
             SiteInterfaceTextCatalog.Text(values, "about.personalLanguagesHeading"),
+            SiteInterfaceTextCatalog.Text(values, "about.nativeLanguage"),
             SiteInterfaceTextCatalog.Text(values, "about.profileImageAlt"),
             SiteInterfaceTextCatalog.Text(values, "about.viewLanguageDetails"),
             SiteInterfaceTextCatalog.Text(values, "about.closeDialog"),

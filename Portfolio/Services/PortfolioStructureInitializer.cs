@@ -18,37 +18,43 @@ public sealed class PortfolioStructureInitializer(
             cancellationToken);
 
         var languages = await db.SiteLanguages.ToListAsync(cancellationToken);
-        var defaultLanguage = languages.SingleOrDefault(x => x.IsDefault);
         var english = languages.SingleOrDefault(x => x.Code == "en");
         if (english is null)
         {
-            foreach (var language in languages.Where(x => x.IsDefault))
-                language.IsDefault = false;
             english = new SiteLanguage
             {
                 Code = "en",
                 Name = "English",
                 NativeName = "English",
-                IsDefault = true,
+                IsDefault = false,
                 IsEnabled = true,
                 DisplayOrder = languages.Count == 0 ? 0 : languages.Max(x => x.DisplayOrder) + 1
             };
             db.SiteLanguages.Add(english);
-            await db.SaveChangesAsync(cancellationToken);
+            languages.Add(english);
         }
-        else if (!english.IsDefault || !english.IsEnabled || defaultLanguage?.Id != english.Id)
+
+        if (!english.IsEnabled)
         {
-            foreach (var language in languages.Where(x => x.Id != english.Id && x.IsDefault))
+            english.IsEnabled = true;
+        }
+
+        if (!languages.Any(x => x.IsDefault && x.IsEnabled))
+        {
+            await db.SiteLanguages
+                .Where(x => x.IsDefault && x.Id != english.Id)
+                .ExecuteUpdateAsync(update => update.SetProperty(x => x.IsDefault, false), cancellationToken);
+            foreach (var language in languages.Where(x => x.IsDefault && x.Id != english.Id))
                 language.IsDefault = false;
             english.IsDefault = true;
-            english.IsEnabled = true;
-            await db.SaveChangesAsync(cancellationToken);
         }
+
+        await db.SaveChangesAsync(cancellationToken);
 
         var storedInterfaceTexts = await db.SiteInterfaceTextTranslations
             .Select(translation => new { translation.Key, translation.SiteLanguageId })
             .ToListAsync(cancellationToken);
-        foreach (var language in languages.Append(english).DistinctBy(language => language.Id))
+        foreach (var language in languages)
         {
             if (language.Code != "en" && !language.Code.StartsWith("pt", StringComparison.OrdinalIgnoreCase))
                 continue;

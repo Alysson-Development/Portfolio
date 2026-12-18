@@ -42,20 +42,15 @@ public sealed class SiteLanguageService(IDbContextFactory<PortfolioDbContext> co
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var entity = language.Id == 0 ? new SiteLanguage() : await db.SiteLanguages.SingleAsync(x => x.Id == language.Id, cancellationToken);
         var english = await db.SiteLanguages.SingleOrDefaultAsync(x => x.Code == "en", cancellationToken);
-        if (english is not null)
-        {
-            if (language.Id == english.Id
-                && (!string.Equals(language.Code, "en", StringComparison.Ordinal)
-                    || !language.IsDefault
-                    || !language.IsEnabled))
-                throw new InvalidOperationException("English is the permanent default language and cannot be disabled.");
-            if (language.Id != english.Id && language.IsDefault)
-                throw new InvalidOperationException("English must remain the default language.");
-        }
+        if (english is not null
+            && language.Id == english.Id
+            && (!string.Equals(language.Code, "en", StringComparison.Ordinal)
+                || !language.IsEnabled))
+            throw new InvalidOperationException("English cannot be renamed or disabled.");
         if (!language.IsDefault
             && !await db.SiteLanguages.AnyAsync(x => x.IsDefault && x.Id != language.Id, cancellationToken)
             && !entity.IsDefault)
-            throw new InvalidOperationException("The first language must be the default language.");
+            throw new InvalidOperationException("The site must have a default language.");
         if (await db.SiteLanguages.AnyAsync(x => x.Id != language.Id && x.Code == language.Code, cancellationToken))
             throw new InvalidOperationException("A language with this code already exists.");
         if (language.IsDefault)
@@ -82,8 +77,10 @@ public sealed class SiteLanguageService(IDbContextFactory<PortfolioDbContext> co
             await transaction.CommitAsync(cancellationToken);
             return;
         }
-        if (entity.Code == "en" || entity.IsDefault)
-            throw new InvalidOperationException("English is the permanent default language and cannot be deleted.");
+        if (entity.Code == "en")
+            throw new InvalidOperationException("English cannot be deleted.");
+        if (entity.IsDefault)
+            throw new InvalidOperationException("The default language cannot be deleted. Set another language as default first.");
         if (await HasTranslationsAsync(db, id, cancellationToken))
             throw new InvalidOperationException("This language has linked translations. Disable it to preserve the content.");
         db.SiteLanguages.Remove(entity);

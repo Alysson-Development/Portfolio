@@ -43,6 +43,7 @@ public sealed class PersonalLanguageTranslationEdit
 public sealed class PersonalLanguageEdit
 {
     public int Id { get; set; }
+    public bool IsNative { get; set; }
     public string GeneralLevel { get; set; } = "Basic";
     public string Listening { get; set; } = "Basic";
     public string Reading { get; set; } = "Basic";
@@ -80,6 +81,7 @@ public sealed class SoftSkillView
 public sealed class PersonalLanguageView
 {
     public string Name { get; set; } = "";
+    public bool IsNative { get; set; }
     public string GeneralLevel { get; set; } = "Basic";
     public string Listening { get; set; } = "Basic";
     public string Reading { get; set; } = "Basic";

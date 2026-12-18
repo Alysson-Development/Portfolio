@@ -8,7 +8,7 @@
 @inject AdminEditingLanguageState EditingLanguage
 @inject ILogger<AdminSiteLanguages> Logger
 
-<AdminPageHeader Title="Site languages" Description="English is the permanent default language. Add and manage other content languages.">
+<AdminPageHeader Title="Site languages" Description="Choose the language visitors see by default and manage translations.">
     <button class="admin-primary-button" type="button" @onclick="NewLanguage">＋ Add language</button>
 </AdminPageHeader>
 
@@ -34,7 +34,7 @@
                     else { <span class="language-badge is-disabled">Disabled</span> }
                     <span class="table-secondary">Order @language.DisplayOrder</span>
                 </td>
-                <td><div class="row-actions"><button class="text-action" type="button" @onclick="() => EditLanguage(language)">Edit</button><button class="text-action danger-action" type="button" disabled="@IsEnglish(language)" @onclick="() => AskDelete(language)">Delete</button></div></td>
+                <td><div class="row-actions"><button class="text-action" type="button" @onclick="() => EditLanguage(language)">Edit</button><button class="text-action danger-action" type="button" disabled="@(IsEnglish(language) || language.IsDefault)" @onclick="() => AskDelete(language)">Delete</button></div></td>
             </tr>
         </Row>
     </AdminDataTable>
@@ -52,8 +52,8 @@
                 <div class="field"><label for="language-order">Display order</label><InputNumber id="language-order" @bind-Value="form.DisplayOrder" min="0" /></div>
             </div>
             <div class="language-form-options">
-                <label class="admin-checkbox"><InputCheckbox @bind-Value="form.IsDefault" disabled="@(!IsEnglish(form))" />Default language (English)</label>
-                <label class="admin-checkbox"><InputCheckbox @bind-Value="form.IsEnabled" disabled="@IsEnglish(form)" />Enabled</label>
+                <label class="admin-checkbox"><InputCheckbox @bind-Value="form.IsDefault" disabled="@form.IsDefault" />Default language</label>
+                <label class="admin-checkbox"><InputCheckbox @bind-Value="form.IsEnabled" disabled="@(IsEnglish(form) || (form.IsDefault && form.IsEnabled))" />Enabled</label>
             </div>
             <div class="form-actions"><button class="admin-primary-button" type="submit" disabled="@saving">@(saving ? "Saving…" : "Save language")</button><button class="secondary-button" type="button" @onclick="CloseForm">Cancel</button></div>
         </EditForm>
@@ -168,9 +168,11 @@
     {
         deleteId = language.Id;
         deleteMessage = IsEnglish(language)
-            ? "English is the permanent default language and cannot be deleted."
-            : $"Delete {language.NativeName}? Languages with linked translations cannot be deleted; disable them to preserve their content.";
-        deleteDialogOpen = !IsEnglish(language);
+            ? "English cannot be deleted."
+            : language.IsDefault
+                ? "The default language cannot be deleted. Set another language as default first."
+                : $"Delete {language.NativeName}? Languages with linked translations cannot be deleted; disable them to preserve their content.";
+        deleteDialogOpen = !IsEnglish(language) && !language.IsDefault;
     }
 
     private static bool IsEnglish(SiteLanguage language) => IsEnglish(language.Code);

@@ -4,6 +4,7 @@ public class Language
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
+    public bool IsNative { get; set; }
     public int Proficiency { get; set; }
     public int Order { get; set; }
     public string? GeneralLevel { get; set; }

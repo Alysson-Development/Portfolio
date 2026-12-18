@@ -77,6 +77,7 @@ public class PortfolioContentService(
             return new PersonalLanguageView
             {
                 Name = FirstNonBlank(translation?.Name, fallback?.Name) ?? "",
+                IsNative = personalLanguage.IsNative,
                 GeneralLevel = level,
                 Listening = NormalizeLevel(personalLanguage.Listening),
                 Reading = NormalizeLevel(personalLanguage.Reading),

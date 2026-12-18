@@ -81,11 +81,12 @@ else
             <div><h2>Personal languages</h2><p>These are separate from the site's translation languages.</p></div>
             <button type="button" class="admin-primary-button" @onclick="NewPersonalLanguage">＋ Add language</button>
         </div>
-        <AdminDataTable Items="personalLanguages" ColumnCount="8" EmptyMessage="No personal languages have been added.">
-            <Header><tr><th>Language</th><th>Overall level</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Speaking</th><th>Certificate</th><th class="actions-column">Actions</th></tr></Header>
+        <AdminDataTable Items="personalLanguages" ColumnCount="9" EmptyMessage="No personal languages have been added.">
+            <Header><tr><th>Language</th><th>Native</th><th>Overall level</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Speaking</th><th>Certificate</th><th class="actions-column">Actions</th></tr></Header>
             <Row Context="personalLanguage">
                 <tr>
                     <td>@NameFor(personalLanguage.Translations)</td>
+                    <td>@(personalLanguage.IsNative ? "Yes" : "No")</td>
                     <td>@personalLanguage.GeneralLevel</td>
                     <td>@personalLanguage.Listening</td>
                     <td>@personalLanguage.Reading</td>
@@ -120,6 +121,7 @@ else
     <ChildContent>
         <div class="form-grid">
             <div class="field field-wide"><AdminTranslatedField Label="Language name" Languages="languages" @bind-Values="personalLanguageNames" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="100" /></div>
+            <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="personalLanguageForm.IsNative" /> Native language</label></div>
             <div class="field"><label>Overall level</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.GeneralLevel">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
             <div class="field"><label>Listening</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.Listening">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
             <div class="field"><label>Reading</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.Reading">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
@@ -419,6 +421,7 @@ else
         personalLanguageForm = new PersonalLanguageEdit
         {
             Id = language.Id,
+            IsNative = language.IsNative,
             GeneralLevel = language.GeneralLevel,
             Listening = language.Listening,
             Reading = language.Reading,

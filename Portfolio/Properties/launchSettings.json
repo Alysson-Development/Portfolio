@@ -7,8 +7,7 @@
         "launchBrowser": true,
         "applicationUrl": "http://localhost:5245",
         "environmentVariables": {
-          "ASPNETCORE_ENVIRONMENT": "Development",
-          "Admin__Password": "1234"
+          "ASPNETCORE_ENVIRONMENT": "Development"
         }
       },
       "https": {

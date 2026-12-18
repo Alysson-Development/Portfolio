@@ -547,6 +547,9 @@ namespace Portfolio.Migrations
                     b.Property<string>("GeneralLevel")
                         .HasColumnType("text");
 
+                    b.Property<bool>("IsNative")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Listening")
                         .HasColumnType("text");
 
@@ -582,6 +585,7 @@ namespace Portfolio.Migrations
                         new
                         {
                             Id = 1,
+                            IsNative = false,
                             Name = "Português",
                             Order = 0,
                             Proficiency = 0
@@ -589,6 +593,7 @@ namespace Portfolio.Migrations
                         new
                         {
                             Id = 2,
+                            IsNative = false,
                             Name = "Inglês",
                             Order = 1,
                             Proficiency = 0

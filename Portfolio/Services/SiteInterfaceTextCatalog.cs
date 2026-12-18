@@ -79,6 +79,7 @@ public static class SiteInterfaceTextCatalog
         new("about.emptyState", "About", "Empty state", true, 500, "No About content is available yet.", "Ainda não há conteúdo disponível para a seção Sobre."),
         new("about.softSkillsHeading", "About", "Soft skills heading", false, 120, "Soft skills", "Habilidades comportamentais"),
         new("about.personalLanguagesHeading", "About", "Languages heading", false, 120, "Personal languages", "Idiomas pessoais"),
+        new("about.nativeLanguage", "About", "Native language badge", false, 80, "Native", "Nativo"),
         new("about.profileImageAlt", "About", "Profile image alternative text", false, 120, "Profile photo", "Foto de perfil"),
         new("about.viewLanguageDetails", "About", "View language details", false, 160, "View proficiency details", "Ver níveis de proficiência"),
         new("about.closeDialog", "About", "Close dialog", false, 120, "Close language details", "Fechar detalhes do idioma"),

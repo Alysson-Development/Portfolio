@@ -231,6 +231,7 @@ public sealed class AboutAdminService(
             return new PersonalLanguageEdit
             {
                 Id = language.Id,
+                IsNative = language.IsNative,
                 GeneralLevel = NormalizeLevelOrDefault(language.GeneralLevel),
                 Listening = NormalizeLevelOrDefault(language.Listening),
                 Reading = NormalizeLevelOrDefault(language.Reading),
@@ -279,6 +280,7 @@ public sealed class AboutAdminService(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         entity.GeneralLevel = generalLevel;
+        entity.IsNative = input.IsNative;
         entity.Listening = listening;
         entity.Reading = reading;
         entity.Writing = writing;

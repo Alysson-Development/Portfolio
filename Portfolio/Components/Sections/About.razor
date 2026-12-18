@@ -98,9 +98,15 @@
                                         <button type="button"
                                                 class="language-item"
                                                 aria-haspopup="dialog"
-                                                aria-label="@($"{labels.ViewLanguageDetails}: {language.Name}. {labels.GeneralLevel}: {level}")"
+                                                aria-label="@($"{labels.ViewLanguageDetails}: {language.Name}. {(language.IsNative ? labels.NativeLanguage + ". " : "")}{labels.GeneralLevel}: {level}")"
                                                 @onclick="() => selectedLanguage = language">
-                                            <span class="language-name">@language.Name</span>
+                                            <span class="language-name">
+                                                @language.Name
+                                                @if (language.IsNative)
+                                                {
+                                                    <span class="language-native-badge">@labels.NativeLanguage</span>
+                                                }
+                                            </span>
                                             <span class="language-level"
                                                   role="progressbar"
                                                   aria-label="@($"{language.Name}: {labels.GeneralLevel} — {level}")"

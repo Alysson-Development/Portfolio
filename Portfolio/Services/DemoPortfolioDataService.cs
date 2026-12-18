@@ -252,7 +252,7 @@ public sealed class DemoPortfolioDataService : IPublicPortfolioDataService
             ],
             Languages =
             [
-                PersonalLanguage("English", "Advanced", 90),
+                PersonalLanguage("English", "Advanced", 90, isNative: true),
                 PersonalLanguage("Spanish", "Intermediate", 66),
                 PersonalLanguage("French", "Basic", 34)
             ]
@@ -536,10 +536,11 @@ public sealed class DemoPortfolioDataService : IPublicPortfolioDataService
             }
         };
 
-    private static PersonalLanguageView PersonalLanguage(string name, string level, int proficiency)
+    private static PersonalLanguageView PersonalLanguage(string name, string level, int proficiency, bool isNative = false)
         => new()
         {
             Name = name,
+            IsNative = isNative,
             GeneralLevel = level,
             Listening = level,
             Reading = level,
