@@ -21,11 +21,6 @@
             <p class="project-card-organization">@Project.Organization</p>
         }
 
-        @if (!string.IsNullOrWhiteSpace(Project.CategoryName))
-        {
-            <p class="project-card-category">@Project.CategoryName</p>
-        }
-
         @if (!string.IsNullOrWhiteSpace(Project.Description))
         {
             <p class="project-card-description">@Project.Description</p>
@@ -53,7 +48,7 @@
             @if (SafeDetailsUrl is { } detailsUrl)
             {
                 <a class="project-card-action project-card-action-primary" href="@detailsUrl">
-                    @DetailsLabel
+                    @AccessLabel
                 </a>
             }
 
@@ -73,7 +68,7 @@
 @code {
     [Parameter, EditorRequired] public Project Project { get; set; } = default!;
     [Parameter] public string? DetailsUrl { get; set; }
-    [Parameter, EditorRequired] public string DetailsLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string AccessLabel { get; set; } = "";
     [Parameter, EditorRequired] public string RepositoryLabel { get; set; } = "";
 
     private string? SafeDetailsUrl

@@ -17,7 +17,6 @@ public sealed record ProjectDetailLabels(
     string MediaUnavailable,
     string Description,
     string Technologies,
-    string PlayProject,
     string AccessProject,
     string Repository,
     string NoTechnologies,
@@ -26,7 +25,7 @@ public sealed record ProjectDetailLabels(
     string LanguageSelector)
 {
     public static ProjectDetailLabels EmptyLabels { get; } =
-        new("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
+        new("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
 
     public static ProjectDetailLabels From(IReadOnlyDictionary<string, string> values)
         => new(
@@ -46,8 +45,7 @@ public sealed record ProjectDetailLabels(
             SiteInterfaceTextCatalog.Text(values, "projectDetails.mediaUnavailable"),
             SiteInterfaceTextCatalog.Text(values, "projectDetails.description"),
             SiteInterfaceTextCatalog.Text(values, "projectDetails.technologies"),
-            SiteInterfaceTextCatalog.Text(values, "projectDetails.play"),
-            SiteInterfaceTextCatalog.Text(values, "projectDetails.access"),
+            SiteInterfaceTextCatalog.AccessLabel(values, "projectDetails.access"),
             SiteInterfaceTextCatalog.Text(values, "projectDetails.repository"),
             SiteInterfaceTextCatalog.Text(values, "projectDetails.noTechnologies"),
             SiteInterfaceTextCatalog.Text(values, "projectDetails.information"),

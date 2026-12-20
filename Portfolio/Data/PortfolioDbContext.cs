@@ -33,7 +33,6 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
     {
         b.Entity<Asset>().Property(x=>x.Kind).HasConversion<string>(); b.Entity<Asset>().Property(x=>x.DeletionStatus).HasConversion<string>(); b.Entity<Asset>().HasIndex(x=>x.BlobUrl).IsUnique();
         b.Entity<Project>().Property(x=>x.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP"); b.Entity<Project>().Property(x=>x.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-        b.Entity<Project>().Property(x=>x.Type).HasConversion<string>().HasDefaultValue(ProjectType.Software);
         b.Entity<Technology>().Property(x=>x.IsActive).HasDefaultValue(true); b.Entity<Technology>().Property(x=>x.IsPortfolioTechnology).HasDefaultValue(true);
         b.Entity<SiteLanguage>().HasIndex(x=>x.Code).IsUnique(); b.Entity<SiteLanguage>().HasIndex(x=>x.IsDefault).IsUnique().HasFilter("\"IsDefault\" = TRUE"); b.Entity<SiteSection>().HasIndex(x=>x.Key).IsUnique(); b.Entity<Project>().HasIndex(x=>x.Slug).IsUnique().HasFilter("\"Slug\" IS NOT NULL"); b.Entity<ProjectCategory>().HasIndex(x=>x.Slug).IsUnique(); b.Entity<ExperienceCategory>().HasIndex(x=>x.Slug).IsUnique();
         b.Entity<ProjectMedia>().Property(x=>x.MediaType).HasConversion<string>(); b.Entity<ExperienceMedia>().Property(x=>x.MediaType).HasConversion<string>();

@@ -21,7 +21,7 @@
     <div class="panel-heading"><div><h2>Languages</h2><p>@items.Count language(s) · @pendingSettingsTranslations pending settings translation(s)</p></div></div>
     <AdminDataTable TItem="SiteLanguage" Items="items" ColumnCount="5" EmptyMessage="No site languages have been added.">
         <Header>
-            <tr><th>Language</th><th>Code</th><th>Settings</th><th>Status</th><th class="actions-column">Actions</th></tr>
+            <tr><th>Language</th><th>Code</th><th>Settings</th><th>Status</th><th class="actions-column">Order and actions</th></tr>
         </Header>
         <Row Context="language">
             <tr>
@@ -32,9 +32,8 @@
                     @if (language.IsDefault) { <span class="language-badge is-default">Default</span> }
                     else if (language.IsEnabled) { <span class="language-badge is-enabled">Enabled</span> }
                     else { <span class="language-badge is-disabled">Disabled</span> }
-                    <span class="table-secondary">Order @language.DisplayOrder</span>
                 </td>
-                <td><div class="row-actions"><button class="text-action" type="button" @onclick="() => EditLanguage(language)">Edit</button><button class="text-action danger-action" type="button" disabled="@(IsEnglish(language) || language.IsDefault)" @onclick="() => AskDelete(language)">Delete</button></div></td>
+                <td><div class="row-actions"><button class="text-action" type="button" aria-label="Move language up" disabled="@(!CanMoveLanguage(language, -1))" @onclick="() => MoveLanguage(language, -1)">↑</button><button class="text-action" type="button" aria-label="Move language down" disabled="@(!CanMoveLanguage(language, 1))" @onclick="() => MoveLanguage(language, 1)">↓</button><button class="text-action" type="button" @onclick="() => EditLanguage(language)">Edit</button><button class="text-action danger-action" type="button" disabled="@(IsEnglish(language) || language.IsDefault)" @onclick="() => AskDelete(language)">Delete</button></div></td>
             </tr>
         </Row>
     </AdminDataTable>
@@ -49,7 +48,6 @@
                 <div class="field"><label for="language-code">Language code (BCP 47) <span>*</span></label><InputText id="language-code" @bind-Value="form.Code" placeholder="pt-BR" maxlength="8" readonly="@IsEnglish(form)" /><ValidationMessage For="@(() => form.Code)" /></div>
                 <div class="field"><label for="language-name">Name <span>*</span></label><InputText id="language-name" @bind-Value="form.Name" maxlength="100" /><ValidationMessage For="@(() => form.Name)" /></div>
                 <div class="field"><label for="language-native-name">Native name <span>*</span></label><InputText id="language-native-name" @bind-Value="form.NativeName" maxlength="100" /><ValidationMessage For="@(() => form.NativeName)" /></div>
-                <div class="field"><label for="language-order">Display order</label><InputNumber id="language-order" @bind-Value="form.DisplayOrder" min="0" /></div>
             </div>
             <div class="language-form-options">
                 <label class="admin-checkbox"><InputCheckbox @bind-Value="form.IsDefault" disabled="@form.IsDefault" />Default language</label>
@@ -75,6 +73,7 @@
     private bool formOpen;
     private bool deleteDialogOpen;
     private bool saving;
+    private List<SiteLanguage> OrderedItems => items.OrderBy(language => language.DisplayOrder).ThenBy(language => language.Name).ToList();
 
     protected override async Task OnInitializedAsync()
     {
@@ -162,6 +161,32 @@
         {
             saving = false;
         }
+    }
+
+    private async Task MoveLanguage(SiteLanguage language, int offset)
+    {
+        var ordered = OrderedItems.Select(item => item.Id).ToList();
+        var index = ordered.IndexOf(language.Id);
+        var target = index + offset;
+        if (index < 0 || target < 0 || target >= ordered.Count) return;
+        (ordered[index], ordered[target]) = (ordered[target], ordered[index]);
+        try
+        {
+            await LanguagesService.ReorderAsync(ordered);
+            await LoadAsync();
+            EditingLanguage.NotifyLanguagesChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to reorder site languages.");
+            SetMessage("Could not reorder site languages. Try again.", "error");
+        }
+    }
+
+    private bool CanMoveLanguage(SiteLanguage language, int offset)
+    {
+        var index = OrderedItems.FindIndex(item => item.Id == language.Id);
+        return index >= 0 && index + offset >= 0 && index + offset < items.Count;
     }
 
     private void AskDelete(SiteLanguage language)

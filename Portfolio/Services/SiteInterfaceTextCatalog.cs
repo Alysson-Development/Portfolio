@@ -18,7 +18,6 @@ public static class SiteInterfaceTextCatalog
         new("projects.emptyCategory", "Projects", "Empty category", true, 500, "No published projects in this category.", "Não há projetos publicados nesta categoria."),
         new("projects.categoryFilters", "Projects", "Category filters accessibility label", false, 200, "Filter projects by category", "Filtrar projetos por categoria"),
         new("projects.carousel", "Projects", "Carousel accessibility label", false, 200, "Projects, horizontally scrollable", "Projetos, rolagem horizontal"),
-        new("projects.details", "Projects", "Details button", false, 80, "Details", "Detalhes"),
         new("projects.repository", "Projects", "Repository button", false, 80, "Repository", "Repositório"),
         new("projects.previous", "Projects", "Previous projects", false, 120, "Previous projects", "Projetos anteriores"),
         new("projects.next", "Projects", "Next projects", false, 120, "Next projects", "Próximos projetos"),
@@ -42,7 +41,6 @@ public static class SiteInterfaceTextCatalog
         new("projectDetails.mediaUnavailable", "Project details", "No media message", true, 500, "No media has been added to this project.", "Nenhuma mídia foi adicionada a este projeto."),
         new("projectDetails.description", "Project details", "Description heading", false, 120, "Description", "Descrição"),
         new("projectDetails.technologies", "Project details", "Technologies heading", false, 120, "Technologies", "Tecnologias"),
-        new("projectDetails.play", "Project details", "Play button", false, 80, "Play", "Jogar"),
         new("projectDetails.access", "Project details", "Access button", false, 80, "Access", "Acessar"),
         new("projectDetails.repository", "Project details", "Repository button", false, 80, "Repository", "Repositório"),
         new("projectDetails.noTechnologies", "Project details", "No technologies message", true, 500, "No public technologies are associated with this project.", "Nenhuma tecnologia pública está associada a este projeto."),
@@ -121,4 +119,17 @@ public static class SiteInterfaceTextCatalog
 
     public static string Text(IReadOnlyDictionary<string, string> values, string key)
         => values.TryGetValue(key, out var value) ? value : "";
+
+    public static string AccessLabel(IReadOnlyDictionary<string, string> values, string key)
+    {
+        var value = Text(values, key);
+        var normalized = value.Trim();
+        if (string.Equals(normalized, "Details", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalized, "Play", StringComparison.OrdinalIgnoreCase))
+            return "Access";
+        if (string.Equals(normalized, "Detalhes", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalized, "Jogar", StringComparison.OrdinalIgnoreCase))
+            return "Acessar";
+        return value;
+    }
 }

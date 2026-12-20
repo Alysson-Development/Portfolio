@@ -17,16 +17,15 @@
     {
         <div class="table-scroll">
             <table class="admin-table">
-                <thead><tr><th>Category</th>@if (RequiresSlug) { <th>Slug</th> }<th>Order</th><th>Status</th><th class="actions-column">Actions</th></tr></thead>
+                <thead><tr><th>Category</th>@if (RequiresSlug) { <th>Slug</th> }<th>Status</th><th class="actions-column">Order and actions</th></tr></thead>
                 <tbody>
-                    @foreach (var category in Categories.OrderBy(x => x.DisplayOrder).ThenBy(x => x.Id))
+                    @foreach (var (category, index) in OrderedCategories.Select((category, index) => (category, index)))
                     {
                         <tr>
                             <td><strong>@NameFor(category)</strong></td>
                             @if (RequiresSlug) { <td><code>@category.Slug</code></td> }
-                            <td>@category.DisplayOrder</td>
                             <td><span class="status-pill">@(category.IsActive ? "Active" : "Inactive")</span></td>
-                            <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => Edit(category)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(category)">Delete</button></div></td>
+                            <td><div class="row-actions"><button type="button" class="text-action" aria-label="Move category up" disabled="@(index == 0)" @onclick="() => MoveCategory(index, -1)">↑</button><button type="button" class="text-action" aria-label="Move category down" disabled="@(index == OrderedCategories.Count - 1)" @onclick="() => MoveCategory(index, 1)">↓</button><button type="button" class="text-action" @onclick="() => Edit(category)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(category)">Delete</button></div></td>
                         </tr>
                     }
                 </tbody>
@@ -44,7 +43,6 @@
                 {
                     <div class="field"><label>Slug <span>*</span></label><InputText @bind-Value="draft.Slug" placeholder="example-category" maxlength="160" /></div>
                 }
-                <div class="field"><label>Order</label><InputNumber @bind-Value="draft.DisplayOrder" min="0" /></div>
                 <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="draft.IsActive" /> Active category</label></div>
                 <div class="field field-wide"><AdminTranslatedField Label="Name" Languages="Languages" @bind-Values="draft.Names" DefaultLanguageId="SelectedLanguageId" SiteDefaultLanguageId="SiteDefaultLanguageId" MaxLength="200" /></div>
             </div>
@@ -67,6 +65,7 @@
     [Parameter] public bool RequiresSlug { get; set; }
     [Parameter] public EventCallback<AdminCategoryModel> OnSave { get; set; }
     [Parameter] public EventCallback<int> OnDelete { get; set; }
+    [Parameter] public EventCallback<IReadOnlyList<int>> OnReorder { get; set; }
 
     private bool editing;
     private bool saving;
@@ -74,6 +73,8 @@
     private AdminCategoryModel draft = new();
     private AdminCategoryModel? deleteTarget;
     private string errorMessage = "";
+    private IReadOnlyList<AdminCategoryModel> OrderedCategories
+        => Categories.OrderBy(x => x.DisplayOrder).ThenBy(x => x.Id).ToList();
 
     private void NewCategory()
     {
@@ -163,6 +164,17 @@
             errorMessage = "Could not delete the category. Try again.";
             editing = true;
         }
+    }
+
+    private async Task MoveCategory(int index, int offset)
+    {
+        var ordered = OrderedCategories.Select(category => category.Id).ToList();
+        var target = index + offset;
+        if (target < 0 || target >= ordered.Count || !OnReorder.HasDelegate)
+            return;
+
+        (ordered[index], ordered[target]) = (ordered[target], ordered[index]);
+        await OnReorder.InvokeAsync(ordered);
     }
 
     private Task SetConfirmDelete(bool value)

@@ -26,22 +26,21 @@ else
 {
     <section class="admin-panel list-panel">
         <div class="panel-heading"><div><h2>Projects</h2><p>@items.Count @(items.Count == 1 ? "project" : "projects")</p></div></div>
-        <AdminDataTable Items="items" ColumnCount="6" EmptyMessage="No projects yet. Add your first project.">
-            <Header><tr><th>Project</th><th>Category</th><th>Technologies</th><th>Publication</th><th>Order</th><th class="actions-column">Actions</th></tr></Header>
+        <AdminDataTable Items="items" ColumnCount="5" EmptyMessage="No projects yet. Add your first project.">
+            <Header><tr><th>Project</th><th>Category</th><th>Technologies</th><th>Publication</th><th class="actions-column">Order and actions</th></tr></Header>
             <Row Context="item">
                 <tr>
                     <td><div class="record-with-image"><div class="record-thumbnail">@if (!string.IsNullOrWhiteSpace(item.CoverUrl)) { <img src="@item.CoverUrl" alt="" data-portfolio-image="true" /> } else { <span class="portfolio-image-placeholder" aria-hidden="true"></span> }</div><div><strong>@item.Name</strong><small>@(string.IsNullOrWhiteSpace(item.Organization) ? "No organization" : item.Organization)</small></div></div></td>
                     <td>@(item.CategoryName ?? "—")</td>
                     <td>@item.TechnologyCount</td>
                     <td><span class="status-pill">@(item.IsPublished ? "Published" : "Draft")</span>@if (item.IsFeatured) { <small class="featured-label">Featured</small> }</td>
-                    <td>@item.DisplayOrder</td>
-                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => Edit(item)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Delete</button></div></td>
+                    <td><div class="row-actions"><button type="button" class="text-action" aria-label="Move project up" disabled="@(!CanMoveProject(item, -1))" @onclick="() => MoveProject(item, -1)">↑</button><button type="button" class="text-action" aria-label="Move project down" disabled="@(!CanMoveProject(item, 1))" @onclick="() => MoveProject(item, 1)">↓</button><button type="button" class="text-action" @onclick="() => Edit(item)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Delete</button></div></td>
                 </tr>
             </Row>
         </AdminDataTable>
     </section>
 
-    <AdminCategoryManager Title="Project categories" Categories="categoryModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" RequiresSlug="true" OnSave="SaveCategory" OnDelete="DeleteCategory" />
+    <AdminCategoryManager Title="Project categories" Categories="categoryModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" RequiresSlug="true" OnSave="SaveCategory" OnDelete="DeleteCategory" OnReorder="ReorderCategories" />
 }
 
 <AdminModal IsOpen="showForm" IsOpenChanged="SetFormOpen" Title="@(form.Id == 0 ? "Add project" : "Edit project")">
@@ -67,20 +66,12 @@ else
                     </InputSelect>
                     @if (categories.Count == 0) { <small>Add a category below before creating projects.</small> }
                 </div>
-                <div class="field">
-                    <label>Project type <span>*</span></label>
-                    <InputSelect @bind-Value="form.Type">
-                        <option value="@ProjectType.Software">Software</option>
-                        <option value="@ProjectType.Game">Game</option>
-                    </InputSelect>
-                </div>
                 <div class="field"><AdminTranslatedField Label="Organization / institution" Languages="languages" @bind-Values="form.Organizations" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="300" /></div>
                 <div class="field field-wide"><AdminTranslatedField Label="Short description" Languages="languages" @bind-Values="form.ShortDescriptions" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="4000" /></div>
                 <div class="field"><label>Repository URL</label><InputText @bind-Value="form.RepositoryUrl" type="url" placeholder="https://" maxlength="2000" /></div>
                 <div class="field"><label>Project URL</label><InputText @bind-Value="form.PlayUrl" type="url" placeholder="https://" maxlength="2000" /></div>
                 <div class="field"><label>Start date</label><InputDate @bind-Value="form.StartDate" /></div>
                 <div class="field"><label>End date</label><InputDate @bind-Value="form.EndDate" /></div>
-                <div class="field"><label>Display order</label><InputNumber @bind-Value="form.DisplayOrder" min="0" /></div>
                 <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsPublished" /> Published</label></div>
                 <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsFeatured" /> Featured on the homepage</label></div>
                 <div class="field field-wide">
@@ -128,6 +119,7 @@ else
     private string message = "";
     private string messageKind = "success";
     private string deleteMessage = "";
+    private List<ProjectListItem> OrderedItems => items.OrderBy(item => item.DisplayOrder).ThenBy(item => item.Id).ToList();
 
     protected override async Task OnInitializedAsync()
     {
@@ -201,7 +193,6 @@ else
                 Slug = data.Slug,
                 LegacyCoverUrl = data.Media.Count == 0 ? item.CoverUrl : null,
                 ProjectCategoryId = data.ProjectCategoryId,
-                Type = data.Type,
                 RepositoryUrl = data.RepositoryUrl,
                 PlayUrl = data.PlayUrl,
                 StartDate = data.StartDate,
@@ -247,7 +238,6 @@ else
                 Id = form.Id,
                 Slug = form.Slug,
                 ProjectCategoryId = form.ProjectCategoryId,
-                Type = form.Type,
                 RepositoryUrl = form.RepositoryUrl,
                 PlayUrl = form.PlayUrl,
                 StartDate = form.StartDate,
@@ -415,6 +405,46 @@ else
         }
     }
 
+    private async Task ReorderCategories(IReadOnlyList<int> orderedCategoryIds)
+    {
+        try
+        {
+            await Admin.ReorderCategoriesAsync(orderedCategoryIds);
+            await LoadAsync();
+            SetMessage("Project category order updated.");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to reorder project categories.");
+            SetMessage("Could not reorder project categories. Try again.", "error");
+        }
+    }
+
+    private async Task MoveProject(ProjectListItem item, int offset)
+    {
+        var ordered = OrderedItems.Select(project => project.Id).ToList();
+        var index = ordered.IndexOf(item.Id);
+        var target = index + offset;
+        if (index < 0 || target < 0 || target >= ordered.Count) return;
+        (ordered[index], ordered[target]) = (ordered[target], ordered[index]);
+        try
+        {
+            await Admin.ReorderProjectsAsync(ordered);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to reorder project {ProjectId}.", item.Id);
+            SetMessage("Could not reorder projects. Try again.", "error");
+        }
+    }
+
+    private bool CanMoveProject(ProjectListItem item, int offset)
+    {
+        var index = OrderedItems.FindIndex(project => project.Id == item.Id);
+        return index >= 0 && index + offset >= 0 && index + offset < items.Count;
+    }
+
     private AdminCategoryModel ToCategoryModel(ProjectCategoryEdit category) => new()
     {
         Id = category.Id,
@@ -498,7 +528,6 @@ else
         public string Slug { get; set; } = "";
         public string? LegacyCoverUrl { get; set; }
         public int? ProjectCategoryId { get; set; }
-        public ProjectType Type { get; set; } = ProjectType.Software;
         public string? RepositoryUrl { get; set; }
         public string? PlayUrl { get; set; }
         public DateOnly? StartDate { get; set; }

@@ -86,7 +86,7 @@ public sealed class DemoPortfolioDataService : IPublicPortfolioDataService
         DemoProject(4, "sample-design-kit", "Sample Design Kit", "Design systems", "A placeholder component library focused on accessible and consistent UI patterns.", "design-kit.svg", ["Blazor", "C#", "Git"]),
         DemoProject(5, "sample-workflow-runner", "Sample Workflow Runner", "Automation", "A fictional workflow tool with example jobs and nonfunctional demonstration links.", "workflow-runner.svg", ["ASP.NET Core", "Docker", "CI Workflows"]),
         DemoProject(6, "sample-catalog-api", "Sample Catalog API", "APIs", "A small imaginary API catalog used to fill the public project carousel.", "catalog-api.svg", ["C#", "REST APIs", "Entity Framework"]),
-        DemoProject(7, "sample-arcade-game", "Sample Arcade Game", "Games", "A fictional arcade game used to preview the game action.", "workflow-runner.svg", ["Unity", "C#"], type: ProjectType.Game),
+        DemoProject(7, "sample-arcade-game", "Sample Arcade Game", "Games", "A fictional arcade game used to preview the game action.", "workflow-runner.svg", ["Unity", "C#"]),
         DemoProject(8, "sample-unpublished-draft", "Sample Unpublished Draft", "Web applications", "A private fixture that must never appear in public results.", "web-dashboard.svg", ["Blazor"], isPublished: false)
     ];
 
@@ -322,7 +322,9 @@ public sealed class DemoPortfolioDataService : IPublicPortfolioDataService
 
         var technologies = project.ProjectTechnologies
             .Where(relation => relation.Technology.IsActive)
-            .OrderBy(relation => relation.Technology.DisplayOrder)
+            .OrderBy(relation => TechnologyGroups.FirstOrDefault(group =>
+                group.Technologies.Any(technology => technology.Id == relation.Technology.Id))?.DisplayOrder ?? int.MaxValue)
+            .ThenBy(relation => relation.Technology.DisplayOrder)
             .ThenBy(relation => relation.Technology.Id)
             .Select(relation =>
             {
@@ -333,7 +335,6 @@ public sealed class DemoPortfolioDataService : IPublicPortfolioDataService
                 return new PublicProjectTechnology(
                     technology.Id,
                     translation?.Name ?? technology.Name,
-                    translation?.Description,
                     areaTranslation?.Name ?? technology.Category,
                     PublicProjectUrls.NormalizeResourceUrl(technology.Icon));
             })
@@ -345,8 +346,6 @@ public sealed class DemoPortfolioDataService : IPublicPortfolioDataService
             project.Slug!,
             project.Name,
             project.Organization,
-            project.CategoryName,
-            project.Type,
             project.StartDate,
             project.EndDate,
             project.Description,
@@ -382,8 +381,7 @@ public sealed class DemoPortfolioDataService : IPublicPortfolioDataService
         string description,
         string imageName,
         string[] technologyNames,
-        bool isPublished = true,
-        ProjectType type = ProjectType.Software)
+        bool isPublished = true)
     {
         var technologies = TechnologyGroups
             .SelectMany(x => x.Technologies)
@@ -405,7 +403,6 @@ public sealed class DemoPortfolioDataService : IPublicPortfolioDataService
             ProjectCategoryId = id,
             RepositoryUrl = $"https://demo.invalid/repositories/{slug}",
             PlayUrl = $"https://demo.invalid/projects/{slug}",
-            Type = type,
             Organization = "Demo destination · sample data only",
             Description = description,
             Image = imageUrl,

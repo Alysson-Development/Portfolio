@@ -62,6 +62,20 @@ public sealed class ProjectAdminService(
         category.Slug = entity.Slug;
     }
 
+    public async Task ReorderCategoriesAsync(IReadOnlyList<int> orderedCategoryIds, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var categories = await db.ProjectCategories.ToListAsync(cancellationToken);
+        if (orderedCategoryIds.Count != categories.Count || orderedCategoryIds.Distinct().Count() != categories.Count
+            || orderedCategoryIds.Any(id => categories.All(category => category.Id != id)))
+            throw new InvalidOperationException("The project category order is invalid.");
+
+        var byId = categories.ToDictionary(category => category.Id);
+        for (var index = 0; index < orderedCategoryIds.Count; index++)
+            byId[orderedCategoryIds[index]].DisplayOrder = index;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task DeleteCategoryAsync(int categoryId, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -134,7 +148,6 @@ public sealed class ProjectAdminService(
             Id = project.Id,
             Slug = project.Slug ?? "",
             ProjectCategoryId = project.ProjectCategoryId,
-            Type = project.Type,
             RepositoryUrl = project.RepositoryUrl,
             PlayUrl = project.PlayUrl,
             StartDate = project.StartDate,
@@ -164,7 +177,6 @@ public sealed class ProjectAdminService(
     {
         ArgumentNullException.ThrowIfNull(input);
         if (input.DisplayOrder < 0) throw new InvalidOperationException("Display order cannot be negative.");
-        if (!Enum.IsDefined(input.Type)) throw new InvalidOperationException("Select a valid project type.");
         if (input.StartDate.HasValue && input.EndDate.HasValue && input.EndDate < input.StartDate)
             throw new InvalidOperationException("The end date cannot be earlier than the start date.");
 
@@ -226,7 +238,6 @@ public sealed class ProjectAdminService(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         entity.Slug = slug;
         entity.ProjectCategoryId = input.ProjectCategoryId;
-        entity.Type = input.Type;
         entity.RepositoryUrl = repositoryUrl;
         entity.PlayUrl = playUrl;
         entity.StartDate = input.StartDate;
@@ -331,6 +342,20 @@ public sealed class ProjectAdminService(
 
         foreach (var assetId in oldAssetIds)
             await assetService.RequestDeletionAsync(assetId, cancellationToken);
+    }
+
+    public async Task ReorderProjectsAsync(IReadOnlyList<int> orderedProjectIds, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var projects = await db.Projects.Where(project => project.Slug != null).ToListAsync(cancellationToken);
+        if (orderedProjectIds.Count != projects.Count || orderedProjectIds.Distinct().Count() != projects.Count
+            || orderedProjectIds.Any(id => projects.All(project => project.Id != id)))
+            throw new InvalidOperationException("The project order is invalid.");
+
+        var byId = projects.ToDictionary(project => project.Id);
+        for (var index = 0; index < orderedProjectIds.Count; index++)
+            byId[orderedProjectIds[index]].DisplayOrder = index;
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task DeleteProjectAsync(int projectId, CancellationToken cancellationToken = default)

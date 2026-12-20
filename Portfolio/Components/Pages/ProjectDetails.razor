@@ -24,11 +24,6 @@
         }
     </a>
 
-    @if (!string.IsNullOrWhiteSpace(projectDetail?.CategoryName))
-    {
-        <p class="project-detail-category">@projectDetail.CategoryName</p>
-    }
-
     @if (projectDetail is not null)
     {
         <div class="project-detail-title">
@@ -162,10 +157,6 @@ else
                                     {
                                         <span class="project-detail-tech-category">@technology.CategoryName</span>
                                     }
-                                    @if (!string.IsNullOrWhiteSpace(technology.Description))
-                                    {
-                                        <p>@technology.Description</p>
-                                    }
                                 </div>
                             </li>
                         }
@@ -180,7 +171,7 @@ else
                        href="@projectDetail.PlayUrl"
                        target="_blank"
                        rel="noopener noreferrer">
-                        @(projectDetail.Type == ProjectType.Game ? labels.PlayProject : labels.AccessProject)
+                        @labels.AccessProject
                     </a>
                 }
                 @if (!string.IsNullOrWhiteSpace(projectDetail.RepositoryUrl))

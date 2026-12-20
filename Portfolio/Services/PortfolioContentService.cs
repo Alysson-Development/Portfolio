@@ -405,8 +405,6 @@ public class PortfolioContentService(
                 && item.IsPublished
                 && (item.ProjectCategoryId == null || item.ProjectCategory!.IsActive))
             .Include(item => item.Translations)
-            .Include(item => item.ProjectCategory)
-                .ThenInclude(category => category!.Translations)
             .Include(item => item.ContentBlocks)
                 .ThenInclude(block => block.Translations)
             .Include(item => item.Media)
@@ -431,13 +429,6 @@ public class PortfolioContentService(
         var name = FirstNonBlank(translation?.Name, fallback?.Name);
         if (string.IsNullOrWhiteSpace(name))
             return null;
-
-        var categoryTranslation = project.ProjectCategory is null
-            ? null
-            : PickTranslation(project.ProjectCategory.Translations, languageId, fallbackLanguageId);
-        var fallbackCategoryTranslation = project.ProjectCategory is null
-            ? null
-            : PickTranslation(project.ProjectCategory.Translations, fallbackLanguageId, fallbackLanguageId);
 
         var contentBlocks = project.ContentBlocks
             .OrderBy(block => block.DisplayOrder)
@@ -472,7 +463,9 @@ public class PortfolioContentService(
         }
 
         var technologies = new List<PublicProjectTechnology>();
-        foreach (var relation in project.ProjectTechnologies.OrderBy(item => item.Technology.DisplayOrder)
+        foreach (var relation in project.ProjectTechnologies
+                     .OrderBy(item => item.Technology.TechnologyArea?.DisplayOrder ?? int.MaxValue)
+                     .ThenBy(item => item.Technology.DisplayOrder)
                      .ThenBy(item => item.Technology.Id))
         {
             var technology = relation.Technology;
@@ -493,7 +486,6 @@ public class PortfolioContentService(
             technologies.Add(new PublicProjectTechnology(
                 technology.Id,
                 technologyName,
-                FirstNonBlank(technologyTranslation?.Description, technologyFallback?.Description),
                 FirstNonBlank(areaTranslation?.Name, areaFallback?.Name),
                 GetPublicImageUrl(technology.IconAsset)));
         }
@@ -503,8 +495,6 @@ public class PortfolioContentService(
             project.Slug!,
             name,
             FirstNonBlank(translation?.Organization, fallback?.Organization),
-            FirstNonBlank(categoryTranslation?.Name, fallbackCategoryTranslation?.Name),
-            project.Type,
             project.StartDate,
             project.EndDate,
             FirstNonBlank(translation?.ShortDescription, fallback?.ShortDescription),

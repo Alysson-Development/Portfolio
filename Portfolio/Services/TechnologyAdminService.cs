@@ -58,6 +58,20 @@ public sealed class TechnologyAdminService(
         area.Id = entity.Id;
     }
 
+    public async Task ReorderAreasAsync(IReadOnlyList<int> orderedAreaIds, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var areas = await db.TechnologyAreas.ToListAsync(cancellationToken);
+        if (orderedAreaIds.Count != areas.Count || orderedAreaIds.Distinct().Count() != areas.Count
+            || orderedAreaIds.Any(id => areas.All(area => area.Id != id)))
+            throw new InvalidOperationException("The technology group order is invalid.");
+
+        var byId = areas.ToDictionary(area => area.Id);
+        for (var index = 0; index < orderedAreaIds.Count; index++)
+            byId[orderedAreaIds[index]].DisplayOrder = index;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task DeleteAreaAsync(int areaId, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -151,6 +165,26 @@ public sealed class TechnologyAdminService(
 
         if (oldIconAssetId.HasValue && oldIconAssetId != entity.IconAssetId)
             await assetService.RequestDeletionAsync(oldIconAssetId.Value, cancellationToken);
+    }
+
+    public async Task ReorderTechnologiesAsync(
+        int technologyAreaId,
+        IReadOnlyList<int> orderedTechnologyIds,
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var technologies = await db.Technologies
+            .Where(item => item.TechnologyAreaId == technologyAreaId)
+            .ToListAsync(cancellationToken);
+        if (orderedTechnologyIds.Count != technologies.Count
+            || orderedTechnologyIds.Distinct().Count() != technologies.Count
+            || orderedTechnologyIds.Any(id => technologies.All(item => item.Id != id)))
+            throw new InvalidOperationException("The technology order is invalid.");
+
+        var byId = technologies.ToDictionary(item => item.Id);
+        for (var index = 0; index < orderedTechnologyIds.Count; index++)
+            byId[orderedTechnologyIds[index]].DisplayOrder = index;
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task DeleteTechnologyAsync(int technologyId, CancellationToken cancellationToken = default)

@@ -65,6 +65,20 @@ public sealed class SiteLanguageService(IDbContextFactory<PortfolioDbContext> co
         language.Id = entity.Id;
     }
 
+    public async Task ReorderAsync(IReadOnlyList<int> orderedLanguageIds, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var languages = await db.SiteLanguages.ToListAsync(cancellationToken);
+        if (orderedLanguageIds.Count != languages.Count || orderedLanguageIds.Distinct().Count() != languages.Count
+            || orderedLanguageIds.Any(id => languages.All(language => language.Id != id)))
+            throw new InvalidOperationException("The site language order is invalid.");
+
+        var byId = languages.ToDictionary(language => language.Id);
+        for (var index = 0; index < orderedLanguageIds.Count; index++)
+            byId[orderedLanguageIds[index]].DisplayOrder = index;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);

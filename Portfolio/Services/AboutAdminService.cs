@@ -203,6 +203,20 @@ public sealed class AboutAdminService(
         input.Id = entity.Id;
     }
 
+    public async Task ReorderSoftSkillsAsync(IReadOnlyList<int> orderedSkillIds, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var skills = await db.SoftSkills.ToListAsync(cancellationToken);
+        if (orderedSkillIds.Count != skills.Count || orderedSkillIds.Distinct().Count() != skills.Count
+            || orderedSkillIds.Any(id => skills.All(skill => skill.Id != id)))
+            throw new InvalidOperationException("The soft skill order is invalid.");
+
+        var byId = skills.ToDictionary(skill => skill.Id);
+        for (var index = 0; index < orderedSkillIds.Count; index++)
+            byId[orderedSkillIds[index]].DisplayOrder = index;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task DeleteSoftSkillAsync(int id, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -309,6 +323,22 @@ public sealed class AboutAdminService(
         return oldCertificateAssetId is int oldId && oldId != entity.CertificateAssetId
             ? await CleanupAssetAsync(oldId, cancellationToken)
             : [];
+    }
+
+    public async Task ReorderPersonalLanguagesAsync(IReadOnlyList<int> orderedLanguageIds, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var languages = await db.Languages
+            .Where(language => language.Translations.Any())
+            .ToListAsync(cancellationToken);
+        if (orderedLanguageIds.Count != languages.Count || orderedLanguageIds.Distinct().Count() != languages.Count
+            || orderedLanguageIds.Any(id => languages.All(language => language.Id != id)))
+            throw new InvalidOperationException("The personal language order is invalid.");
+
+        var byId = languages.ToDictionary(language => language.Id);
+        for (var index = 0; index < orderedLanguageIds.Count; index++)
+            byId[orderedLanguageIds[index]].Order = index;
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<string>> DeletePersonalLanguageAsync(int id, CancellationToken cancellationToken = default)

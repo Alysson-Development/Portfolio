@@ -35,8 +35,8 @@
     }
     else
     {
-        <AdminDataTable Items="FilteredItems" ColumnCount="8" EmptyMessage="No experience entries match the current filters.">
-            <Header><tr><th>Experience</th><th>Category</th><th>Period</th><th>Status</th><th>Projects</th><th>Publication</th><th>Order</th><th class="actions-column">Actions</th></tr></Header>
+        <AdminDataTable Items="FilteredItems" ColumnCount="7" EmptyMessage="No experience entries match the current filters.">
+            <Header><tr><th>Experience</th><th>Category</th><th>Period</th><th>Status</th><th>Projects</th><th>Publication</th><th class="actions-column">Order and actions</th></tr></Header>
             <Row Context="item">
                 <tr>
                     <td>
@@ -50,15 +50,14 @@
                     <td><span class="status-pill">@StatusLabel(item.Status)</span></td>
                     <td>@item.ProjectCount</td>
                     <td><span class="status-pill">@(item.IsPublished ? "Published" : "Draft")</span></td>
-                    <td>@item.DisplayOrder</td>
-                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => Edit(item)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Delete</button></div></td>
+                    <td><div class="row-actions"><button type="button" class="text-action" aria-label="Move experience up" disabled="@(!CanMoveExperience(item, -1))" @onclick="() => MoveExperience(item, -1)">↑</button><button type="button" class="text-action" aria-label="Move experience down" disabled="@(!CanMoveExperience(item, 1))" @onclick="() => MoveExperience(item, 1)">↓</button><button type="button" class="text-action" @onclick="() => Edit(item)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Delete</button></div></td>
                 </tr>
             </Row>
         </AdminDataTable>
     }
 </section>
 
-<AdminCategoryManager Title="Experience categories" Categories="categoryModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" RequiresSlug="true" OnSave="SaveCategory" OnDelete="DeleteCategory" />
+<AdminCategoryManager Title="Experience categories" Categories="categoryModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" RequiresSlug="true" OnSave="SaveCategory" OnDelete="DeleteCategory" OnReorder="ReorderCategories" />
 
 <AdminModal IsOpen="showForm" IsOpenChanged="SetFormOpen" Title="@(form.Id == 0 ? "Add experience" : "Edit experience")">
     <ChildContent>
@@ -87,7 +86,6 @@
                         <option value="Planned">Planned</option><option value="Ongoing">Ongoing</option><option value="Completed">Completed</option>
                     </InputSelect>
                 </div>
-                <div class="field"><label>Display order</label><InputNumber class="form-control" @bind-Value="form.DisplayOrder" min="0" /></div>
                 <div class="field"><label>External URL</label><InputText class="form-control" @bind-Value="form.ExternalUrl" type="url" maxlength="2000" placeholder="https://" /></div>
                 <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsPublished" /> Published</label></div>
                 <div class="field field-wide">
@@ -139,6 +137,7 @@
     private Dictionary<int, string?> formInstitutions = [];
     private Dictionary<int, string?> formDescriptions = [];
     private List<AdminRichTextBlockModel> contentBlockModels = [];
+    private List<ExperienceListItem> OrderedItems => items.OrderBy(item => item.DisplayOrder).ThenBy(item => item.Id).ToList();
 
     private IReadOnlyList<ExperienceListItem> FilteredItems
     {
@@ -447,6 +446,51 @@
             SetMessage("Could not delete the category. Try again.", "error");
             throw;
         }
+    }
+
+    private async Task ReorderCategories(IReadOnlyList<int> orderedCategoryIds)
+    {
+        try
+        {
+            await Admin.ReorderCategoriesAsync(orderedCategoryIds);
+            await LoadAsync();
+            SetMessage("Experience category order updated.");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to reorder experience categories.");
+            SetMessage("Could not reorder experience categories. Try again.", "error");
+        }
+    }
+
+    private async Task MoveExperience(ExperienceListItem item, int offset)
+    {
+        var ordered = OrderedItems.Select(experience => experience.Id).ToList();
+        var index = ordered.IndexOf(item.Id);
+        var target = index + offset;
+        if (index < 0 || target < 0 || target >= ordered.Count) return;
+        (ordered[index], ordered[target]) = (ordered[target], ordered[index]);
+        try
+        {
+            await Admin.ReorderExperiencesAsync(ordered);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to reorder experience {ExperienceId}.", item.Id);
+            SetMessage("Could not reorder experience entries. Try again.", "error");
+        }
+    }
+
+    private bool CanMoveExperience(ExperienceListItem item, int offset)
+    {
+        if (sortOrder != "order"
+            || !string.IsNullOrWhiteSpace(searchText)
+            || !string.IsNullOrWhiteSpace(statusFilter)
+            || !string.IsNullOrWhiteSpace(publicationFilter))
+            return false;
+        var index = OrderedItems.FindIndex(experience => experience.Id == item.Id);
+        return index >= 0 && index + offset >= 0 && index + offset < items.Count;
     }
 
     private AdminCategoryModel ToCategoryModel(ExperienceCategoryEdit category) => new()

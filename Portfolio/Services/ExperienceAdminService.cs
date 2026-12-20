@@ -66,6 +66,20 @@ public sealed class ExperienceAdminService(
         category.Slug = entity.Slug;
     }
 
+    public async Task ReorderCategoriesAsync(IReadOnlyList<int> orderedCategoryIds, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var categories = await db.ExperienceCategories.ToListAsync(cancellationToken);
+        if (orderedCategoryIds.Count != categories.Count || orderedCategoryIds.Distinct().Count() != categories.Count
+            || orderedCategoryIds.Any(id => categories.All(category => category.Id != id)))
+            throw new InvalidOperationException("The experience category order is invalid.");
+
+        var byId = categories.ToDictionary(category => category.Id);
+        for (var index = 0; index < orderedCategoryIds.Count; index++)
+            byId[orderedCategoryIds[index]].DisplayOrder = index;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task DeleteCategoryAsync(int categoryId, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -355,6 +369,20 @@ public sealed class ExperienceAdminService(
         await transaction.CommitAsync(cancellationToken);
 
         return await CleanupAssetsAsync(assetIds, cancellationToken);
+    }
+
+    public async Task ReorderExperiencesAsync(IReadOnlyList<int> orderedExperienceIds, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var experiences = await db.Experiences.ToListAsync(cancellationToken);
+        if (orderedExperienceIds.Count != experiences.Count || orderedExperienceIds.Distinct().Count() != experiences.Count
+            || orderedExperienceIds.Any(id => experiences.All(experience => experience.Id != id)))
+            throw new InvalidOperationException("The experience order is invalid.");
+
+        var byId = experiences.ToDictionary(experience => experience.Id);
+        for (var index = 0; index < orderedExperienceIds.Count; index++)
+            byId[orderedExperienceIds[index]].DisplayOrder = index;
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<IReadOnlyList<string>> CleanupAssetsAsync(

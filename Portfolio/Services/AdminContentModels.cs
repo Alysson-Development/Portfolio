@@ -60,7 +60,6 @@ public sealed class ProjectEdit
     public int Id { get; set; }
     public string Slug { get; set; } = "";
     public int? ProjectCategoryId { get; set; }
-    public ProjectType Type { get; set; } = ProjectType.Software;
     public string? RepositoryUrl { get; set; }
     public string? PlayUrl { get; set; }
     public DateOnly? StartDate { get; set; }

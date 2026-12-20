@@ -48,9 +48,9 @@ else
             </label>
         </div>
 
-        <AdminDataTable Items="filteredItems" ColumnCount="7" EmptyMessage="No contacts found.">
+        <AdminDataTable Items="filteredItems" ColumnCount="6" EmptyMessage="No contacts found.">
             <Header>
-                <tr><th>ID</th><th>Name</th><th>Destination</th><th>Icon</th><th>Order</th><th>Status</th><th class="actions-column">Actions</th></tr>
+                <tr><th>ID</th><th>Name</th><th>Destination</th><th>Icon</th><th>Status</th><th class="actions-column">Order and actions</th></tr>
             </Header>
             <Row Context="item">
                 <tr>
@@ -71,10 +71,11 @@ else
                             <span>No icon</span>
                         }
                     </td>
-                    <td>@item.DisplayOrder</td>
                     <td><span class="status-pill">@(item.IsVisible ? "Active" : "Inactive")</span></td>
                     <td>
                         <div class="row-actions">
+                            <button type="button" class="text-action" aria-label="Move contact up" disabled="@(!CanMoveContact(item, -1))" @onclick="() => MoveContact(item, -1)">↑</button>
+                            <button type="button" class="text-action" aria-label="Move contact down" disabled="@(!CanMoveContact(item, 1))" @onclick="() => MoveContact(item, 1)">↓</button>
                             <button type="button" class="text-action" @onclick="() => Edit(item)">Edit</button>
                             <button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Delete</button>
                         </div>
@@ -108,11 +109,6 @@ else
                         <AdminImageUpload Kind="contact-icon" @bind-Value="form.IconUrl" />
                         <ValidationMessage For="@(() => form.IconUrl)" />
                         <small>Required for links. Email addresses keep the current email layout.</small>
-                    </div>
-                    <div class="field">
-                        <label>Display order</label>
-                        <InputNumber @bind-Value="form.DisplayOrder" min="0" />
-                        <ValidationMessage For="@(() => form.DisplayOrder)" />
                     </div>
                     <div class="field">
                         <label class="checkbox-field"><InputCheckbox @bind-Value="form.IsVisible" /> Active and visible on the site</label>
@@ -152,6 +148,7 @@ else
     private string message = "";
     private string messageKind = "success";
     private string deleteMessage = "";
+    private List<ContactLinkListItem> OrderedItems => items.OrderBy(item => item.DisplayOrder).ThenBy(item => item.Id).ToList();
 
     protected override async Task OnInitializedAsync()
     {
@@ -287,6 +284,31 @@ else
         {
             deleteTarget = null;
         }
+    }
+
+    private async Task MoveContact(ContactLinkListItem item, int offset)
+    {
+        var ordered = OrderedItems.Select(contact => contact.Id).ToList();
+        var index = ordered.IndexOf(item.Id);
+        var target = index + offset;
+        if (index < 0 || target < 0 || target >= ordered.Count) return;
+        (ordered[index], ordered[target]) = (ordered[target], ordered[index]);
+        try
+        {
+            await Admin.ReorderContactLinksAsync(ordered);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to reorder contact link {ContactLinkId}.", item.Id);
+            SetMessage("Could not reorder contact links. Try again.", "error");
+        }
+    }
+
+    private bool CanMoveContact(ContactLinkListItem item, int offset)
+    {
+        var index = OrderedItems.FindIndex(contact => contact.Id == item.Id);
+        return index >= 0 && index + offset >= 0 && index + offset < items.Count;
     }
 
     private Task CancelForm()

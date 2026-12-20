@@ -20,8 +20,6 @@ public sealed record PublicProjectDetail(
     string Slug,
     string Name,
     string? Organization,
-    string? CategoryName,
-    ProjectType Type,
     DateOnly? StartDate,
     DateOnly? EndDate,
     string? Summary,
@@ -38,7 +36,6 @@ public sealed record PublicProjectContentBlock(string? Title, string Content, in
 public sealed record PublicProjectTechnology(
     int Id,
     string Name,
-    string? Description,
     string? CategoryName,
     string? IconUrl);
 

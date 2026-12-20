@@ -97,6 +97,20 @@ public sealed class ContactAdminService(
         contact.IconUrl = iconUrl;
     }
 
+    public async Task ReorderContactLinksAsync(IReadOnlyList<int> orderedContactIds, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var contacts = await db.ContactLinks.ToListAsync(cancellationToken);
+        if (orderedContactIds.Count != contacts.Count || orderedContactIds.Distinct().Count() != contacts.Count
+            || orderedContactIds.Any(id => contacts.All(contact => contact.Id != id)))
+            throw new InvalidOperationException("The contact link order is invalid.");
+
+        var byId = contacts.ToDictionary(contact => contact.Id);
+        for (var index = 0; index < orderedContactIds.Count; index++)
+            byId[orderedContactIds[index]].DisplayOrder = index;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task DeleteContactLinkAsync(int contactLinkId, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);

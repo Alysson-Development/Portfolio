@@ -23,22 +23,21 @@ else
 {
     <section class="admin-panel list-panel">
         <div class="panel-heading"><div><h2>Technologies</h2><p>@items.Count @(items.Count == 1 ? "technology" : "technologies")</p></div></div>
-        <AdminDataTable Items="items" ColumnCount="6" EmptyMessage="No technologies yet. Add your first technology.">
-            <Header><tr><th>Technology</th><th>Group</th><th>Display</th><th>Status</th><th>Order</th><th class="actions-column">Actions</th></tr></Header>
+        <AdminDataTable Items="OrderedTechnologies" ColumnCount="5" EmptyMessage="No technologies yet. Add your first technology.">
+            <Header><tr><th>Technology</th><th>Group</th><th>Display</th><th>Status</th><th class="actions-column">Order and actions</th></tr></Header>
             <Row Context="item">
                 <tr>
                     <td><div class="record-with-image"><div class="technology-icon">@if (!string.IsNullOrWhiteSpace(item.IconUrl)) { <img src="@item.IconUrl" alt="" data-portfolio-image="true" /> } else { <span class="portfolio-image-placeholder" aria-hidden="true"></span> }</div><strong>@item.Name</strong></div></td>
                     <td><span class="status-pill">@item.CategoryName</span></td>
                     <td>@(item.IsPortfolioTechnology ? "Portfolio" : "Experience")</td>
                     <td><span class="status-pill">@(item.IsActive ? "Active" : "Inactive")</span></td>
-                    <td>@item.DisplayOrder</td>
-                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => Edit(item)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Delete</button></div></td>
+                    <td><div class="row-actions"><button type="button" class="text-action" aria-label="Move technology up" disabled="@(!CanMove(item, -1))" @onclick="() => MoveTechnology(item, -1)">↑</button><button type="button" class="text-action" aria-label="Move technology down" disabled="@(!CanMove(item, 1))" @onclick="() => MoveTechnology(item, 1)">↓</button><button type="button" class="text-action" @onclick="() => Edit(item)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDelete(item)">Delete</button></div></td>
                 </tr>
             </Row>
         </AdminDataTable>
     </section>
 
-    <AdminCategoryManager Title="Technology groups" Categories="areaModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" OnSave="SaveArea" OnDelete="DeleteArea" />
+    <AdminCategoryManager Title="Technology groups" Categories="areaModels" Languages="languages" SelectedLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" OnSave="SaveArea" OnDelete="DeleteArea" OnReorder="ReorderAreas" />
 }
 
 <AdminModal IsOpen="showForm" IsOpenChanged="SetFormOpen" Title="@(form.Id == 0 ? "Add technology" : "Edit technology")">
@@ -59,7 +58,6 @@ else
                     </InputSelect>
                     @if (areas.Count == 0) { <small>Add a group below before creating technologies.</small> }
                 </div>
-                <div class="field"><label>Display order</label><InputNumber @bind-Value="form.DisplayOrder" min="0" /></div>
                 <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsPortfolioTechnology" /> Show in the public Technologies section</label></div>
                 <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsActive" /> Active</label></div>
                 <div class="field field-wide"><label>Icon</label><AdminImageUpload Kind="technology-icon" Value="form.IconUrl" ValueChanged="SetIconUrl" AssetId="form.IconAssetId" AssetIdChanged="SetIconAsset" /></div>
@@ -80,6 +78,7 @@ else
     private List<AdminCategoryModel> areaModels = [];
     private IReadOnlyList<SiteLanguage> languages = [];
     private TechnologyForm form = new();
+    private int? originalTechnologyAreaId;
     private TechnologyEdit? deleteTarget;
     private readonly HashSet<int> pendingAssets = [];
     private int? persistedIconAssetId;
@@ -92,6 +91,11 @@ else
     private string message = "";
     private string messageKind = "success";
     private string deleteMessage = "";
+    private IReadOnlyList<TechnologyEdit> OrderedTechnologies
+        => items.OrderBy(item => areas.FirstOrDefault(area => area.Id == item.TechnologyAreaId)?.DisplayOrder ?? int.MaxValue)
+            .ThenBy(item => item.DisplayOrder)
+            .ThenBy(item => item.Id)
+            .ToList();
 
     protected override async Task OnInitializedAsync()
     {
@@ -126,11 +130,12 @@ else
         form = new TechnologyForm
         {
             TechnologyAreaId = areas.FirstOrDefault(x => x.IsActive)?.Id,
-            DisplayOrder = items.Count == 0 ? 0 : items.Max(x => x.DisplayOrder) + 1,
+            DisplayOrder = NextOrderForArea(areas.FirstOrDefault(x => x.IsActive)?.Id),
             Names = new Dictionary<int, string?>(translationMaps),
             Descriptions = new Dictionary<int, string?>(translationMaps)
         };
         persistedIconAssetId = null;
+        originalTechnologyAreaId = null;
         showForm = true;
         ClearMessage();
     }
@@ -161,6 +166,7 @@ else
             Descriptions = descriptions
         };
         persistedIconAssetId = item.IconAssetId;
+        originalTechnologyAreaId = item.TechnologyAreaId;
         showForm = true;
         ClearMessage();
     }
@@ -171,6 +177,9 @@ else
         var isNew = form.Id == 0;
         try
         {
+            if (form.Id == 0 || form.TechnologyAreaId != originalTechnologyAreaId)
+                form.DisplayOrder = NextOrderForArea(form.TechnologyAreaId);
+
             var input = new TechnologyEdit
             {
                 Id = form.Id,
@@ -269,6 +278,60 @@ else
             throw;
         }
     }
+
+    private async Task ReorderAreas(IReadOnlyList<int> orderedAreaIds)
+    {
+        try
+        {
+            await Admin.ReorderAreasAsync(orderedAreaIds);
+            await LoadAsync();
+            SetMessage("Technology group order updated.");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to reorder technology groups.");
+            SetMessage("Could not reorder technology groups. Try again.", "error");
+        }
+    }
+
+    private async Task MoveTechnology(TechnologyEdit item, int offset)
+    {
+        if (item.TechnologyAreaId is not int areaId) return;
+        var siblings = OrderedTechnologies.Where(technology => technology.TechnologyAreaId == areaId)
+            .Select(technology => technology.Id)
+            .ToList();
+        var index = siblings.IndexOf(item.Id);
+        var target = index + offset;
+        if (index < 0 || target < 0 || target >= siblings.Count) return;
+        (siblings[index], siblings[target]) = (siblings[target], siblings[index]);
+
+        try
+        {
+            await Admin.ReorderTechnologiesAsync(areaId, siblings);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to reorder technology {TechnologyId}.", item.Id);
+            SetMessage("Could not reorder technologies. Try again.", "error");
+        }
+    }
+
+    private bool CanMove(TechnologyEdit item, int offset)
+    {
+        if (item.TechnologyAreaId is not int areaId) return false;
+        var siblings = OrderedTechnologies.Where(technology => technology.TechnologyAreaId == areaId).ToList();
+        var index = siblings.FindIndex(technology => technology.Id == item.Id);
+        return index >= 0 && index + offset >= 0 && index + offset < siblings.Count;
+    }
+
+    private int NextOrderForArea(int? areaId)
+        => areaId is int selectedArea
+            ? items.Where(item => item.TechnologyAreaId == selectedArea)
+                .Select(item => item.DisplayOrder)
+                .DefaultIfEmpty(-1)
+                .Max() + 1
+            : 0;
 
     private Task SetIconUrl(string? value) { form.IconUrl = value; return Task.CompletedTask; }
 

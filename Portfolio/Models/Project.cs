@@ -28,7 +28,6 @@ public class Project
     public ProjectCategory? ProjectCategory { get; set; }
     public string? RepositoryUrl { get; set; }
     public string? PlayUrl { get; set; }
-    public ProjectType Type { get; set; } = ProjectType.Software;
     public DateOnly? StartDate { get; set; }
     public DateOnly? EndDate { get; set; }
     public bool IsFeatured { get; set; }
@@ -41,12 +40,6 @@ public class Project
     public List<ProjectMedia> Media { get; set; } = [];
     public List<ExperienceProject> ExperienceProjects { get; set; } = [];
 
-}
-
-public enum ProjectType
-{
-    Software,
-    Game
 }
 
 public class ProjectTechnology

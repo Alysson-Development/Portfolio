@@ -62,15 +62,14 @@ else
             <div><h2>Soft skills</h2><p>Active skills appear on the portfolio in the configured order.</p></div>
             <button type="button" class="admin-primary-button" @onclick="NewSoftSkill">＋ Add skill</button>
         </div>
-        <AdminDataTable Items="softSkills" ColumnCount="5" EmptyMessage="No skills have been added.">
-            <Header><tr><th>Skill</th><th>Description</th><th>Order</th><th>Status</th><th class="actions-column">Actions</th></tr></Header>
+        <AdminDataTable Items="softSkills" ColumnCount="4" EmptyMessage="No skills have been added.">
+            <Header><tr><th>Skill</th><th>Description</th><th>Status</th><th class="actions-column">Order and actions</th></tr></Header>
             <Row Context="skill">
                 <tr>
                     <td><strong>@NameFor(skill.Translations)</strong></td>
                     <td>@DescriptionFor(skill.Translations)</td>
-                    <td>@skill.DisplayOrder</td>
                     <td><span class="status-pill">@(skill.IsActive ? "Active" : "Inactive")</span></td>
-                    <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => EditSoftSkill(skill)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDeleteSoftSkill(skill)">Delete</button></div></td>
+                    <td><div class="row-actions"><button type="button" class="text-action" aria-label="Move skill up" disabled="@(!CanMoveSoftSkill(skill, -1))" @onclick="() => MoveSoftSkill(skill, -1)">↑</button><button type="button" class="text-action" aria-label="Move skill down" disabled="@(!CanMoveSoftSkill(skill, 1))" @onclick="() => MoveSoftSkill(skill, 1)">↓</button><button type="button" class="text-action" @onclick="() => EditSoftSkill(skill)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDeleteSoftSkill(skill)">Delete</button></div></td>
                 </tr>
             </Row>
         </AdminDataTable>
@@ -81,8 +80,8 @@ else
             <div><h2>Personal languages</h2><p>These are separate from the site's translation languages.</p></div>
             <button type="button" class="admin-primary-button" @onclick="NewPersonalLanguage">＋ Add language</button>
         </div>
-        <AdminDataTable Items="personalLanguages" ColumnCount="9" EmptyMessage="No personal languages have been added.">
-            <Header><tr><th>Language</th><th>Native</th><th>Overall level</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Speaking</th><th>Certificate</th><th class="actions-column">Actions</th></tr></Header>
+        <AdminDataTable Items="personalLanguages" ColumnCount="10" EmptyMessage="No personal languages have been added.">
+            <Header><tr><th>Language</th><th>Native</th><th>Overall level</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Speaking</th><th>Certificate</th><th>Reorder</th><th class="actions-column">Actions</th></tr></Header>
             <Row Context="personalLanguage">
                 <tr>
                     <td>@NameFor(personalLanguage.Translations)</td>
@@ -93,6 +92,7 @@ else
                     <td>@personalLanguage.Writing</td>
                     <td>@personalLanguage.Speaking</td>
                     <td>@(personalLanguage.CertificateAssetId is null ? "Self-assessed" : "Certificate")</td>
+                    <td><div class="row-actions"><button type="button" class="text-action" aria-label="Move language up" disabled="@(!CanMovePersonalLanguage(personalLanguage, -1))" @onclick="() => MovePersonalLanguage(personalLanguage, -1)">↑</button><button type="button" class="text-action" aria-label="Move language down" disabled="@(!CanMovePersonalLanguage(personalLanguage, 1))" @onclick="() => MovePersonalLanguage(personalLanguage, 1)">↓</button></div></td>
                     <td><div class="row-actions"><button type="button" class="text-action" @onclick="() => EditPersonalLanguage(personalLanguage)">Edit</button><button type="button" class="text-action danger-action" @onclick="() => AskDeletePersonalLanguage(personalLanguage)">Delete</button></div></td>
                 </tr>
             </Row>
@@ -105,7 +105,6 @@ else
         <div class="form-grid">
             <div class="field field-wide"><AdminTranslatedField Label="Nome" Languages="languages" @bind-Values="softSkillNames" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" MaxLength="200" /></div>
             <div class="field field-wide"><AdminTranslatedField Label="Optional description" Languages="languages" @bind-Values="softSkillDescriptions" DefaultLanguageId="globalLanguageId" SiteDefaultLanguageId="siteDefaultLanguageId" Multiline="true" Rows="3" MaxLength="2000" /></div>
-            <div class="field"><label>Display order</label><InputNumber class="form-control" @bind-Value="softSkillForm.DisplayOrder" min="0" /></div>
             <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="softSkillForm.IsActive" /> Active</label></div>
         </div>
     </ChildContent>
@@ -127,7 +126,6 @@ else
             <div class="field"><label>Reading</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.Reading">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
             <div class="field"><label>Writing</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.Writing">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
             <div class="field"><label>Speaking</label><InputSelect class="form-select" @bind-Value="personalLanguageForm.Speaking">@foreach (var level in proficiencyLevels) { <option value="@level">@LevelLabel(level)</option> }</InputSelect></div>
-            <div class="field"><label>Display order</label><InputNumber class="form-control" @bind-Value="personalLanguageForm.DisplayOrder" min="0" /></div>
             <div class="field field-wide">
                 <label>Optional certificate</label>
                 <AdminFileUpload Kind="Document" Accept=".pdf" Label="Select certificate PDF" Value="personalLanguageForm.CertificateUrl" ValueChanged="SetCertificateUrl" AssetId="personalLanguageForm.CertificateAssetId" AssetIdChanged="SetCertificateAssetId" />
@@ -404,6 +402,32 @@ else
         softSkills = (await Admin.GetSoftSkillsAsync()).ToList();
     }
 
+    private async Task MoveSoftSkill(SoftSkillEdit skill, int offset)
+    {
+        var ordered = softSkills.OrderBy(item => item.DisplayOrder).ThenBy(item => item.Id).Select(item => item.Id).ToList();
+        var index = ordered.IndexOf(skill.Id);
+        var target = index + offset;
+        if (index < 0 || target < 0 || target >= ordered.Count) return;
+        (ordered[index], ordered[target]) = (ordered[target], ordered[index]);
+        try
+        {
+            await Admin.ReorderSoftSkillsAsync(ordered);
+            await RefreshSoftSkills();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to reorder soft skill {SoftSkillId}.", skill.Id);
+            SetMessage("Could not reorder soft skills. Try again.", "error");
+        }
+    }
+
+    private bool CanMoveSoftSkill(SoftSkillEdit skill, int offset)
+    {
+        var index = softSkills.OrderBy(item => item.DisplayOrder).ThenBy(item => item.Id)
+            .ToList().FindIndex(item => item.Id == skill.Id);
+        return index >= 0 && index + offset >= 0 && index + offset < softSkills.Count;
+    }
+
     private void NewPersonalLanguage()
     {
         personalLanguageForm = new PersonalLanguageEdit
@@ -532,6 +556,32 @@ else
     private async Task RefreshPersonalLanguages()
     {
         personalLanguages = (await Admin.GetPersonalLanguagesAsync()).ToList();
+    }
+
+    private async Task MovePersonalLanguage(PersonalLanguageEdit language, int offset)
+    {
+        var ordered = personalLanguages.OrderBy(item => item.DisplayOrder).ThenBy(item => item.Id).Select(item => item.Id).ToList();
+        var index = ordered.IndexOf(language.Id);
+        var target = index + offset;
+        if (index < 0 || target < 0 || target >= ordered.Count) return;
+        (ordered[index], ordered[target]) = (ordered[target], ordered[index]);
+        try
+        {
+            await Admin.ReorderPersonalLanguagesAsync(ordered);
+            await RefreshPersonalLanguages();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to reorder personal language {LanguageId}.", language.Id);
+            SetMessage("Could not reorder personal languages. Try again.", "error");
+        }
+    }
+
+    private bool CanMovePersonalLanguage(PersonalLanguageEdit language, int offset)
+    {
+        var index = personalLanguages.OrderBy(item => item.DisplayOrder).ThenBy(item => item.Id)
+            .ToList().FindIndex(item => item.Id == language.Id);
+        return index >= 0 && index + offset >= 0 && index + offset < personalLanguages.Count;
     }
 
     private async Task DeleteTemporaryAssetAsync(int assetId, HashSet<int> pending)
