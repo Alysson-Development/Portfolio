@@ -17,7 +17,7 @@ public class PortfolioDbContext(DbContextOptions<PortfolioDbContext> options) : 
         b.Entity<ProjectTechnology>().HasOne(x => x.Technology).WithMany(x => x.ProjectTechnologies).HasForeignKey(x => x.TechnologyId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<WorkExperienceTechnology>().HasOne(x => x.Technology).WithMany(x => x.WorkExperienceTechnologies).HasForeignKey(x => x.TechnologyId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ProjectTechnology>().HasIndex(x => new { x.ProjectId, x.TechnologyId }).IsUnique(); b.Entity<WorkExperienceTechnology>().HasIndex(x => new { x.WorkExperienceId, x.TechnologyId }).IsUnique();
-        b.Entity<WorkExperience>().ToTable(t => t.HasCheckConstraint("CK_WorkExperiences_CurrentHasNoEndDate", "\"IsCurrent\" = FALSE OR \"EndDate\" IS NULL")); b.Entity<Language>().ToTable(t => t.HasCheckConstraint("CK_Languages_Proficiency_Range", "\"Proficiency\" >= 0 AND \"Proficiency\" <= 100"));
+        b.Entity<Project>().ToTable(t => t.HasCheckConstraint("CK_Projects_CurrentHasNoEndDate", "\"IsCurrent\" = FALSE OR \"EndDate\" IS NULL")); b.Entity<WorkExperience>().ToTable(t => t.HasCheckConstraint("CK_WorkExperiences_CurrentHasNoEndDate", "\"IsCurrent\" = FALSE OR \"EndDate\" IS NULL")); b.Entity<Language>().ToTable(t => t.HasCheckConstraint("CK_Languages_Proficiency_Range", "\"Proficiency\" >= 0 AND \"Proficiency\" <= 100"));
         ConfigureSeedData(b);
         ConfigureContentArchitecture(b);
     }

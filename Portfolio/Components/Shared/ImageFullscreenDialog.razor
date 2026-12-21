@@ -11,12 +11,29 @@
     @if (!string.IsNullOrWhiteSpace(ImageSource))
     {
         <div class="image-fullscreen-dialog-content" @onclick:stopPropagation="true">
-            <button class="image-fullscreen-dialog-close"
-                    type="button"
-                    aria-label="@CloseLabel"
-                    autofocus
-                    @onclick="RequestClose">×</button>
-            <img src="@ImageSource" alt="@ImageAlt" />
+            <div class="image-fullscreen-dialog-toolbar">
+                <button class="image-fullscreen-dialog-zoom"
+                        type="button"
+                        aria-label="@ZoomOutLabel"
+                        disabled="@(_zoom <= MinZoom)"
+                        @onclick="ZoomOut">−</button>
+                <output aria-live="polite">@_zoom.ToString("P0")</output>
+                <button class="image-fullscreen-dialog-zoom"
+                        type="button"
+                        aria-label="@ZoomInLabel"
+                        disabled="@(_zoom >= MaxZoom)"
+                        @onclick="ZoomIn">+</button>
+                <button class="image-fullscreen-dialog-close"
+                        type="button"
+                        aria-label="@CloseLabel"
+                        autofocus
+                        @onclick="RequestClose">×</button>
+            </div>
+            <div class="image-fullscreen-dialog-scroll">
+                <div class="image-fullscreen-dialog-canvas" style="@CanvasStyle">
+                    <img src="@ImageSource" alt="@ImageAlt" style="@ImageStyle" />
+                </div>
+            </div>
         </div>
     }
 </dialog>
@@ -26,11 +43,33 @@
     [Parameter] public string? ImageAlt { get; set; }
     [Parameter, EditorRequired] public string ViewLabel { get; set; } = "";
     [Parameter, EditorRequired] public string CloseLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string ZoomInLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string ZoomOutLabel { get; set; } = "";
     [Parameter] public EventCallback OnClose { get; set; }
 
+    private const double MinZoom = 0.25;
+    private const double MaxZoom = 4;
+    private const double ZoomStep = 0.25;
     private ElementReference dialog;
     private IJSObjectReference? dialogModule;
     private bool isOpen;
+    private double _zoom = 1;
+    private string? _previousImageSource;
+
+    private string CanvasStyle
+        => FormattableString.Invariant($"width: {Math.Max(1, _zoom) * 100:0.##}%; height: {Math.Max(1, _zoom) * 100:0.##}%;");
+
+    private string ImageStyle
+        => FormattableString.Invariant($"width: {_zoom * 100:0.##}%; height: {_zoom * 100:0.##}%;");
+
+    protected override void OnParametersSet()
+    {
+        if (string.Equals(ImageSource, _previousImageSource, StringComparison.Ordinal))
+            return;
+
+        _previousImageSource = ImageSource;
+        _zoom = 1;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -53,6 +92,12 @@
     }
 
     private Task RequestClose() => OnClose.InvokeAsync();
+
+    private void ZoomIn()
+        => _zoom = Math.Min(MaxZoom, Math.Round(_zoom + ZoomStep, 2));
+
+    private void ZoomOut()
+        => _zoom = Math.Max(MinZoom, Math.Round(_zoom - ZoomStep, 2));
 
     private async Task HandleDialogClosed()
     {

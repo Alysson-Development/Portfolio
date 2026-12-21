@@ -658,6 +658,9 @@ namespace Portfolio.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("IsCurrent")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsFeatured")
                         .HasColumnType("boolean");
 
@@ -706,7 +709,10 @@ namespace Portfolio.Migrations
                         .IsUnique()
                         .HasFilter("\"Slug\" IS NOT NULL");
 
-                    b.ToTable("Projects");
+                    b.ToTable("Projects", t =>
+                        {
+                            t.HasCheckConstraint("CK_Projects_CurrentHasNoEndDate", "\"IsCurrent\" = FALSE OR \"EndDate\" IS NULL");
+                        });
                 });
 
             modelBuilder.Entity("Portfolio.Models.ProjectCategory", b =>

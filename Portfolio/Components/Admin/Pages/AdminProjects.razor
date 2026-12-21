@@ -71,7 +71,20 @@ else
                 <div class="field"><label>Repository URL</label><InputText @bind-Value="form.RepositoryUrl" type="url" placeholder="https://" maxlength="2000" /></div>
                 <div class="field"><label>Project URL</label><InputText @bind-Value="form.PlayUrl" type="url" placeholder="https://" maxlength="2000" /></div>
                 <div class="field"><label>Start date</label><InputDate @bind-Value="form.StartDate" /></div>
-                <div class="field"><label>End date</label><InputDate @bind-Value="form.EndDate" /></div>
+                <div class="field">
+                    <label class="checkbox-field">
+                        <InputCheckbox @bind-Value="form.IsCurrent" @bind-Value:after="OnCurrentStatusChanged" />
+                        Ongoing project (show as Currently)
+                    </label>
+                </div>
+                <div class="field">
+                    <label>End date</label>
+                    <InputDate @bind-Value="form.EndDate" disabled="@form.IsCurrent" />
+                    @if (form.IsCurrent)
+                    {
+                        <small>End date is ignored for ongoing projects.</small>
+                    }
+                </div>
                 <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsPublished" /> Published</label></div>
                 <div class="field"><label class="checkbox-field"><InputCheckbox @bind-Value="form.IsFeatured" /> Featured on the homepage</label></div>
                 <div class="field field-wide">
@@ -197,6 +210,7 @@ else
                 PlayUrl = data.PlayUrl,
                 StartDate = data.StartDate,
                 EndDate = data.EndDate,
+                IsCurrent = data.IsCurrent,
                 IsFeatured = data.IsFeatured,
                 IsPublished = data.IsPublished,
                 DisplayOrder = data.DisplayOrder,
@@ -242,6 +256,7 @@ else
                 PlayUrl = form.PlayUrl,
                 StartDate = form.StartDate,
                 EndDate = form.EndDate,
+                IsCurrent = form.IsCurrent,
                 IsFeatured = form.IsFeatured,
                 IsPublished = form.IsPublished,
                 DisplayOrder = form.DisplayOrder,
@@ -288,6 +303,12 @@ else
                 Organization = ValueFor(form.Organizations, language.Id),
                 ShortDescription = ValueFor(form.ShortDescriptions, language.Id)
             });
+
+    private void OnCurrentStatusChanged()
+    {
+        if (form.IsCurrent)
+            form.EndDate = null;
+    }
 
     private async Task MediaChanged(List<ProjectMedia> next)
     {
@@ -532,6 +553,7 @@ else
         public string? PlayUrl { get; set; }
         public DateOnly? StartDate { get; set; }
         public DateOnly? EndDate { get; set; }
+        public bool IsCurrent { get; set; }
         public bool IsFeatured { get; set; }
         public bool IsPublished { get; set; }
         public int DisplayOrder { get; set; }

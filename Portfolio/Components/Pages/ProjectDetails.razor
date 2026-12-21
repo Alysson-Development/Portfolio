@@ -40,7 +40,7 @@
     }
 
     @if (projectDetail is { } currentProject
-        && (currentProject.StartDate.HasValue || currentProject.EndDate.HasValue))
+        && (currentProject.StartDate.HasValue || currentProject.EndDate.HasValue || currentProject.IsCurrent))
     {
         <dl class="project-detail-period" aria-label="@labels.ProjectInformation">
             <dt>@labels.Period</dt>
@@ -277,11 +277,11 @@ else
     {
         var start = projectDetail?.StartDate?.ToString("MM/yy", System.Globalization.CultureInfo.InvariantCulture);
         var end = projectDetail?.EndDate?.ToString("MM/yy", System.Globalization.CultureInfo.InvariantCulture);
+        if (projectDetail?.IsCurrent == true)
+            return string.IsNullOrWhiteSpace(start) ? labels.Current : $"{start} - {labels.Current}";
         if (!string.IsNullOrWhiteSpace(start) && !string.IsNullOrWhiteSpace(end))
             return $"{start} - {end}";
-        if (!string.IsNullOrWhiteSpace(start))
-            return $"{start} - {labels.Current}";
-        return end ?? "";
+        return start ?? end ?? "";
     }
 
     private void ChangeLanguage(ChangeEventArgs args)

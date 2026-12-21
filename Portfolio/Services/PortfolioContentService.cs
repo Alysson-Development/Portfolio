@@ -502,7 +502,8 @@ public class PortfolioContentService(
             PublicProjectUrls.NormalizeExternalHttpUrl(project.RepositoryUrl),
             media,
             contentBlocks,
-            technologies);
+            technologies,
+            project.IsCurrent);
     }
 
     public async Task<List<PublicExperienceView>> GetExperiencesAsync(int? siteLanguageId = null)

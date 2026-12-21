@@ -27,7 +27,8 @@ public sealed record PublicProjectDetail(
     string? RepositoryUrl,
     IReadOnlyList<PublicProjectMedia> Media,
     IReadOnlyList<PublicProjectContentBlock> ContentBlocks,
-    IReadOnlyList<PublicProjectTechnology> Technologies);
+    IReadOnlyList<PublicProjectTechnology> Technologies,
+    bool IsCurrent = false);
 
 public sealed record PublicProjectMedia(MediaType Type, string Source, string? Caption, int DisplayOrder);
 

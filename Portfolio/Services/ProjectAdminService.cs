@@ -152,6 +152,7 @@ public sealed class ProjectAdminService(
             PlayUrl = project.PlayUrl,
             StartDate = project.StartDate,
             EndDate = project.EndDate,
+            IsCurrent = project.IsCurrent,
             IsFeatured = project.IsFeatured,
             IsPublished = project.IsPublished,
             DisplayOrder = project.DisplayOrder,
@@ -177,7 +178,9 @@ public sealed class ProjectAdminService(
     {
         ArgumentNullException.ThrowIfNull(input);
         if (input.DisplayOrder < 0) throw new InvalidOperationException("Display order cannot be negative.");
-        if (input.StartDate.HasValue && input.EndDate.HasValue && input.EndDate < input.StartDate)
+        if (input.IsCurrent && !input.StartDate.HasValue)
+            throw new InvalidOperationException("Enter a start date for an ongoing project.");
+        if (!input.IsCurrent && input.StartDate.HasValue && input.EndDate.HasValue && input.EndDate < input.StartDate)
             throw new InvalidOperationException("The end date cannot be earlier than the start date.");
 
         var slug = NormalizeSlug(input.Slug, "slug do projeto");
@@ -241,7 +244,8 @@ public sealed class ProjectAdminService(
         entity.RepositoryUrl = repositoryUrl;
         entity.PlayUrl = playUrl;
         entity.StartDate = input.StartDate;
-        entity.EndDate = input.EndDate;
+        entity.IsCurrent = input.IsCurrent;
+        entity.EndDate = input.IsCurrent ? null : input.EndDate;
         entity.IsFeatured = input.IsFeatured;
         entity.IsPublished = input.IsPublished;
         entity.DisplayOrder = input.DisplayOrder;

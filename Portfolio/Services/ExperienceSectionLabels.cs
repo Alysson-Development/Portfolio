@@ -18,13 +18,15 @@ public sealed record ExperienceSectionLabels(
     string NextImage,
     string ViewFullscreenImage,
     string CloseFullscreenImage,
+    string ZoomIn,
+    string ZoomOut,
     string Of,
     string ViewPublication,
     string RelatedProjects,
     string ViewProjectDetails)
 {
     public static ExperienceSectionLabels EmptyLabels { get; } =
-        new("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
+        new("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
 
     public static ExperienceSectionLabels From(IReadOnlyDictionary<string, string> values)
         => new(
@@ -43,6 +45,8 @@ public sealed record ExperienceSectionLabels(
             SiteInterfaceTextCatalog.Text(values, "experience.nextImage"),
             SiteInterfaceTextCatalog.Text(values, "experience.viewFullscreenImage"),
             SiteInterfaceTextCatalog.Text(values, "experience.closeFullscreenImage"),
+            SiteInterfaceTextCatalog.Text(values, "experience.zoomIn"),
+            SiteInterfaceTextCatalog.Text(values, "experience.zoomOut"),
             SiteInterfaceTextCatalog.Text(values, "experience.of"),
             SiteInterfaceTextCatalog.Text(values, "experience.viewPublication"),
             SiteInterfaceTextCatalog.Text(values, "experience.relatedProjects"),
