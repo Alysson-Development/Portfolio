@@ -57,13 +57,22 @@
 
             @if (activeImage is { } image)
             {
+                var imageAlt = string.IsNullOrWhiteSpace(image.Caption)
+                    ? $"{experience.Position}, {Labels.Gallery}"
+                    : image.Caption;
                 <section class="experience-dialog-gallery" aria-label="@Labels.Gallery">
                     <div class="experience-dialog-gallery-stage">
                         <img @key="image.Source"
                              class="experience-dialog-image"
                              src="@image.Source"
-                             alt="@(image.Caption ?? string.Empty)"
+                             alt="@imageAlt"
                              data-portfolio-image="true" />
+                        <button class="experience-dialog-image-fullscreen"
+                                type="button"
+                                aria-label="@Labels.ViewFullscreenImage"
+                                @onclick="() => OpenFullscreen(image.Source, imageAlt)">
+                            <span aria-hidden="true">⛶</span>
+                        </button>
                         @if (images.Count > 1)
                         {
                             <button class="experience-dialog-gallery-button is-previous"
@@ -189,6 +198,12 @@
     }
 </dialog>
 
+<ImageFullscreenDialog ImageSource="@_fullscreenImageSource"
+                       ImageAlt="@_fullscreenImageAlt"
+                       ViewLabel="@Labels.ViewFullscreenImage"
+                       CloseLabel="@Labels.CloseFullscreenImage"
+                       OnClose="CloseFullscreen" />
+
 @code {
     [Parameter] public PublicExperienceView? Experience { get; set; }
     [Parameter] public string? LanguageCode { get; set; }
@@ -200,6 +215,8 @@
     private bool isOpen;
     private int _activeImageIndex;
     private int _activeExperienceId;
+    private string? _fullscreenImageSource;
+    private string? _fullscreenImageAlt;
 
     protected override void OnParametersSet()
     {
@@ -208,6 +225,8 @@
         {
             _activeExperienceId = experienceId;
             _activeImageIndex = 0;
+            _fullscreenImageSource = null;
+            _fullscreenImageAlt = null;
         }
     }
 
@@ -217,6 +236,19 @@
             return;
 
         _activeImageIndex = (_activeImageIndex + offset + imageCount) % imageCount;
+    }
+
+    private void OpenFullscreen(string source, string alt)
+    {
+        _fullscreenImageSource = source;
+        _fullscreenImageAlt = alt;
+    }
+
+    private Task CloseFullscreen()
+    {
+        _fullscreenImageSource = null;
+        _fullscreenImageAlt = null;
+        return Task.CompletedTask;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

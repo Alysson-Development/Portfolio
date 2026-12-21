@@ -97,6 +97,7 @@
 }
 
 .experience-dialog-close:focus-visible,
+.experience-dialog button:focus-visible,
 .experience-dialog a:focus-visible {
     outline: 3px solid var(--color-accent);
     outline-offset: 3px;
@@ -126,11 +127,72 @@
 .experience-dialog-gallery-button {
     position: absolute;
     top: 50%;
-    width: 2.75rem;
-    height: 2.75rem;
     display: grid;
+    width: 3.5rem;
+    height: 3.5rem;
     place-items: center;
     transform: translateY(-50%);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 4rem;
+    line-height: 1;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition:
+        background var(--transition-normal),
+        transform var(--transition-fast);
+}
+
+.experience-dialog-gallery-button:hover {
+    background: transparent;
+    transform: translateY(-50%) scale(1.12);
+}
+
+.experience-dialog-gallery-button span {
+    display: block;
+    width: 2rem;
+    height: 2rem;
+    overflow: hidden;
+    border-right: 6px solid currentColor;
+    border-bottom: 6px solid currentColor;
+    font-size: 0;
+    line-height: 0;
+}
+
+.experience-dialog-gallery-button.is-previous {
+    left: 0.75rem;
+}
+
+.experience-dialog-gallery-button.is-previous span {
+    transform: rotate(135deg);
+}
+
+.experience-dialog-gallery-button.is-next {
+    right: 0.75rem;
+}
+
+.experience-dialog-gallery-button.is-next span {
+    transform: rotate(-45deg);
+}
+
+.experience-dialog-gallery-button:focus-visible,
+.experience-dialog-image-fullscreen:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+}
+
+.experience-dialog-image-fullscreen {
+    position: absolute;
+    z-index: 2;
+    top: 0.75rem;
+    right: 0.75rem;
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
     border: 1px solid var(--border-default);
     border-radius: 50%;
     background: var(--surface-overlay);
@@ -141,16 +203,8 @@
     transition: background-color var(--transition-fast);
 }
 
-.experience-dialog-gallery-button:hover {
+.experience-dialog-image-fullscreen:hover {
     background: var(--color-surface);
-}
-
-.experience-dialog-gallery-button.is-previous {
-    left: 0.75rem;
-}
-
-.experience-dialog-gallery-button.is-next {
-    right: 0.75rem;
 }
 
 .experience-dialog-gallery-caption,
@@ -293,16 +347,30 @@
     }
 
     .experience-dialog-gallery-button {
-        width: 2.35rem;
-        height: 2.35rem;
+        width: 2.4rem;
+        height: 2.4rem;
+        font-size: 2.5rem;
+    }
+
+    .experience-dialog-gallery-button span {
+        width: 1rem;
+        height: 1rem;
+        border-width: 3px;
     }
 
     .experience-dialog-gallery-button.is-previous {
-        left: 0.4rem;
+        left: 0.35rem;
     }
 
     .experience-dialog-gallery-button.is-next {
+        right: 0.35rem;
+    }
+
+    .experience-dialog-image-fullscreen {
+        top: 0.4rem;
         right: 0.4rem;
+        width: 2.35rem;
+        height: 2.35rem;
     }
 }
 

@@ -1,0 +1,77 @@
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JavaScript
+
+<dialog @ref="dialog"
+        class="image-fullscreen-dialog"
+        aria-modal="true"
+        aria-label="@ViewLabel"
+        @onclick="RequestClose"
+        @onclose="HandleDialogClosed">
+    @if (!string.IsNullOrWhiteSpace(ImageSource))
+    {
+        <div class="image-fullscreen-dialog-content" @onclick:stopPropagation="true">
+            <button class="image-fullscreen-dialog-close"
+                    type="button"
+                    aria-label="@CloseLabel"
+                    autofocus
+                    @onclick="RequestClose">×</button>
+            <img src="@ImageSource" alt="@ImageAlt" />
+        </div>
+    }
+</dialog>
+
+@code {
+    [Parameter] public string? ImageSource { get; set; }
+    [Parameter] public string? ImageAlt { get; set; }
+    [Parameter, EditorRequired] public string ViewLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string CloseLabel { get; set; } = "";
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private ElementReference dialog;
+    private IJSObjectReference? dialogModule;
+    private bool isOpen;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            dialogModule = await JavaScript.InvokeAsync<IJSObjectReference>("import", "./js/technologyDialog.js");
+
+        if (dialogModule is null)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(ImageSource) && !isOpen)
+        {
+            await dialogModule.InvokeVoidAsync("showModal", dialog);
+            isOpen = true;
+        }
+        else if (string.IsNullOrWhiteSpace(ImageSource) && isOpen)
+        {
+            await dialogModule.InvokeVoidAsync("close", dialog);
+            isOpen = false;
+        }
+    }
+
+    private Task RequestClose() => OnClose.InvokeAsync();
+
+    private async Task HandleDialogClosed()
+    {
+        isOpen = false;
+        if (!string.IsNullOrWhiteSpace(ImageSource))
+            await OnClose.InvokeAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (dialogModule is null)
+            return;
+
+        try
+        {
+            await dialogModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

@@ -22,10 +22,12 @@ public sealed record ProjectDetailLabels(
     string NoTechnologies,
     string ProjectInformation,
     string Home,
-    string LanguageSelector)
+    string LanguageSelector,
+    string ViewFullscreenImage,
+    string CloseFullscreenImage)
 {
     public static ProjectDetailLabels EmptyLabels { get; } =
-        new("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
+        new("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
 
     public static ProjectDetailLabels From(IReadOnlyDictionary<string, string> values)
         => new(
@@ -50,5 +52,7 @@ public sealed record ProjectDetailLabels(
             SiteInterfaceTextCatalog.Text(values, "projectDetails.noTechnologies"),
             SiteInterfaceTextCatalog.Text(values, "projectDetails.information"),
             SiteInterfaceTextCatalog.Text(values, "projectDetails.home"),
-            SiteInterfaceTextCatalog.Text(values, "projectDetails.languageSelector"));
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.languageSelector"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.viewFullscreenImage"),
+            SiteInterfaceTextCatalog.Text(values, "projectDetails.closeFullscreenImage"));
 }

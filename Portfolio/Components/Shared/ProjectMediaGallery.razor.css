@@ -49,7 +49,6 @@
     box-shadow: var(--shadow-card-raised);
 }
 
-.project-gallery-slide > img,
 .project-gallery-slide > iframe {
     display: block;
     width: 100%;
@@ -57,6 +56,42 @@
     border: 0;
     object-fit: cover;
     background: var(--color-background-secondary);
+}
+
+.project-gallery-slide > img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1.42 / 1;
+    object-fit: contain;
+    background: var(--color-background-secondary);
+}
+
+.project-gallery-fullscreen {
+    position: absolute;
+    z-index: 2;
+    top: 0.75rem;
+    right: 0.75rem;
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border: 1px solid var(--border-default);
+    border-radius: 50%;
+    background: var(--surface-overlay);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+}
+
+.project-gallery-fullscreen:hover {
+    background: var(--color-surface);
+}
+
+.project-gallery-fullscreen:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
 }
 
 .project-gallery-type {

@@ -37,10 +37,19 @@ else
                     </span>
                     @if (media.Type == MediaType.Image)
                     {
+                        var alt = string.IsNullOrWhiteSpace(media.Caption)
+                            ? $"{ProjectName}, {Labels.Image.ToLowerInvariant()} {index + 1}"
+                            : media.Caption;
                         <img src="@media.Source"
-                             alt="@(string.IsNullOrWhiteSpace(media.Caption) ? $"{ProjectName}, {Labels.Image.ToLowerInvariant()} {index + 1}" : media.Caption)"
+                             alt="@alt"
                              loading="lazy"
                              data-portfolio-image="true" />
+                        <button class="project-gallery-fullscreen"
+                                type="button"
+                                aria-label="@Labels.ViewFullscreenImage"
+                                @onclick="() => OpenFullscreen(media.Source, alt)">
+                            <span aria-hidden="true">⛶</span>
+                        </button>
                     }
                     else
                     {
@@ -74,6 +83,12 @@ else
     </div>
 }
 
+<ImageFullscreenDialog ImageSource="@_fullscreenImageSource"
+                       ImageAlt="@_fullscreenImageAlt"
+                       ViewLabel="@Labels.ViewFullscreenImage"
+                       CloseLabel="@Labels.CloseFullscreenImage"
+                       OnClose="CloseFullscreen" />
+
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<PublicProjectMedia> Media { get; set; } = [];
     [Parameter, EditorRequired] public string ProjectName { get; set; } = "";
@@ -86,6 +101,8 @@ else
     private bool CanGoNext { get; set; }
     private double ProgressPosition { get; set; }
     private double ProgressWidth { get; set; } = 100;
+    private string? _fullscreenImageSource;
+    private string? _fullscreenImageAlt;
     private IReadOnlyList<PublicProjectMedia> OrderedMedia
         => Media.OrderBy(item => item.DisplayOrder).ToList();
 
@@ -109,6 +126,19 @@ else
     {
         if (_module is not null)
             await _module.InvokeVoidAsync("scrollPrevious", _track, ".project-gallery-slide", "start");
+    }
+
+    private void OpenFullscreen(string source, string alt)
+    {
+        _fullscreenImageSource = source;
+        _fullscreenImageAlt = alt;
+    }
+
+    private Task CloseFullscreen()
+    {
+        _fullscreenImageSource = null;
+        _fullscreenImageAlt = null;
+        return Task.CompletedTask;
     }
 
     [JSInvokable]
